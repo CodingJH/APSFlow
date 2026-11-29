@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\APSFlow.Engine\APSFlow.Engine.csproj" />
+    <ProjectReference Include="..\APSFlow.Data\APSFlow.Data.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

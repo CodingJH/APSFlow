@@ -1,3 +1,4 @@
+using APSFlow.Data;
 using APSFlow.Engine.Dispatching;
 using APSFlow.Engine.Model;
 using APSFlow.Engine.Samples;
@@ -19,7 +20,9 @@ public sealed class MainForm : Form
         Color.FromArgb(136, 92, 196),   // 보라
     ];
 
-    private readonly FabModel _fab = SampleFab.Create();
+    private readonly string? _conn = Db.ConnectionStringFromEnvironment();
+    private readonly FabModel _fab;
+    private readonly string _dataSource;
     private readonly IDispatchRule[] _rules = [new FifoRule(), new PriorityRule(), new SptRule(), new QTimeRule(), new SetupRule()];
     private readonly Dictionary<string, Lot> _lotsById;
     private readonly Dictionary<string, Color> _productColors;
@@ -33,9 +36,14 @@ public sealed class MainForm : Form
     private readonly DataGridView _compareGrid = CreateGrid();
     private readonly TabControl _tabs = new() { Dock = DockStyle.Fill };
     private readonly TabPage _compareTab = new("규칙 비교");
+    private readonly DataGridView _historyGrid = CreateGrid();
+    private readonly TabPage _historyTab = new("실행 이력 (DB)");
+    private readonly ToolStripButton _saveButton = new("💾 결과 DB 저장");
     private readonly ToolStripStatusLabel _status = new();
+    private readonly ToolStripStatusLabel _sourceLabel = new() { Spring = true, TextAlign = ContentAlignment.MiddleRight };
 
     private List<SimulationResult> _compareResults = [];
+    private SimulationResult? _current;
 
     public MainForm()
     {
@@ -44,6 +52,7 @@ public sealed class MainForm : Form
         Size = new Size(1280, 820);
         StartPosition = FormStartPosition.CenterScreen;
 
+        (_fab, _dataSource) = LoadFab();
         _lotsById = _fab.Lots.ToDictionary(l => l.Id);
         _productColors = _fab.Routes
             .Select((r, i) => (r.Id, Color: ProductPalette[i % ProductPalette.Length]))
@@ -53,7 +62,36 @@ public sealed class MainForm : Form
 
         _ruleCombo.Items.AddRange(_rules.Select(r => r.Name).ToArray<object>());
         _ruleCombo.SelectedIndex = 0;
-        Load += (_, _) => RunSelectedRule();
+        _sourceLabel.Text = $"데이터: {_dataSource}";
+        _saveButton.Enabled = _conn is not null;
+        Load += (_, _) =>
+        {
+            RunSelectedRule();
+            RefreshHistory();
+        };
+    }
+
+    /// <summary>
+    /// 기준 정보 불러오기: DB 연결 정보가 있으면 Oracle에서, 없거나 실패하면 내장 샘플을 쓴다.
+    /// </summary>
+    private (FabModel Fab, string Source) LoadFab()
+    {
+        if (_conn is null)
+            return (SampleFab.Create(), $"내장 샘플 (환경 변수 {Db.ConnectionEnvVar} 없음)");
+
+        try
+        {
+            var fab = new FabRepository(_conn).Load();
+            if (fab.Lots.Count > 0)
+                return (fab, "Oracle DB");
+            return (SampleFab.Create(), "내장 샘플 (DB에 Lot 없음 · 콘솔에서 init-db 실행 필요)");
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"DB에서 기준 정보를 읽지 못해 내장 샘플을 사용합니다.\n\n{ex.Message}", "APSFlow",
+                MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return (SampleFab.Create(), "내장 샘플 (DB 연결 실패)");
+        }
     }
 
     // ───────────────────────── 화면 구성 ─────────────────────────
@@ -69,10 +107,12 @@ public sealed class MainForm : Form
         compareButton.Click += (_, _) => CompareAllRules();
         zoomIn.Click += (_, _) => _gantt.PixelsPerMinute *= 1.5;
         zoomOut.Click += (_, _) => _gantt.PixelsPerMinute /= 1.5;
+        _saveButton.Click += (_, _) => SaveCurrentResult();
         toolbar.Items.AddRange([
             new ToolStripLabel("디스패칭 규칙"), _ruleCombo, runButton,
             new ToolStripSeparator(), compareButton,
             new ToolStripSeparator(), zoomOut, zoomIn,
+            new ToolStripSeparator(), _saveButton,
         ]);
 
         // Gantt: 스크롤되는 Panel 안에 넣는다
@@ -88,6 +128,8 @@ public sealed class MainForm : Form
         _tabs.TabPages.Add(CreateTab("Q-time 위반", _qtimeGrid));
         _compareTab.Controls.Add(_compareGrid);
         _tabs.TabPages.Add(_compareTab);
+        _historyTab.Controls.Add(_historyGrid);
+        _tabs.TabPages.Add(_historyTab);
 
         _toolGrid.CellPainting += PaintRatioBars;
         _compareGrid.CellFormatting += HighlightBestInColumn;
@@ -98,7 +140,7 @@ public sealed class MainForm : Form
         split.Panel2.Controls.Add(_tabs);
 
         var statusStrip = new StatusStrip();
-        statusStrip.Items.Add(_status);
+        statusStrip.Items.AddRange([_status, _sourceLabel]);
 
         // Dock은 나중에 추가한 컨트롤이 먼저 자리를 잡으므로 Fill을 가장 먼저 추가
         Controls.Add(split);
@@ -186,8 +228,49 @@ public sealed class MainForm : Form
         ShowResult(result, keepTab: true);
     }
 
+    private void SaveCurrentResult()
+    {
+        if (_conn is null || _current is null) return;
+        try
+        {
+            var runId = new ResultRepository(_conn).Save(_current);
+            RefreshHistory();
+            _tabs.SelectedTab = _historyTab;
+            _status.Text = $"{_current.RuleName} 결과를 DB에 저장했습니다 (RUN_ID {runId})";
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"저장하지 못했습니다.\n\n{ex.Message}", "APSFlow", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+    }
+
+    private void RefreshHistory()
+    {
+        if (_conn is null) return;
+        try
+        {
+            Bind(_historyGrid, new ResultRepository(_conn).ListRuns().Select(r => new
+            {
+                r.RunId,
+                RunAt = r.RunAt.ToString("yyyy-MM-dd HH:mm:ss"),
+                r.RuleName,
+                r.LotCount,
+                Makespan = (int)Math.Round(r.MakespanMin),
+                AvgCT = (int)Math.Round(r.AvgCycleTimeMin),
+                r.SetupCount,
+                r.QTimeViolations,
+            }).ToList(),
+                "RUN_ID", "실행 시각", "규칙", "Lot 수", "Makespan (분)", "평균 CT (분)", "셋업 횟수", "Q-time 위반");
+        }
+        catch (Exception ex)
+        {
+            _status.Text = $"실행 이력을 읽지 못했습니다: {ex.Message}";
+        }
+    }
+
     private void ShowResult(SimulationResult result, bool keepTab = false)
     {
+        _current = result;
         UpdateKpis(result);
 
         _gantt.SetData(

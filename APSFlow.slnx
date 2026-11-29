@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/APSFlow.ConsoleRunner/APSFlow.ConsoleRunner.csproj" />
+    <Project Path="src/APSFlow.Data/APSFlow.Data.csproj" />
     <Project Path="src/APSFlow.Engine/APSFlow.Engine.csproj" />
     <Project Path="src/APSFlow.WinForms/APSFlow.WinForms.csproj" />
   </Folder>

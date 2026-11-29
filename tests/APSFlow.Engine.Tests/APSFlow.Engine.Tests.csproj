@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\APSFlow.Engine\APSFlow.Engine.csproj" />
+    <ProjectReference Include="..\..\src\APSFlow.Data\APSFlow.Data.csproj" />
   </ItemGroup>
 
 </Project>
