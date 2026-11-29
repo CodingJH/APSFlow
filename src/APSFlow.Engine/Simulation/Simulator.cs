@@ -78,7 +78,7 @@ public sealed class Simulator
 
                         lot.CompleteStep();
                         if (lot.Status == LotStatus.Completed)
-                            lotResults.Add(new LotResult(lot.Id, lot.ReleaseTime, now, waitTotals[lot.Id]));
+                            lotResults.Add(new LotResult(lot.Id, lot.Priority, lot.ReleaseTime, now, waitTotals[lot.Id]));
                         else
                             Schedule(now, new LotArrived(lot)); // 같은 시각에 다음 Step 대기열로 이동
                         break;

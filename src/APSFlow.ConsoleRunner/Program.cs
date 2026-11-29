@@ -2,7 +2,7 @@
 using APSFlow.Engine.Model;
 using APSFlow.Engine.Simulation;
 
-// 작은 샘플 공장: 장비 그룹 3개, 재진입 Route 1개, Lot 3개
+// 샘플 공장: 장비 그룹 3개, 제품 2종(재진입 Route), Lot 10개 (그중 Hot Lot 2개)
 var fab = new FabModel();
 fab.ToolGroups.AddRange(
 [
@@ -17,7 +17,7 @@ fab.Tools.AddRange(
     new Tool("DP01", "DEPO"),
 ]);
 
-var route = new Route("LOGIC-A",
+var logic = new Route("LOGIC-A",
 [
     new Step("S10", "DEPO", TimeSpan.FromMinutes(40)),
     new Step("S20", "PHOTO", TimeSpan.FromMinutes(30)),
@@ -26,48 +26,44 @@ var route = new Route("LOGIC-A",
     new Step("S50", "PHOTO", TimeSpan.FromMinutes(30)),
     new Step("S60", "ETCH", TimeSpan.FromMinutes(50)),
 ]);
-fab.Routes.Add(route);
+var memory = new Route("MEM-B",
+[
+    new Step("S10", "DEPO", TimeSpan.FromMinutes(15)),
+    new Step("S20", "PHOTO", TimeSpan.FromMinutes(20)),
+    new Step("S30", "ETCH", TimeSpan.FromMinutes(25)),
+    new Step("S40", "DEPO", TimeSpan.FromMinutes(15)),
+    new Step("S50", "PHOTO", TimeSpan.FromMinutes(20)),
+]);
+fab.Routes.AddRange([logic, memory]);
 
-for (var i = 1; i <= 3; i++)
-    fab.Lots.Add(new Lot($"LOT{i:000}", route, TimeSpan.FromMinutes((i - 1) * 20)));
-
-var errors = fab.Validate();
-if (errors.Count > 0)
+const int HotPriority = 10;
+for (var i = 1; i <= 10; i++)
 {
-    Console.WriteLine("모델 오류:");
-    errors.ToList().ForEach(e => Console.WriteLine($"  - {e}"));
-    return;
+    var route = i % 2 == 1 ? logic : memory;
+    var priority = i is 6 or 9 ? HotPriority : 0;
+    fab.Lots.Add(new Lot($"LOT{i:000}", route, TimeSpan.FromMinutes((i - 1) * 15), priority));
 }
 
-Console.WriteLine($"Route {route}, 총 처리 시간 {route.TotalProcessTime.TotalMinutes} min");
-foreach (var step in route.Steps)
-    Console.WriteLine($"  {step}");
+Console.WriteLine($"Lot {fab.Lots.Count}개 (Hot Lot {fab.Lots.Count(l => l.Priority == HotPriority)}개), " +
+                  $"제품 {fab.Routes.Count}종, 장비 {fab.Tools.Count}대");
+Console.WriteLine();
+
+// 같은 공장을 규칙만 바꿔서 실행하고 비교
+IDispatchRule[] rules = [new FifoRule(), new PriorityRule(), new SptRule()];
+var results = rules.Select(r => new Simulator(fab, r).Run()).ToList();
+
+Console.WriteLine("=== 디스패칭 규칙 비교 (단위: min) ===");
+Console.WriteLine($"{"규칙",-9} {"Makespan",8} {"평균CT",7} {"HotLot CT",9} {"일반 CT",8} {"최대 CT",8} {"DEPO 가동률",10}");
+foreach (var r in results)
+{
+    var hot = SimulationResult.Average(r.Lots.Where(l => l.Priority == HotPriority));
+    var normal = SimulationResult.Average(r.Lots.Where(l => l.Priority != HotPriority));
+    var maxCt = r.Lots.Max(l => l.CycleTime);
+    var depo = r.Tools.Single(t => t.ToolId == "DP01").Utilization;
+    Console.WriteLine($"{r.RuleName,-9} {M(r.Makespan),8} {M(r.AverageCycleTime),7} {M(hot),9} {M(normal),8} {M(maxCt),8} {depo,10:P1}");
+}
 
 Console.WriteLine();
-foreach (var group in fab.ToolGroups)
-    Console.WriteLine($"{group}: {string.Join(", ", fab.Tools.Where(t => t.ToolGroupId == group.Id).Select(t => t.Id))}");
-
-// 시뮬레이션 실행
-var result = new Simulator(fab, new FifoRule()).Run();
-
-Console.WriteLine();
-Console.WriteLine($"=== 시뮬레이션 결과 ({result.RuleName}) ===");
-Console.WriteLine($"{"Lot",-7} {"Step",-5} {"Tool",-5} {"대기",5} {"시작",5} {"종료",5}");
-foreach (var op in result.Operations.OrderBy(o => o.Start).ThenBy(o => o.ToolId))
-    Console.WriteLine($"{op.LotId,-7} {op.StepId,-5} {op.ToolId,-5} {M(op.WaitTime),5} {M(op.Start),5} {M(op.End),5}");
-
-Console.WriteLine();
-Console.WriteLine("Lot별 결과");
-foreach (var lot in result.Lots)
-    Console.WriteLine($"  {lot.LotId}: 투입 {M(lot.ReleaseTime)}, 완료 {M(lot.CompletionTime)}, " +
-                      $"Cycle Time {M(lot.CycleTime)}, 총 대기 {M(lot.TotalWaitTime)} min");
-
-Console.WriteLine();
-Console.WriteLine("장비 가동률");
-foreach (var tool in result.Tools)
-    Console.WriteLine($"  {tool.ToolId,-5} [{tool.ToolGroupId,-5}] 가동 {M(tool.BusyTime),4} min  {tool.Utilization,6:P1}");
-
-Console.WriteLine();
-Console.WriteLine($"Makespan {M(result.Makespan)} min, 평균 Cycle Time {M(result.AverageCycleTime)} min");
+Console.WriteLine("CT = Cycle Time (투입 ~ 완료)");
 
 static string M(TimeSpan t) => t.TotalMinutes.ToString("0");

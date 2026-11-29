@@ -15,7 +15,7 @@ public sealed record OperationRecord(
 }
 
 /// <summary>Lot 하나의 최종 결과.</summary>
-public sealed record LotResult(string LotId, TimeSpan ReleaseTime, TimeSpan CompletionTime, TimeSpan TotalWaitTime)
+public sealed record LotResult(string LotId, int Priority, TimeSpan ReleaseTime, TimeSpan CompletionTime, TimeSpan TotalWaitTime)
 {
     /// <summary>투입부터 완료까지 걸린 시간 (Cycle Time, TAT).</summary>
     public TimeSpan CycleTime => CompletionTime - ReleaseTime;
@@ -52,7 +52,12 @@ public sealed class SimulationResult
     /// <summary>시뮬레이션 시작부터 마지막 Lot 완료까지 걸린 시간.</summary>
     public TimeSpan Makespan { get; }
 
-    public TimeSpan AverageCycleTime => Lots.Count == 0
-        ? TimeSpan.Zero
-        : TimeSpan.FromTicks((long)Lots.Average(l => l.CycleTime.Ticks));
+    public TimeSpan AverageCycleTime => Average(Lots);
+
+    /// <summary>주어진 Lot들의 평균 Cycle Time (예: Hot Lot만 따로 볼 때).</summary>
+    public static TimeSpan Average(IEnumerable<LotResult> lots)
+    {
+        var list = lots.ToList();
+        return list.Count == 0 ? TimeSpan.Zero : TimeSpan.FromTicks((long)list.Average(l => l.CycleTime.Ticks));
+    }
 }
