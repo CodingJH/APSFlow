@@ -85,9 +85,18 @@ DB 연결 정보가 없으면 내장 샘플 데이터로 동작합니다.
    dotnet run --project src/APSFlow.ConsoleRunner -- runs      # 실행 이력 조회
    ```
 
+## 서버 배포
+
+Docker Compose로 Oracle Free + 웹 + Caddy(자동 HTTPS)를 한 번에 띄웁니다. 자세한 절차는 [docs/DEPLOY.md](docs/DEPLOY.md).
+
+```bash
+cp .env.example .env   # 비밀번호 입력
+docker compose up -d --build
+```
+
 ## 기술 스택
 
-C# · .NET 10 · ASP.NET Core Blazor Server · WinForms · Oracle AI Database 26ai Free · ODP.NET (Oracle.ManagedDataAccess.Core) · xUnit
+C# · .NET 10 · ASP.NET Core Blazor Server · WinForms · Oracle AI Database 26ai Free · ODP.NET (Oracle.ManagedDataAccess.Core) · xUnit · Docker Compose · Caddy · Oracle Cloud (ARM VM)
 
 ## 로드맵
 

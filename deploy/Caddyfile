@@ -1,0 +1,6 @@
+# SITE_ADDRESS가 도메인이면 Let's Encrypt 인증서를 자동으로 받아 HTTPS로 서비스한다.
+# Blazor Server가 쓰는 WebSocket도 reverse_proxy가 그대로 전달한다.
+{$SITE_ADDRESS} {
+	encode gzip
+	reverse_proxy web:8080
+}
