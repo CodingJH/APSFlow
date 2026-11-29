@@ -6,16 +6,25 @@ namespace APSFlow.Engine.Model;
 /// </summary>
 public sealed class ToolGroup
 {
-    public ToolGroup(string id, string name)
+    public ToolGroup(string id, string name, TimeSpan? setupTime = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        if (setupTime < TimeSpan.Zero)
+            throw new ArgumentOutOfRangeException(nameof(setupTime), "셋업 시간은 0 이상이어야 합니다.");
+
         Id = id;
         Name = name;
+        SetupTime = setupTime ?? TimeSpan.Zero;
     }
 
     public string Id { get; }
     public string Name { get; }
+
+    /// <summary>
+    /// 장비의 셋업 상태(레시피, 레티클 등)를 바꿀 때 드는 시간. 0이면 셋업이 없는 그룹.
+    /// </summary>
+    public TimeSpan SetupTime { get; }
 
     public override string ToString() => $"{Id} ({Name})";
 }

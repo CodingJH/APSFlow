@@ -8,7 +8,7 @@ public sealed class QTimeRule : IDispatchRule
 {
     public string Name => "QTIME";
 
-    public QueuedLot Select(IReadOnlyList<QueuedLot> queue, TimeSpan now) =>
+    public QueuedLot Select(IReadOnlyList<QueuedLot> queue, DispatchContext context) =>
         queue.OrderBy(q => q.QTimeDeadline ?? TimeSpan.MaxValue)
              .ThenBy(q => q.ArrivalTime)
              .First();

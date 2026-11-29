@@ -7,6 +7,7 @@ namespace APSFlow.Engine.Tests;
 public class QTimeTests
 {
     private static TimeSpan Min(double m) => TimeSpan.FromMinutes(m);
+    private static readonly DispatchContext Ctx = new(TimeSpan.FromMinutes(10), new Tool("A01", "A"), null);
 
     [Fact]
     public void Route_RejectsQTimeWithUnknownStep()
@@ -74,7 +75,7 @@ public class QTimeTests
             new(lot, Min(2), Min(50)),        // 마감 가장 임박
         ];
 
-        Assert.Same(queue[2], rule.Select(queue, Min(10)));
+        Assert.Same(queue[2], rule.Select(queue, Ctx));
     }
 
     [Fact]
@@ -84,6 +85,6 @@ public class QTimeTests
         var lot = new Lot("X", new Route("R", [new Step("S1", "A", Min(10))]), Min(0));
         QueuedLot[] queue = [new(lot, Min(5)), new(lot, Min(1))];
 
-        Assert.Same(queue[1], rule.Select(queue, Min(10)));
+        Assert.Same(queue[1], rule.Select(queue, Ctx));
     }
 }

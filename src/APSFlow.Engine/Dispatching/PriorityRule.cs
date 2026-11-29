@@ -8,7 +8,7 @@ public sealed class PriorityRule : IDispatchRule
 {
     public string Name => "PRIORITY";
 
-    public QueuedLot Select(IReadOnlyList<QueuedLot> queue, TimeSpan now) =>
+    public QueuedLot Select(IReadOnlyList<QueuedLot> queue, DispatchContext context) =>
         queue.OrderByDescending(q => q.Lot.Priority)
              .ThenBy(q => q.ArrivalTime)
              .First();

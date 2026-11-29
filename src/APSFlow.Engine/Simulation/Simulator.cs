@@ -9,7 +9,7 @@ namespace APSFlow.Engine.Simulation;
 ///
 /// 이벤트 종류
 ///   - LotArrived  : Lot이 현재 Step의 장비 그룹 대기열에 도착 (투입 시, 이전 Step 완료 시)
-///   - ToolFinished: 장비가 Lot 처리를 마침
+///   - ToolFinished: 장비가 Lot 처리를 마침 (셋업이 필요했다면 셋업 + 처리)
 ///
 /// 같은 시각의 이벤트를 모두 처리한 뒤 디스패칭해서, 규칙이 그 시각의 대기열 전체를 보고 고를 수 있게 한다.
 /// </summary>
@@ -17,7 +17,7 @@ public sealed class Simulator
 {
     private abstract record SimEvent;
     private sealed record LotArrived(Lot Lot) : SimEvent;
-    private sealed record ToolFinished(Tool Tool, Lot Lot, TimeSpan QueueEntered, TimeSpan Start) : SimEvent;
+    private sealed record ToolFinished(Tool Tool, Lot Lot, TimeSpan QueueEntered, TimeSpan Start, TimeSpan SetupTime) : SimEvent;
 
     private readonly FabModel _model;
     private readonly IDispatchRule _rule;
@@ -37,7 +37,9 @@ public sealed class Simulator
         // 원본 모델의 Lot 상태를 바꾸지 않도록 시뮬레이션용 복사본을 쓴다 (여러 번 실행 가능).
         var lots = _model.Lots.Select(l => new Lot(l.Id, l.Route, l.ReleaseTime, l.Priority)).ToList();
 
+        var groups = _model.ToolGroups.ToDictionary(g => g.Id);
         var queues = _model.ToolGroups.ToDictionary(g => g.Id, _ => new List<QueuedLot>());
+        var currentSetup = _model.Tools.ToDictionary(t => t.Id, _ => (string?)null); // 처음엔 셋업 없음
         var idleTools = _model.ToolGroups.ToDictionary(g => g.Id,
             g => _model.Tools.Where(t => t.ToolGroupId == g.Id).ToList());
 
@@ -83,9 +85,9 @@ public sealed class Simulator
                         touchedGroups.Add(groupId);
                         break;
 
-                    case ToolFinished(var tool, var lot, var queueEntered, var start):
+                    case ToolFinished(var tool, var lot, var queueEntered, var start, var setupTime):
                         var step = lot.CurrentStep!;
-                        operations.Add(new OperationRecord(lot.Id, step.Id, tool.ToolGroupId, tool.Id, queueEntered, start, now));
+                        operations.Add(new OperationRecord(lot.Id, step.Id, tool.ToolGroupId, tool.Id, queueEntered, start, now, setupTime));
                         waitTotals[lot.Id] += start - queueEntered;
                         stepEndTimes[lot.Id][step.Id] = now;
 
@@ -109,23 +111,34 @@ public sealed class Simulator
         return new SimulationResult(_rule.Name, operations, lotResults,
             _model.Tools.Select(t => (t.Id, t.ToolGroupId)), qTimeViolations);
 
+        // 빈 장비가 하나씩 (Id 순서로) 규칙에게 "내가 다음에 처리할 Lot"을 묻는다.
         void Dispatch(string groupId, TimeSpan now)
         {
+            var group = groups[groupId];
             var queue = queues[groupId];
             var idle = idleTools[groupId];
 
-            while (queue.Count > 0 && idle.Count > 0)
+            foreach (var tool in idle.OrderBy(t => t.Id, StringComparer.Ordinal).ToList())
             {
-                var picked = _rule.Select(queue, now);
-                queue.Remove(picked);
+                if (queue.Count == 0)
+                    break;
 
-                var tool = idle.MinBy(t => t.Id, StringComparer.Ordinal)!; // 빈 장비 중 Id가 빠른 장비
+                var picked = _rule.Select(queue, new DispatchContext(now, tool, currentSetup[tool.Id]));
+                queue.Remove(picked);
                 idle.Remove(tool);
 
-                RecordQTimeViolations(picked.Lot, now);
+                var step = picked.Lot.CurrentStep!;
+                var setupTime = step.SetupKey is not null && step.SetupKey != currentSetup[tool.Id]
+                    ? group.SetupTime
+                    : TimeSpan.Zero;
+                if (step.SetupKey is not null)
+                    currentSetup[tool.Id] = step.SetupKey;
+
+                // 셋업이 끝난 뒤 실제 공정이 시작되는 시각 기준으로 Q-time을 확인
+                RecordQTimeViolations(picked.Lot, now + setupTime);
                 picked.Lot.StartProcessing();
-                Schedule(now + picked.Lot.CurrentStep!.ProcessTime,
-                    new ToolFinished(tool, picked.Lot, picked.ArrivalTime, now));
+                Schedule(now + setupTime + step.ProcessTime,
+                    new ToolFinished(tool, picked.Lot, picked.ArrivalTime, now, setupTime));
             }
         }
 

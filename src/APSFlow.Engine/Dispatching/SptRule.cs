@@ -9,7 +9,7 @@ public sealed class SptRule : IDispatchRule
 {
     public string Name => "SPT";
 
-    public QueuedLot Select(IReadOnlyList<QueuedLot> queue, TimeSpan now) =>
+    public QueuedLot Select(IReadOnlyList<QueuedLot> queue, DispatchContext context) =>
         queue.OrderBy(q => q.Lot.CurrentStep!.ProcessTime)
              .ThenBy(q => q.ArrivalTime)
              .First();
