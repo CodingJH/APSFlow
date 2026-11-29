@@ -1,55 +1,9 @@
 using APSFlow.Engine.Dispatching;
-using APSFlow.Engine.Model;
+using APSFlow.Engine.Samples;
 using APSFlow.Engine.Simulation;
 
-// 샘플 공장: 장비 그룹 3개, 제품 2종(재진입 Route), Lot 10개 (그중 Hot Lot 2개)
-// PHOTO는 제품/레이어마다 레티클이 달라서, 다른 레티클의 Lot을 처리하려면 셋업 20분이 든다.
-var fab = new FabModel();
-fab.ToolGroups.AddRange(
-[
-    new ToolGroup("PHOTO", "Photolithography", setupTime: TimeSpan.FromMinutes(20)), // 레티클 교체
-    new ToolGroup("ETCH", "Etch"),
-    new ToolGroup("DEPO", "Deposition"),
-]);
-fab.Tools.AddRange(
-[
-    new Tool("PH01", "PHOTO"),
-    new Tool("ET01", "ETCH"), new Tool("ET02", "ETCH"),
-    new Tool("DP01", "DEPO"),
-]);
-
-var logic = new Route("LOGIC-A",
-[
-    new Step("S10", "DEPO", TimeSpan.FromMinutes(40)),
-    new Step("S20", "PHOTO", TimeSpan.FromMinutes(30), "RET-A1"),
-    new Step("S30", "ETCH", TimeSpan.FromMinutes(50)),
-    new Step("S40", "DEPO", TimeSpan.FromMinutes(40)),
-    new Step("S50", "PHOTO", TimeSpan.FromMinutes(30), "RET-A2"),
-    new Step("S60", "ETCH", TimeSpan.FromMinutes(50)),
-],
-[
-    new QTimeConstraint("S30", "S40", TimeSpan.FromMinutes(60)), // 식각 후 60분 안에 증착
-]);
-var memory = new Route("MEM-B",
-[
-    new Step("S10", "DEPO", TimeSpan.FromMinutes(15)),
-    new Step("S20", "PHOTO", TimeSpan.FromMinutes(20), "RET-B1"),
-    new Step("S30", "ETCH", TimeSpan.FromMinutes(25)),
-    new Step("S40", "DEPO", TimeSpan.FromMinutes(15)),
-    new Step("S50", "PHOTO", TimeSpan.FromMinutes(20), "RET-B2"),
-],
-[
-    new QTimeConstraint("S30", "S40", TimeSpan.FromMinutes(45)),
-]);
-fab.Routes.AddRange([logic, memory]);
-
-const int HotPriority = 10;
-for (var i = 1; i <= 10; i++)
-{
-    var route = i % 2 == 1 ? logic : memory;
-    var priority = i is 6 or 9 ? HotPriority : 0;
-    fab.Lots.Add(new Lot($"LOT{i:000}", route, TimeSpan.FromMinutes((i - 1) * 15), priority));
-}
+var fab = SampleFab.Create();
+const int HotPriority = SampleFab.HotPriority;
 
 Console.WriteLine($"Lot {fab.Lots.Count}개 (Hot Lot {fab.Lots.Count(l => l.Priority == HotPriority)}개), " +
                   $"제품 {fab.Routes.Count}종, 장비 {fab.Tools.Count}대");
