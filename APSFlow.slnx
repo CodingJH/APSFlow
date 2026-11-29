@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/APSFlow.ConsoleRunner/APSFlow.ConsoleRunner.csproj" />
+    <Project Path="src/APSFlow.Engine/APSFlow.Engine.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/APSFlow.Engine.Tests/APSFlow.Engine.Tests.csproj" />
+  </Folder>
+</Solution>
