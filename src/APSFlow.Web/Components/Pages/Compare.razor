@@ -1,0 +1,77 @@
+@page "/compare"
+@inject SimulationService Sim
+
+<PageTitle>규칙 비교 · APSFlow</PageTitle>
+
+<div class="page-head">
+    <h1>디스패칭 규칙 비교</h1>
+    <p class="sub">같은 공장(Lot @(Sim.Fab.Lots.Count)개, 장비 @(Sim.Fab.Tools.Count)대)을 규칙만 바꿔 실행한 결과입니다. 모든 지표는 작을수록 좋고, 초록색이 열별 최선 값입니다.</p>
+</div>
+
+<section class="card">
+    <table class="table compare">
+        <thead>
+            <tr>
+                <th>규칙</th>
+                @foreach (var m in Metrics)
+                {
+                    <th class="num">@m.Title</th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var r in _results)
+            {
+                <tr>
+                    <td><a href="?rule=@r.RuleName" @onclick:preventDefault @onclick="() => Open(r.RuleName)">@r.RuleName</a></td>
+                    @foreach (var m in Metrics)
+                    {
+                        var value = m.Value(r);
+                        var max = _results.Max(m.Value);
+                        <td class="num @(value == _results.Min(m.Value) ? "best" : "")">
+                            <div class="cell-bar"><i style="width:@Fmt.N(max == 0 ? 0 : value * 100.0 / max)%"></i></div>
+                            @value
+                        </td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+    <p class="note">규칙 이름을 누르면 해당 규칙의 Gantt를 볼 수 있습니다. 시간 단위: 분</p>
+</section>
+
+<section class="card">
+    <h2>해석</h2>
+    <ul class="insights">
+        <li><b>@Best(m => Fmt.Min(m.Makespan))</b> 규칙이 Makespan(전체 완료 시간)이 가장 짧습니다.</li>
+        <li><b>@Best(m => Fmt.Min(m.AverageCycleTime))</b> 규칙이 평균 Cycle Time이 가장 짧습니다.</li>
+        <li><b>@Best(m => Fmt.Min(SimulationService.HotLotCycleTime(m)))</b> 규칙이 Hot Lot을 가장 빨리 처리합니다.</li>
+        <li><b>@Best(m => m.QTimeViolations.Count)</b> 규칙이 Q-time 위반이 가장 적습니다.</li>
+        <li>하나의 규칙이 모든 지표에서 최선이 되지는 않습니다. 실제 Fab은 목표(납기, 품질, 생산량)에 따라 여러 기준을 조합한 규칙을 씁니다.</li>
+    </ul>
+</section>
+
+@code {
+    [Inject] private NavigationManager Nav { get; set; } = null!;
+
+    private record Metric(string Title, Func<SimulationResult, int> Value);
+
+    private static readonly Metric[] Metrics =
+    [
+        new("Makespan", r => Fmt.Min(r.Makespan)),
+        new("평균 CT", r => Fmt.Min(r.AverageCycleTime)),
+        new("Hot Lot CT", r => Fmt.Min(SimulationService.HotLotCycleTime(r))),
+        new("최대 CT", r => Fmt.Min(r.Lots.Max(l => l.CycleTime))),
+        new("셋업 횟수", r => r.TotalSetupCount),
+        new("Q-time 위반", r => r.QTimeViolations.Count),
+    ];
+
+    private List<SimulationResult> _results = [];
+
+    protected override void OnInitialized() => _results = Sim.RunAll();
+
+    private string Best(Func<SimulationResult, int> metric) =>
+        string.Join(", ", _results.Where(r => metric(r) == _results.Min(metric)).Select(r => r.RuleName));
+
+    private void Open(string rule) => Nav.NavigateTo($"/?rule={rule}");
+}

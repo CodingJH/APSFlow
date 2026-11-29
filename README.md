@@ -2,7 +2,9 @@
 
 반도체 Fab의 공정 흐름을 이산 사건 시뮬레이션(DES)으로 재현하고, **디스패칭 규칙에 따라 Cycle Time · 장비 가동률 · 셋업 · Q-time 위반이 어떻게 달라지는지** 비교하는 C# 스케줄링 시뮬레이터입니다.
 
-![APSFlow 화면](docs/screenshot.png)
+| 웹 (Blazor Server) | 데스크톱 (WinForms) |
+|---|---|
+| ![APSFlow 웹 화면](docs/web.jpg) | ![APSFlow WinForms 화면](docs/screenshot.png) |
 
 ## 주요 기능
 
@@ -19,6 +21,7 @@
 - **셋업(Sequence-dependent setup)**: 레시피/레티클이 바뀌면 셋업 시간 발생
 - **Q-time 제약**: 공정 간 최대 대기 시간 초과 시 위반 기록
 - **KPI**: Makespan, Cycle Time, 대기 시간, 장비 가동률 / 셋업 비율, 병목 장비
+- **웹 UI (Blazor Server)**: SVG Gantt, KPI, 규칙 비교 + 자동 해석, 기준 정보(Route 흐름), 실행 이력
 - **WinForms UI**: 직접 그린 Gantt 차트, KPI 카드, 규칙 비교표, 가동률 막대
 - **Oracle 연동**: 기준 정보를 DB에서 읽고 시뮬레이션 결과·이력을 DB에 저장
 
@@ -44,24 +47,28 @@ src/
 │  ├─ Simulation         # Simulator(DES), SimulationResult(KPI)
 │  └─ Samples            # 데모용 샘플 공장
 ├─ APSFlow.Data          # Oracle 스키마, 기준 정보 / 결과 Repository (ADO.NET)
+├─ APSFlow.Web           # 웹 UI (Blazor Server: 시뮬레이션, 규칙 비교, 기준 정보, 실행 이력)
 ├─ APSFlow.WinForms      # 데스크톱 UI (Gantt, KPI, 비교표, 실행 이력)
 └─ APSFlow.ConsoleRunner # 콘솔 실행기
 tests/
 └─ APSFlow.Engine.Tests  # xUnit (엔진 단위 테스트 + Oracle 통합 테스트)
 ```
 
-엔진은 DB와 UI를 전혀 모르도록 분리해서, 같은 엔진을 WinForms · 콘솔 · (예정) 웹에서 재사용합니다.
+엔진은 DB와 UI를 전혀 모르도록 분리해서, 같은 엔진을 웹 · WinForms · 콘솔에서 재사용합니다.
 
 ## 실행 방법
 
-요구 사항: .NET 10 SDK, Windows (WinForms)
+요구 사항: .NET 10 SDK (WinForms는 Windows 전용, 웹은 Windows/Linux 모두 가능)
 
 ```powershell
 dotnet build
-dotnet test                                   # DB 없이도 실행 (DB 테스트는 자동으로 건너뜀)
+dotnet test                                     # DB 없이도 실행 (DB 테스트는 자동으로 건너뜀)
+dotnet run --project src/APSFlow.Web            # 웹 실행 → http://localhost:5013
+dotnet run --project src/APSFlow.WinForms       # 데스크톱 화면 실행
 dotnet run --project src/APSFlow.ConsoleRunner  # 샘플 데이터로 규칙 비교
-dotnet run --project src/APSFlow.WinForms       # 화면 실행
 ```
+
+DB 연결 정보가 없으면 내장 샘플 데이터로 동작합니다.
 
 ### Oracle 연동 (선택)
 
@@ -70,6 +77,7 @@ dotnet run --project src/APSFlow.WinForms       # 화면 실행
    ```powershell
    [Environment]::SetEnvironmentVariable('APSFLOW_ORACLE', 'User Id=apsflow;Password=<비밀번호>;Data Source=localhost:1521/FREEPDB1', 'User')
    ```
+   웹은 환경 변수 대신 설정값 `ConnectionStrings:Oracle`도 읽습니다 (개발: `dotnet user-secrets`, 서버: 환경 변수 `ConnectionStrings__Oracle`).
 3. 테이블 생성과 샘플 데이터 입력, 실행
    ```powershell
    dotnet run --project src/APSFlow.ConsoleRunner -- init-db   # 테이블 재생성 + 샘플 기준 정보
@@ -79,12 +87,12 @@ dotnet run --project src/APSFlow.WinForms       # 화면 실행
 
 ## 기술 스택
 
-C# · .NET 10 · WinForms · Oracle AI Database 26ai Free · ODP.NET (Oracle.ManagedDataAccess.Core) · xUnit
+C# · .NET 10 · ASP.NET Core Blazor Server · WinForms · Oracle AI Database 26ai Free · ODP.NET (Oracle.ManagedDataAccess.Core) · xUnit
 
 ## 로드맵
 
 - [x] 시뮬레이션 엔진 (재진입 Route, 셋업, Q-time, 디스패칭 규칙)
 - [x] WinForms UI (Gantt, KPI, 규칙 비교)
 - [x] Oracle 연동 (기준 정보, 결과 이력)
-- [ ] ASP.NET Core 웹 UI
+- [x] ASP.NET Core 웹 UI (Blazor Server)
 - [ ] 클라우드 VM 배포

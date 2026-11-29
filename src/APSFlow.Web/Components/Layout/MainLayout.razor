@@ -1,0 +1,23 @@
+﻿@inherits LayoutComponentBase
+@inject SimulationService Sim
+
+<header class="topbar">
+    <a class="brand" href="">APS<span>Flow</span></a>
+    <nav>
+        <NavLink href="" Match="NavLinkMatch.All">시뮬레이션</NavLink>
+        <NavLink href="compare">규칙 비교</NavLink>
+        <NavLink href="master">기준 정보</NavLink>
+        <NavLink href="history">실행 이력</NavLink>
+    </nav>
+    <span class="source" title="기준 정보를 읽어 온 곳">데이터: @Sim.DataSource</span>
+</header>
+
+<main class="content">
+    @Body
+</main>
+
+<div id="blazor-error-ui" data-nosnippet>
+    오류가 발생했습니다.
+    <a href="." class="reload">새로고침</a>
+    <span class="dismiss">🗙</span>
+</div>

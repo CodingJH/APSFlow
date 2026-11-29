@@ -1,0 +1,130 @@
+﻿@page "/"
+@inject SimulationService Sim
+
+<PageTitle>시뮬레이션 · APSFlow</PageTitle>
+
+<div class="page-head">
+    <h1>시뮬레이션</h1>
+    <div class="toolbar">
+        <label>
+            디스패칭 규칙
+            <select @bind="_ruleName" @bind:after="Run">
+                @foreach (var r in SimulationService.Rules)
+                {
+                    <option value="@r.Name">@r.Name</option>
+                }
+            </select>
+        </label>
+        <button class="btn primary" @onclick="Run">▶ 실행</button>
+        @if (Sim.HasDatabase)
+        {
+            <button class="btn" @onclick="Save" disabled="@(_result is null)">💾 결과 DB 저장</button>
+        }
+        @if (_message is not null)
+        {
+            <span class="msg">@_message</span>
+        }
+    </div>
+</div>
+
+@if (_result is not null)
+{
+    <KpiCards Result="_result" />
+
+    <section class="card">
+        <h2>Gantt <small>장비별 작업 · 막대에 마우스를 올리면 상세 정보</small></h2>
+        <GanttChart Result="_result" />
+    </section>
+
+    <div class="grid2">
+        <section class="card">
+            <h2>장비 가동률</h2>
+            <UtilizationTable Tools="_result.Tools" />
+        </section>
+
+        <section class="card">
+            <h2>Q-time 위반 <small>@_result.QTimeViolations.Count 건</small></h2>
+            @if (_result.QTimeViolations.Count == 0)
+            {
+                <p class="empty">위반 없음 ✓</p>
+            }
+            else
+            {
+                <table class="table">
+                    <thead><tr><th>Lot</th><th>구간</th><th class="num">제한</th><th class="num">실제</th><th class="num">초과</th></tr></thead>
+                    <tbody>
+                        @foreach (var v in _result.QTimeViolations)
+                        {
+                            <tr>
+                                <td>@v.LotId</td>
+                                <td>@v.FromStepId → @v.ToStepId</td>
+                                <td class="num">@Fmt.Min(v.Limit)</td>
+                                <td class="num">@Fmt.Min(v.Actual)</td>
+                                <td class="num bad-text">+@Fmt.Min(v.Excess)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </section>
+    </div>
+
+    <section class="card">
+        <h2>Lot 결과</h2>
+        <table class="table">
+            <thead>
+                <tr><th>Lot</th><th>제품</th><th></th><th class="num">투입</th><th class="num">완료</th><th class="num">Cycle Time</th><th class="num">총 대기</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var l in _result.Lots.OrderBy(l => l.LotId))
+                {
+                    <tr>
+                        <td>@l.LotId</td>
+                        <td><i class="dot" style="background:@Sim.ColorOf(l.LotId)"></i>@Sim.ProductOf(l.LotId)</td>
+                        <td>@if (Sim.IsHot(l.LotId)) { <span class="tag hot">HOT</span> }</td>
+                        <td class="num">@Fmt.Min(l.ReleaseTime)</td>
+                        <td class="num">@Fmt.Min(l.CompletionTime)</td>
+                        <td class="num">@Fmt.Min(l.CycleTime)</td>
+                        <td class="num">@Fmt.Min(l.TotalWaitTime)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <p class="note">단위: 분 (시뮬레이션 시작 기준)</p>
+    </section>
+}
+
+@code {
+    /// <summary>규칙 비교 페이지에서 ?rule=SETUP 처럼 넘어올 수 있다.</summary>
+    [SupplyParameterFromQuery(Name = "rule")] public string? RuleFromQuery { get; set; }
+
+    private string _ruleName = SimulationService.Rules[0].Name;
+    private SimulationResult? _result;
+    private string? _message;
+
+    protected override void OnInitialized()
+    {
+        if (SimulationService.Rules.Any(r => r.Name == RuleFromQuery))
+            _ruleName = RuleFromQuery!;
+        Run();
+    }
+
+    private void Run()
+    {
+        _result = Sim.Run(_ruleName);
+        _message = null;
+    }
+
+    private void Save()
+    {
+        try
+        {
+            var runId = Sim.Save(_result!);
+            _message = $"저장 완료 (RUN_ID {runId})";
+        }
+        catch (Exception ex)
+        {
+            _message = $"저장 실패: {ex.Message}";
+        }
+    }
+}

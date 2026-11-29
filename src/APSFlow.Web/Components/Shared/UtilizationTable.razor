@@ -1,0 +1,29 @@
+@* 장비별 가동률 / 셋업 비율을 막대로 보여주는 표 *@
+
+<table class="table">
+    <thead>
+        <tr><th>장비</th><th>그룹</th><th class="num">공정(분)</th><th class="num">셋업(분)</th><th class="num">셋업 횟수</th><th class="w-bar">가동률 / 셋업</th></tr>
+    </thead>
+    <tbody>
+        @foreach (var t in Tools)
+        {
+            <tr>
+                <td>@t.ToolId</td>
+                <td>@t.ToolGroupId</td>
+                <td class="num">@Fmt.Min(t.BusyTime)</td>
+                <td class="num">@Fmt.Min(t.SetupTime)</td>
+                <td class="num">@t.SetupCount</td>
+                <td>
+                    <div class="stack" title="가동 @Fmt.Pct(t.Utilization) · 셋업 @Fmt.Pct(t.SetupRatio)">
+                        <i class="busy" style="width:@Fmt.N(t.Utilization * 100)%"></i><i class="setup" style="width:@Fmt.N(t.SetupRatio * 100)%"></i>
+                    </div>
+                    <span class="stack-label">@Fmt.Pct(t.Utilization) <em>+ @Fmt.Pct(t.SetupRatio)</em></span>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<ToolResult> Tools { get; set; } = [];
+}

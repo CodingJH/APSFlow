@@ -1,0 +1,16 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <ProjectReference Include="..\APSFlow.Engine\APSFlow.Engine.csproj" />
+    <ProjectReference Include="..\APSFlow.Data\APSFlow.Data.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
+    <UserSecretsId>386d9b1e-2c4e-4c64-b062-6158aad34ea9</UserSecretsId>
+  </PropertyGroup>
+
+</Project>

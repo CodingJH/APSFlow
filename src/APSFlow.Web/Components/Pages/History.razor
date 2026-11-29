@@ -1,0 +1,74 @@
+@page "/history"
+@inject SimulationService Sim
+
+<PageTitle>실행 이력 · APSFlow</PageTitle>
+
+<div class="page-head">
+    <h1>실행 이력</h1>
+    <div class="toolbar">
+        <span class="sub">Oracle SIM_RUN 테이블에 저장된 결과</span>
+        <button class="btn" @onclick="Load">↻ 새로고침</button>
+    </div>
+</div>
+
+<section class="card">
+    @if (!Sim.HasDatabase)
+    {
+        <p class="empty">DB 연결 정보(환경 변수 @Db.ConnectionEnvVar)가 없어 이력을 볼 수 없습니다.</p>
+    }
+    else if (_error is not null)
+    {
+        <p class="empty bad-text">이력을 읽지 못했습니다: @_error</p>
+    }
+    else if (_runs.Count == 0)
+    {
+        <p class="empty">저장된 결과가 없습니다. 시뮬레이션 화면에서 "결과 DB 저장"을 눌러 보세요.</p>
+    }
+    else
+    {
+        <table class="table">
+            <thead>
+                <tr>
+                    <th class="num">RUN_ID</th><th>실행 시각</th><th>규칙</th><th class="num">Lot</th>
+                    <th class="num">Makespan</th><th class="num">평균 CT</th><th class="num">셋업</th><th class="num">Q-time 위반</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in _runs)
+                {
+                    <tr>
+                        <td class="num">@r.RunId</td>
+                        <td>@r.RunAt.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                        <td>@r.RuleName</td>
+                        <td class="num">@r.LotCount</td>
+                        <td class="num">@Math.Round(r.MakespanMin)</td>
+                        <td class="num">@Math.Round(r.AvgCycleTimeMin)</td>
+                        <td class="num">@r.SetupCount</td>
+                        <td class="num">@r.QTimeViolations</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <p class="note">시간 단위: 분</p>
+    }
+</section>
+
+@code {
+    private List<RunSummary> _runs = [];
+    private string? _error;
+
+    protected override void OnInitialized() => Load();
+
+    private void Load()
+    {
+        try
+        {
+            _runs = Sim.ListRuns();
+            _error = null;
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+    }
+}

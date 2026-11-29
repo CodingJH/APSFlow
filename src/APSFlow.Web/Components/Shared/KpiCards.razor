@@ -1,0 +1,23 @@
+@* 시뮬레이션 결과의 핵심 지표 카드 *@
+
+<div class="kpis">
+    <div class="kpi"><span>규칙</span><strong>@Result.RuleName</strong></div>
+    <div class="kpi"><span>Makespan</span><strong>@Fmt.Min(Result.Makespan) <small>분</small></strong></div>
+    <div class="kpi"><span>평균 Cycle Time</span><strong>@Fmt.Min(Result.AverageCycleTime) <small>분</small></strong></div>
+    <div class="kpi"><span>Hot Lot CT</span><strong>@Fmt.Min(SimulationService.HotLotCycleTime(Result)) <small>분</small></strong></div>
+    <div class="kpi"><span>셋업 횟수</span><strong>@Result.TotalSetupCount <small>회</small></strong></div>
+    <div class="kpi @(Result.QTimeViolations.Count > 0 ? "bad" : "good")">
+        <span>Q-time 위반</span><strong>@Result.QTimeViolations.Count <small>건</small></strong>
+    </div>
+    <div class="kpi">
+        <span>병목 장비</span>
+        <strong>@Bottleneck.ToolId <small>@Fmt.Pct(Bottleneck.Utilization + Bottleneck.SetupRatio)</small></strong>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public SimulationResult Result { get; set; } = null!;
+
+    // 공정 + 셋업으로 가장 바쁜 장비
+    private ToolResult Bottleneck => Result.Tools.MaxBy(t => t.Utilization + t.SetupRatio)!;
+}

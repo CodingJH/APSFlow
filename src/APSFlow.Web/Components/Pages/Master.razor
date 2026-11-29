@@ -1,0 +1,79 @@
+@page "/master"
+@inject SimulationService Sim
+
+<PageTitle>기준 정보 · APSFlow</PageTitle>
+
+<div class="page-head">
+    <h1>기준 정보</h1>
+    <div class="toolbar">
+        <span class="sub">출처: @Sim.DataSource</span>
+        <button class="btn" @onclick="Reload">↻ 다시 읽기</button>
+    </div>
+</div>
+
+<div class="grid2">
+    <section class="card">
+        <h2>장비 그룹 · 장비</h2>
+        <table class="table">
+            <thead><tr><th>그룹</th><th>이름</th><th class="num">셋업 시간</th><th>장비</th></tr></thead>
+            <tbody>
+                @foreach (var g in Sim.Fab.ToolGroups)
+                {
+                    <tr>
+                        <td>@g.Id</td>
+                        <td>@g.Name</td>
+                        <td class="num">@(g.SetupTime > TimeSpan.Zero ? $"{Fmt.Min(g.SetupTime)}분" : "-")</td>
+                        <td>@string.Join(", ", Sim.Fab.Tools.Where(t => t.ToolGroupId == g.Id).Select(t => t.Id))</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </section>
+
+    <section class="card">
+        <h2>Lot <small>@Sim.Fab.Lots.Count 개</small></h2>
+        <table class="table">
+            <thead><tr><th>Lot</th><th>제품(Route)</th><th class="num">투입(분)</th><th class="num">우선순위</th></tr></thead>
+            <tbody>
+                @foreach (var l in Sim.Fab.Lots)
+                {
+                    <tr>
+                        <td>@l.Id</td>
+                        <td><i class="dot" style="background:@Sim.ColorOf(l.Id)"></i>@l.Route.Id</td>
+                        <td class="num">@Fmt.Min(l.ReleaseTime)</td>
+                        <td class="num">@l.Priority @if (Sim.IsHot(l.Id)) { <span class="tag hot">HOT</span> }</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </section>
+</div>
+
+@foreach (var route in Sim.Fab.Routes)
+{
+    <section class="card">
+        <h2><i class="dot" style="background:@Sim.RouteColors[route.Id]"></i>Route @route.Id <small>@route.Steps.Count 단계 · 순수 처리시간 @Fmt.Min(route.TotalProcessTime)분</small></h2>
+        <div class="flow">
+            @foreach (var s in route.Steps)
+            {
+                <div class="step">
+                    <b>@s.Id</b>
+                    <span>@s.ToolGroupId</span>
+                    <span>@Fmt.Min(s.ProcessTime)분</span>
+                    @if (s.SetupKey is not null)
+                    {
+                        <span class="tag">@s.SetupKey</span>
+                    }
+                </div>
+            }
+        </div>
+        @foreach (var q in route.QTimes)
+        {
+            <p class="note">⏱ Q-time: @q.FromStepId 종료 → @q.ToStepId 시작까지 최대 @Fmt.Min(q.Limit)분</p>
+        }
+    </section>
+}
+
+@code {
+    private void Reload() => Sim.Reload();
+}

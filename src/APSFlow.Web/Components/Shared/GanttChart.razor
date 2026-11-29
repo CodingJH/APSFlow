@@ -1,0 +1,102 @@
+@* 장비별 작업을 SVG로 그리는 Gantt 차트. 막대에 마우스를 올리면 상세 정보(title)가 보인다. *@
+@inject SimulationService Sim
+
+<div class="gantt-bar">
+    <div class="legend">
+        @foreach (var (route, color) in Sim.RouteColors)
+        {
+            <span><i style="background:@color"></i>@route</span>
+        }
+        <span><i class="hatch"></i>셋업</span>
+        <span><i class="hot"></i>Hot Lot</span>
+    </div>
+    <div class="zoom">
+        <button class="btn small" @onclick="() => Zoom(1 / 1.5)">축소 −</button>
+        <button class="btn small" @onclick="() => Zoom(1.5)">확대 +</button>
+    </div>
+</div>
+
+<div class="gantt-scroll">
+    <svg class="gantt" width="@Fmt.N(Width)" height="@Fmt.N(Height)" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+            <pattern id="hatch" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)">
+                <rect width="6" height="6" fill="#e3e3e3" />
+                <line x1="0" y1="0" x2="0" y2="6" stroke="#9a9a9a" stroke-width="2" />
+            </pattern>
+        </defs>
+
+        @* 장비 줄 *@
+        @for (var i = 0; i < _tools.Count; i++)
+        {
+            var y = HeaderHeight + i * RowHeight;
+            <g>
+                <rect x="0" y="@Fmt.N(y)" width="@Fmt.N(Width)" height="@RowHeight" class="@(i % 2 == 1 ? "row alt" : "row")" />
+                <text x="10" y="@Fmt.N(y + RowHeight / 2.0 + 4)" class="tool-label">@_tools[i]</text>
+            </g>
+        }
+
+        @* 시간축 *@
+        <rect x="0" y="0" width="@Fmt.N(Width)" height="@HeaderHeight" class="axis-bg" />
+        @for (var m = 0; m <= Fmt.Min(Result.Makespan) + TickMinutes; m += TickMinutes)
+        {
+            var x = X(m);
+            <g>
+                <line x1="@Fmt.N(x)" y1="@HeaderHeight" x2="@Fmt.N(x)" y2="@Fmt.N(Height)" class="grid" />
+                <text x="@Fmt.N(x + 4)" y="18" class="axis-label">@(m % 60 == 0 ? $"{m / 60}h" : $"{m / 60}h{m % 60:00}")</text>
+            </g>
+        }
+        <line x1="@LabelWidth" y1="0" x2="@LabelWidth" y2="@Fmt.N(Height)" class="divider" />
+
+        @* 작업 막대 *@
+        @foreach (var op in Result.Operations)
+        {
+            var row = _tools.IndexOf(op.ToolId);
+            var top = HeaderHeight + row * RowHeight + RowHeight * 0.18;
+            var h = RowHeight * 0.64;
+            var x0 = X(op.Start.TotalMinutes);
+            var xp = X(op.ProcessStart.TotalMinutes);
+            var x1 = X(op.End.TotalMinutes);
+            var hot = Sim.IsHot(op.LotId);
+            <g class="op">
+                <title>@Tooltip(op)</title>
+                @if (op.SetupTime > TimeSpan.Zero)
+                {
+                    <rect x="@Fmt.N(x0)" y="@Fmt.N(top)" width="@Fmt.N(xp - x0)" height="@Fmt.N(h)" fill="url(#hatch)" />
+                }
+                <rect x="@Fmt.N(xp)" y="@Fmt.N(top)" width="@Fmt.N(x1 - xp)" height="@Fmt.N(h)" fill="@Sim.ColorOf(op.LotId)" class="process" />
+                <rect x="@Fmt.N(x0)" y="@Fmt.N(top)" width="@Fmt.N(x1 - x0)" height="@Fmt.N(h)" class="@(hot ? "frame hot" : "frame")" />
+                @if (x1 - xp > op.LotId.Length * 7 + 6)
+                {
+                    <g><text x="@Fmt.N((xp + x1) / 2)" y="@Fmt.N(top + h / 2 + 4)" class="bar-label">@op.LotId</text></g>
+                }
+            </g>
+        }
+    </svg>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public SimulationResult Result { get; set; } = null!;
+
+    private const int RowHeight = 36;
+    private const int HeaderHeight = 28;
+    private const int LabelWidth = 80;
+
+    private double _pixelsPerMinute = 2;
+    private List<string> _tools = [];
+
+    protected override void OnParametersSet() =>
+        _tools = Sim.Fab.Tools.Select(t => t.Id).ToList();
+
+    private double X(double minutes) => LabelWidth + minutes * _pixelsPerMinute;
+    private double Width => X(Result.Makespan.TotalMinutes) + 40;
+    private double Height => HeaderHeight + _tools.Count * RowHeight + 1;
+    private int TickMinutes => _pixelsPerMinute >= 4 ? 30 : _pixelsPerMinute >= 1 ? 60 : 120;
+
+    private void Zoom(double factor) => _pixelsPerMinute = Math.Clamp(_pixelsPerMinute * factor, 0.25, 16);
+
+    private string Tooltip(OperationRecord op) =>
+        $"{op.LotId} ({Sim.ProductOf(op.LotId)}) {op.StepId} @ {op.ToolId}\n" +
+        $"대기 {Fmt.Min(op.WaitTime)}분 (대기열 진입 {Fmt.Clock(op.QueueEntered)})\n" +
+        (op.SetupTime > TimeSpan.Zero ? $"셋업 {Fmt.Min(op.SetupTime)}분\n" : "") +
+        $"공정 {Fmt.Clock(op.ProcessStart)} ~ {Fmt.Clock(op.End)} ({Fmt.Min(op.ProcessTime)}분)";
+}
