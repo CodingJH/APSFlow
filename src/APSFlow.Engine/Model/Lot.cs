@@ -1,0 +1,68 @@
+namespace APSFlow.Engine.Model;
+
+public enum LotStatus
+{
+    /// <summary>현재 Step의 장비를 기다리는 중.</summary>
+    Waiting,
+
+    /// <summary>장비에서 처리 중.</summary>
+    Processing,
+
+    /// <summary>모든 Step을 마침.</summary>
+    Completed,
+}
+
+/// <summary>
+/// 함께 이동하는 웨이퍼 묶음. 시뮬레이션 중 Route를 따라 한 Step씩 진행한다.
+/// 시간은 시뮬레이션 시작 시점부터의 경과 시간(TimeSpan)으로 표현한다.
+/// </summary>
+public sealed class Lot
+{
+    public Lot(string id, Route route, TimeSpan releaseTime, int priority = 0)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(id);
+        ArgumentNullException.ThrowIfNull(route);
+        if (releaseTime < TimeSpan.Zero)
+            throw new ArgumentOutOfRangeException(nameof(releaseTime), "투입 시간은 0 이상이어야 합니다.");
+
+        Id = id;
+        Route = route;
+        ReleaseTime = releaseTime;
+        Priority = priority;
+    }
+
+    public string Id { get; }
+    public Route Route { get; }
+
+    /// <summary>Lot이 공장에 투입되는 시각.</summary>
+    public TimeSpan ReleaseTime { get; }
+
+    /// <summary>값이 클수록 우선순위가 높다.</summary>
+    public int Priority { get; }
+
+    public int CurrentStepIndex { get; private set; }
+    public LotStatus Status { get; private set; } = LotStatus.Waiting;
+
+    /// <summary>현재 진행할 Step. 완료된 Lot이면 null.</summary>
+    public Step? CurrentStep => Status == LotStatus.Completed ? null : Route.Steps[CurrentStepIndex];
+
+    /// <summary>현재 Step의 처리를 시작한다.</summary>
+    public void StartProcessing()
+    {
+        if (Status != LotStatus.Waiting)
+            throw new InvalidOperationException($"Lot {Id}은(는) {Status} 상태라 처리를 시작할 수 없습니다.");
+        Status = LotStatus.Processing;
+    }
+
+    /// <summary>현재 Step을 마치고 다음 Step으로 넘어간다. 마지막 Step이면 Completed가 된다.</summary>
+    public void CompleteStep()
+    {
+        if (Status != LotStatus.Processing)
+            throw new InvalidOperationException($"Lot {Id}은(는) {Status} 상태라 Step을 완료할 수 없습니다.");
+
+        CurrentStepIndex++;
+        Status = CurrentStepIndex >= Route.Steps.Count ? LotStatus.Completed : LotStatus.Waiting;
+    }
+
+    public override string ToString() => $"{Id} [{Status}, step {CurrentStepIndex + 1}/{Route.Steps.Count}]";
+}
