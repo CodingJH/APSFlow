@@ -14,6 +14,13 @@ public sealed record OperationRecord(
     public TimeSpan ProcessTime => End - Start;
 }
 
+/// <summary>Q-time 제약을 어긴 기록.</summary>
+public sealed record QTimeViolation(string LotId, string FromStepId, string ToStepId, TimeSpan Limit, TimeSpan Actual)
+{
+    /// <summary>제한을 초과한 시간.</summary>
+    public TimeSpan Excess => Actual - Limit;
+}
+
 /// <summary>Lot 하나의 최종 결과.</summary>
 public sealed record LotResult(string LotId, int Priority, TimeSpan ReleaseTime, TimeSpan CompletionTime, TimeSpan TotalWaitTime)
 {
@@ -28,9 +35,11 @@ public sealed record ToolResult(string ToolId, string ToolGroupId, TimeSpan Busy
 public sealed class SimulationResult
 {
     public SimulationResult(string ruleName, IReadOnlyList<OperationRecord> operations,
-        IReadOnlyList<LotResult> lots, IEnumerable<(string ToolId, string ToolGroupId)> tools)
+        IReadOnlyList<LotResult> lots, IEnumerable<(string ToolId, string ToolGroupId)> tools,
+        IReadOnlyList<QTimeViolation>? qTimeViolations = null)
     {
         RuleName = ruleName;
+        QTimeViolations = qTimeViolations ?? [];
         Operations = operations;
         Lots = lots;
         Makespan = lots.Count == 0 ? TimeSpan.Zero : lots.Max(l => l.CompletionTime);
@@ -48,6 +57,7 @@ public sealed class SimulationResult
     public IReadOnlyList<OperationRecord> Operations { get; }
     public IReadOnlyList<LotResult> Lots { get; }
     public IReadOnlyList<ToolResult> Tools { get; }
+    public IReadOnlyList<QTimeViolation> QTimeViolations { get; }
 
     /// <summary>시뮬레이션 시작부터 마지막 Lot 완료까지 걸린 시간.</summary>
     public TimeSpan Makespan { get; }

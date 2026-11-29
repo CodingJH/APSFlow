@@ -48,6 +48,21 @@ public sealed class Simulator
         var operations = new List<OperationRecord>();
         var lotResults = new List<LotResult>();
         var waitTotals = lots.ToDictionary(l => l.Id, _ => TimeSpan.Zero);
+        var qTimeViolations = new List<QTimeViolation>();
+
+        // Lot별로 각 Step이 끝난 시각 (Q-time 계산용)
+        var stepEndTimes = lots.ToDictionary(l => l.Id, _ => new Dictionary<string, TimeSpan>());
+
+        // 이 Lot이 현재 Step을 언제까지 시작해야 하는지 (걸린 Q-time 제약 중 가장 이른 마감)
+        TimeSpan? QTimeDeadline(Lot lot)
+        {
+            var ends = stepEndTimes[lot.Id];
+            var deadlines = lot.Route.QTimes
+                .Where(q => q.ToStepId == lot.CurrentStep!.Id && ends.ContainsKey(q.FromStepId))
+                .Select(q => ends[q.FromStepId] + q.Limit)
+                .ToList();
+            return deadlines.Count == 0 ? null : deadlines.Min();
+        }
 
         foreach (var lot in lots)
             Schedule(lot.ReleaseTime, new LotArrived(lot));
@@ -64,7 +79,7 @@ public sealed class Simulator
                 {
                     case LotArrived(var lot):
                         var groupId = lot.CurrentStep!.ToolGroupId;
-                        queues[groupId].Add(new QueuedLot(lot, now));
+                        queues[groupId].Add(new QueuedLot(lot, now, QTimeDeadline(lot)));
                         touchedGroups.Add(groupId);
                         break;
 
@@ -72,6 +87,7 @@ public sealed class Simulator
                         var step = lot.CurrentStep!;
                         operations.Add(new OperationRecord(lot.Id, step.Id, tool.ToolGroupId, tool.Id, queueEntered, start, now));
                         waitTotals[lot.Id] += start - queueEntered;
+                        stepEndTimes[lot.Id][step.Id] = now;
 
                         idleTools[tool.ToolGroupId].Add(tool);
                         touchedGroups.Add(tool.ToolGroupId);
@@ -91,7 +107,7 @@ public sealed class Simulator
         }
 
         return new SimulationResult(_rule.Name, operations, lotResults,
-            _model.Tools.Select(t => (t.Id, t.ToolGroupId)));
+            _model.Tools.Select(t => (t.Id, t.ToolGroupId)), qTimeViolations);
 
         void Dispatch(string groupId, TimeSpan now)
         {
@@ -106,9 +122,22 @@ public sealed class Simulator
                 var tool = idle.MinBy(t => t.Id, StringComparer.Ordinal)!; // 빈 장비 중 Id가 빠른 장비
                 idle.Remove(tool);
 
+                RecordQTimeViolations(picked.Lot, now);
                 picked.Lot.StartProcessing();
                 Schedule(now + picked.Lot.CurrentStep!.ProcessTime,
                     new ToolFinished(tool, picked.Lot, picked.ArrivalTime, now));
+            }
+        }
+
+        // Step을 시작하는 순간, 이 Step에서 끝나는 Q-time 제약을 지켰는지 확인
+        void RecordQTimeViolations(Lot lot, TimeSpan start)
+        {
+            var ends = stepEndTimes[lot.Id];
+            foreach (var q in lot.Route.QTimes.Where(q => q.ToStepId == lot.CurrentStep!.Id))
+            {
+                var actual = start - ends[q.FromStepId];
+                if (actual > q.Limit)
+                    qTimeViolations.Add(new QTimeViolation(lot.Id, q.FromStepId, q.ToStepId, q.Limit, actual));
             }
         }
     }

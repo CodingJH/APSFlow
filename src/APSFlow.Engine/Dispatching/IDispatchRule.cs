@@ -2,8 +2,11 @@ using APSFlow.Engine.Model;
 
 namespace APSFlow.Engine.Dispatching;
 
-/// <summary>장비 그룹 대기열에 들어와 있는 Lot과, 대기열에 들어온 시각.</summary>
-public sealed record QueuedLot(Lot Lot, TimeSpan ArrivalTime);
+/// <summary>
+/// 장비 그룹 대기열에 들어와 있는 Lot과, 대기열에 들어온 시각.
+/// QTimeDeadline: 이 Step을 이 시각까지 시작해야 Q-time을 지킬 수 있음 (해당 제약이 없으면 null).
+/// </summary>
+public sealed record QueuedLot(Lot Lot, TimeSpan ArrivalTime, TimeSpan? QTimeDeadline = null);
 
 /// <summary>
 /// 디스패칭 규칙: 장비가 비었을 때 대기 중인 Lot 중 무엇을 먼저 처리할지 고른다.
