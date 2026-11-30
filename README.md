@@ -171,7 +171,7 @@ tests/
 ```powershell
 dotnet build
 dotnet test                                     # DB 없이도 실행 (DB 테스트는 자동으로 건너뜀)
-dotnet run --project src/APSFlow.Web            # 웹 실행 → http://localhost:5013
+dotnet run --project src/APSFlow.Web            # 웹 실행 (개발 모드) → http://localhost:5023
 dotnet run --project src/APSFlow.WinForms       # 데스크톱 화면 실행
 dotnet run --project src/APSFlow.ConsoleRunner  # 샘플 데이터로 규칙 비교
 ```

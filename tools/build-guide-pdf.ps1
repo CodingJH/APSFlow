@@ -11,7 +11,7 @@
     쪽 번호는 CSS @page 여백 상자로 넣으므로 Chromium 131 이상(Edge 최신)이 필요하다.
 #>
 param(
-    [string]$Url = "http://localhost:5013/guide/print",
+    [string]$Url = "http://localhost:5023/guide/print",
     [string]$Out = (Join-Path $PSScriptRoot "..\src\APSFlow.Web\wwwroot\guide\APSFlow-User-Guide.pdf")
 )
 
