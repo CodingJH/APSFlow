@@ -491,3 +491,6 @@ db/local/
 
 # Claude Code local config
 .claude/
+
+# 참고 자료 (외부 배포 금지 문서 포함, 저장소에 올리지 않음)
+docs/vms/

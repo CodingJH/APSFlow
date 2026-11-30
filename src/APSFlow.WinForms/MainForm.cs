@@ -23,7 +23,7 @@ public sealed class MainForm : Form
     private readonly string? _conn = Db.ConnectionStringFromEnvironment();
     private readonly FabModel _fab;
     private readonly string _dataSource;
-    private readonly IDispatchRule[] _rules = [new FifoRule(), new PriorityRule(), new SptRule(), new QTimeRule(), new SetupRule()];
+    private readonly IDispatchRule[] _rules = DispatchRules.CreateAll().ToArray();
     private readonly Dictionary<string, Lot> _lotsById;
     private readonly Dictionary<string, Color> _productColors;
 

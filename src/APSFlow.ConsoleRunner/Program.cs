@@ -6,7 +6,8 @@ using APSFlow.Engine.Simulation;
 
 // 사용법
 //   APSFlow.ConsoleRunner            : 샘플 데이터로 규칙 비교 (DB 사용 안 함)
-//   APSFlow.ConsoleRunner init-db    : 테이블을 새로 만들고 샘플 기준 정보를 DB에 넣음 (기존 데이터 삭제)
+//   APSFlow.ConsoleRunner(sample | init-db | seed | db-run | runs)   : 테이블을 새로 만들고 샘플 기준 정보를 DB에 넣음 (기존 데이터 삭제)
+//   APSFlow.ConsoleRunner seed       : 스키마를 최신으로 맞추고 기준 정보만 샘플로 교체 (실행 이력 유지)
 //   APSFlow.ConsoleRunner db-run     : DB 기준 정보로 규칙 비교 후 결과를 DB에 저장
 //   APSFlow.ConsoleRunner runs       : DB에 저장된 실행 이력 보기
 
@@ -29,6 +30,12 @@ switch (command)
         new SchemaManager(conn!).Recreate();
         new FabRepository(conn!).ReplaceAll(SampleFab.Create());
         Console.WriteLine("테이블을 새로 만들고 샘플 기준 정보를 넣었습니다.");
+        break;
+
+    case "seed":
+        new SchemaManager(conn!).EnsureCreated();
+        new FabRepository(conn!).ReplaceAll(SampleFab.Create());
+        Console.WriteLine("스키마를 확인하고 기준 정보를 샘플로 교체했습니다 (실행 이력은 유지).");
         break;
 
     case "db-run":
@@ -62,18 +69,18 @@ static void Compare(FabModel fab, Func<SimulationResult, long>? save)
     }
 
     // 같은 공장을 규칙만 바꿔서 실행하고 비교
-    IDispatchRule[] rules = [new FifoRule(), new PriorityRule(), new SptRule(), new QTimeRule(), new SetupRule()];
+    var rules = DispatchRules.CreateAll();
     var results = rules.Select(r => new Simulator(fab, r).Run()).ToList();
 
     Console.WriteLine("=== 디스패칭 규칙 비교 (단위: min) ===");
-    Console.WriteLine($"{"규칙",-9} {"Makespan",8} {"평균CT",7} {"HotLot CT",9} {"일반 CT",8} {"최대 CT",8} {"셋업 횟수",8} {"Q-time 위반",10}{(save is null ? "" : "  RUN_ID")}");
+    Console.WriteLine($"{"규칙",-9} {"Makespan",8} {"평균CT",7} {"HotLot CT",9} {"일반 CT",8} {"최대 CT",8} {"셋업 횟수",8} {"Q-time 위반",10} {"납기준수",8} {"지연(분)",8}{(save is null ? "" : "  RUN_ID")}");
     foreach (var r in results)
     {
         var hot = SimulationResult.Average(r.Lots.Where(l => l.Priority == HotPriority));
         var normal = SimulationResult.Average(r.Lots.Where(l => l.Priority != HotPriority));
         var maxCt = r.Lots.Max(l => l.CycleTime);
         var runId = save is null ? "" : $"  {save(r)}";
-        Console.WriteLine($"{r.RuleName,-9} {M(r.Makespan),8} {M(r.AverageCycleTime),7} {M(hot),9} {M(normal),8} {M(maxCt),8} {r.TotalSetupCount,8} {r.QTimeViolations.Count,10}{runId}");
+        Console.WriteLine($"{r.RuleName,-9} {M(r.Makespan),8} {M(r.AverageCycleTime),7} {M(hot),9} {M(normal),8} {M(maxCt),8} {r.TotalSetupCount,8} {r.QTimeViolations.Count,10} {r.OnTimeRate,8:P0} {M(r.TotalTardiness),8}{runId}");
     }
 
     Console.WriteLine();

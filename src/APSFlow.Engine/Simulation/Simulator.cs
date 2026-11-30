@@ -17,7 +17,7 @@ public sealed class Simulator
 {
     private abstract record SimEvent;
     private sealed record LotArrived(Lot Lot) : SimEvent;
-    private sealed record ToolFinished(Tool Tool, Lot Lot, TimeSpan QueueEntered, TimeSpan Start, TimeSpan SetupTime) : SimEvent;
+    private sealed record ToolFinished(Tool Tool, Lot Lot, TimeSpan QueueEntered, TimeSpan Start, TimeSpan SetupTime, DispatchReason? Reason) : SimEvent;
 
     private readonly FabModel _model;
     private readonly IDispatchRule _rule;
@@ -35,7 +35,7 @@ public sealed class Simulator
             throw new InvalidOperationException("모델 오류:" + Environment.NewLine + string.Join(Environment.NewLine, errors));
 
         // 원본 모델의 Lot 상태를 바꾸지 않도록 시뮬레이션용 복사본을 쓴다 (여러 번 실행 가능).
-        var lots = _model.Lots.Select(l => new Lot(l.Id, l.Route, l.ReleaseTime, l.Priority)).ToList();
+        var lots = _model.Lots.Select(l => new Lot(l.Id, l.Route, l.ReleaseTime, l.Priority, l.DueTime)).ToList();
 
         var groups = _model.ToolGroups.ToDictionary(g => g.Id);
         var queues = _model.ToolGroups.ToDictionary(g => g.Id, _ => new List<QueuedLot>());
@@ -86,9 +86,9 @@ public sealed class Simulator
                         touchedGroups.Add(groupId);
                         break;
 
-                    case ToolFinished(var tool, var lot, var queueEntered, var start, var setupTime):
+                    case ToolFinished(var tool, var lot, var queueEntered, var start, var setupTime, var reason):
                         var step = lot.CurrentStep!;
-                        operations.Add(new OperationRecord(lot.Id, step.Id, tool.ToolGroupId, tool.Id, queueEntered, start, now, setupTime));
+                        operations.Add(new OperationRecord(lot.Id, step.Id, tool.ToolGroupId, tool.Id, queueEntered, start, now, setupTime, reason));
                         waitTotals[lot.Id] += start - queueEntered;
                         stepEndTimes[lot.Id][step.Id] = now;
 
@@ -98,7 +98,7 @@ public sealed class Simulator
 
                         lot.CompleteStep();
                         if (lot.Status == LotStatus.Completed)
-                            lotResults.Add(new LotResult(lot.Id, lot.Priority, lot.ReleaseTime, now, waitTotals[lot.Id]));
+                            lotResults.Add(new LotResult(lot.Id, lot.Priority, lot.ReleaseTime, now, waitTotals[lot.Id], lot.DueTime, lot.Route.Id));
                         else
                             Schedule(now, new LotArrived(lot)); // 같은 시각에 다음 Step 대기열로 이동
                         break;
@@ -126,7 +126,13 @@ public sealed class Simulator
                 if (queue.Count == 0)
                     break;
 
-                var picked = _rule.Select(queue, new DispatchContext(now, tool, currentSetup[tool.Id]));
+                var context = new DispatchContext(now, tool, currentSetup[tool.Id]);
+                DispatchReason? reason = null;
+                QueuedLot picked;
+                if (_rule is IExplainingDispatchRule explaining)
+                    (picked, reason) = explaining.SelectWithReason(queue, context);
+                else
+                    picked = _rule.Select(queue, context);
                 queue.Remove(picked);
                 idle.Remove(tool);
 
@@ -141,7 +147,7 @@ public sealed class Simulator
                 RecordQTimeViolations(picked.Lot, now + setupTime);
                 picked.Lot.StartProcessing();
                 Schedule(now + setupTime + step.ProcessTime,
-                    new ToolFinished(tool, picked.Lot, picked.ArrivalTime, now, setupTime));
+                    new ToolFinished(tool, picked.Lot, picked.ArrivalTime, now, setupTime, reason));
             }
         }
 

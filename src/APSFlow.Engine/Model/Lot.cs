@@ -18,17 +18,20 @@ public enum LotStatus
 /// </summary>
 public sealed class Lot
 {
-    public Lot(string id, Route route, TimeSpan releaseTime, int priority = 0)
+    public Lot(string id, Route route, TimeSpan releaseTime, int priority = 0, TimeSpan? dueTime = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
         ArgumentNullException.ThrowIfNull(route);
         if (releaseTime < TimeSpan.Zero)
             throw new ArgumentOutOfRangeException(nameof(releaseTime), "투입 시간은 0 이상이어야 합니다.");
+        if (dueTime < releaseTime)
+            throw new ArgumentOutOfRangeException(nameof(dueTime), "납기는 투입 시간 이후여야 합니다.");
 
         Id = id;
         Route = route;
         ReleaseTime = releaseTime;
         Priority = priority;
+        DueTime = dueTime;
     }
 
     public string Id { get; }
@@ -39,6 +42,17 @@ public sealed class Lot
 
     /// <summary>값이 클수록 우선순위가 높다.</summary>
     public int Priority { get; }
+
+    /// <summary>납기 (완료해야 하는 시각). null이면 납기 없음.</summary>
+    public TimeSpan? DueTime { get; }
+
+    /// <summary>모든 Step의 처리 시간 합 (대기 없이 흘렀을 때의 최소 Cycle Time, Raw Process Time).</summary>
+    public TimeSpan RawProcessTime => Route.Steps.Aggregate(TimeSpan.Zero, (sum, s) => sum + s.ProcessTime);
+
+    /// <summary>현재 Step을 포함해 남은 처리 시간 합.</summary>
+    public TimeSpan RemainingProcessTime => Status == LotStatus.Completed
+        ? TimeSpan.Zero
+        : Route.Steps.Skip(CurrentStepIndex).Aggregate(TimeSpan.Zero, (sum, s) => sum + s.ProcessTime);
 
     public int CurrentStepIndex { get; private set; }
     public LotStatus Status { get; private set; } = LotStatus.Waiting;

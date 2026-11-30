@@ -49,6 +49,12 @@ public static class Db
     internal static TimeSpan Minutes(this OracleDataReader r, string column) =>
         TimeSpan.FromMinutes((double)r.GetDecimal(r.GetOrdinal(column)));
 
+    internal static TimeSpan? MinutesOrNull(this OracleDataReader r, string column)
+    {
+        var i = r.GetOrdinal(column);
+        return r.IsDBNull(i) ? null : TimeSpan.FromMinutes((double)r.GetDecimal(i));
+    }
+
     internal static decimal ToMinutes(TimeSpan t) => Math.Round((decimal)t.TotalMinutes, 2);
 
     internal static string Str(this OracleDataReader r, string column) => r.GetString(r.GetOrdinal(column));

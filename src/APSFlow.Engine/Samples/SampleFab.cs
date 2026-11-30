@@ -7,10 +7,15 @@ namespace APSFlow.Engine.Samples;
 /// 제품마다 짧은 공정이 엇갈린다: LOGIC은 증착이 짧고, MEM은 사진/식각이 짧고 증착(두꺼운 막)이 길다.
 /// PHOTO는 제품/레이어마다 레티클이 달라서, 다른 레티클의 Lot을 처리하려면 셋업 20분이 든다.
 /// 식각(S30) 후 증착(S40)까지 Q-time 제약이 있다.
+/// 납기 = 투입 + 순수 공정 시간 × 4 (Hot Lot은 × 2).
 /// </summary>
 public static class SampleFab
 {
     public const int HotPriority = 10;
+
+    /// <summary>납기 = 투입 + 순수 공정 시간 × 이 배수 (X-factor 목표). Hot Lot은 더 촉박하다.</summary>
+    public const double NormalDueFactor = 4.0;
+    public const double HotDueFactor = 2.0;
 
     public static FabModel Create()
     {
@@ -57,7 +62,10 @@ public static class SampleFab
         {
             var route = i % 2 == 1 ? logic : memory;
             var priority = i is 3 or 6 or 11 or 14 ? HotPriority : 0; // LOGIC 2개(3, 11), MEM 2개(6, 14)
-            fab.Lots.Add(new Lot($"LOT{i:000}", route, Min((i - 1) * 15), priority));
+            var release = Min((i - 1) * 15);
+            var rawProcess = route.Steps.Aggregate(TimeSpan.Zero, (sum, s) => sum + s.ProcessTime);
+            var due = release + rawProcess * (priority == HotPriority ? HotDueFactor : NormalDueFactor);
+            fab.Lots.Add(new Lot($"LOT{i:000}", route, release, priority, due));
         }
 
         return fab;

@@ -1,8 +1,11 @@
+using APSFlow.Engine.Dispatching;
+
 namespace APSFlow.Engine.Simulation;
 
 /// <summary>
 /// Lot 하나가 장비 하나에서 Step 하나를 처리한 기록 (Gantt 막대 1개에 해당).
 /// Start ~ ProcessStart 구간은 셋업, ProcessStart ~ End 구간은 실제 공정.
+/// Reason: 가중합 규칙처럼 사유를 남기는 규칙이면 이 Lot을 고른 이유 (아니면 null).
 /// </summary>
 public sealed record OperationRecord(
     string LotId,
@@ -12,7 +15,8 @@ public sealed record OperationRecord(
     TimeSpan QueueEntered,
     TimeSpan Start,
     TimeSpan End,
-    TimeSpan SetupTime = default)
+    TimeSpan SetupTime = default,
+    DispatchReason? Reason = null)
 {
     public TimeSpan WaitTime => Start - QueueEntered;
     public TimeSpan ProcessStart => Start + SetupTime;
@@ -26,11 +30,19 @@ public sealed record QTimeViolation(string LotId, string FromStepId, string ToSt
     public TimeSpan Excess => Actual - Limit;
 }
 
-/// <summary>Lot 하나의 최종 결과.</summary>
-public sealed record LotResult(string LotId, int Priority, TimeSpan ReleaseTime, TimeSpan CompletionTime, TimeSpan TotalWaitTime)
+/// <summary>Lot 하나의 최종 결과. DueTime이 null이면 납기 없음.</summary>
+public sealed record LotResult(
+    string LotId, int Priority, TimeSpan ReleaseTime, TimeSpan CompletionTime, TimeSpan TotalWaitTime,
+    TimeSpan? DueTime = null, string RouteId = "")
 {
     /// <summary>투입부터 완료까지 걸린 시간 (Cycle Time, TAT).</summary>
     public TimeSpan CycleTime => CompletionTime - ReleaseTime;
+
+    /// <summary>납기 지연 시간 (납기 전에 끝났거나 납기가 없으면 0).</summary>
+    public TimeSpan Tardiness => DueTime is { } due && CompletionTime > due ? CompletionTime - due : TimeSpan.Zero;
+
+    /// <summary>납기 준수 여부 (납기가 없으면 null).</summary>
+    public bool? OnTime => DueTime is null ? null : CompletionTime <= DueTime;
 }
 
 /// <summary>
@@ -98,6 +110,17 @@ public sealed class SimulationResult
     public TimeSpan Makespan { get; }
 
     public TimeSpan AverageCycleTime => Average(Lots);
+
+    /// <summary>납기 준수율 (납기가 있는 Lot 중 납기 안에 끝난 비율). 납기 있는 Lot이 없으면 1.</summary>
+    public double OnTimeRate => Lots.Count(l => l.OnTime is not null) is var n and > 0
+        ? Lots.Count(l => l.OnTime == true) / (double)n
+        : 1.0;
+
+    /// <summary>납기 지연 Lot 수.</summary>
+    public int LateLotCount => Lots.Count(l => l.OnTime == false);
+
+    /// <summary>총 납기 지연 시간 (모든 Lot의 Tardiness 합).</summary>
+    public TimeSpan TotalTardiness => Lots.Aggregate(TimeSpan.Zero, (sum, l) => sum + l.Tardiness);
 
     public int TotalSetupCount => Tools.Sum(t => t.SetupCount);
     public TimeSpan TotalSetupTime => Tools.Aggregate(TimeSpan.Zero, (sum, t) => sum + t.SetupTime);

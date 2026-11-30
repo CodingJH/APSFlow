@@ -39,8 +39,8 @@ public sealed class FabRepository(string connectionString)
 
         var routes = fab.Routes.ToDictionary(r => r.Id);
         fab.Lots.AddRange(Db.Query(c,
-            "SELECT LOT_ID, ROUTE_ID, RELEASE_MIN, PRIORITY FROM LOT ORDER BY RELEASE_MIN, LOT_ID",
-            r => new Lot(r.Str("LOT_ID"), routes[r.Str("ROUTE_ID")], r.Minutes("RELEASE_MIN"), r.Int("PRIORITY"))));
+            "SELECT LOT_ID, ROUTE_ID, RELEASE_MIN, PRIORITY, DUE_MIN FROM LOT ORDER BY RELEASE_MIN, LOT_ID",
+            r => new Lot(r.Str("LOT_ID"), routes[r.Str("ROUTE_ID")], r.Minutes("RELEASE_MIN"), r.Int("PRIORITY"), r.MinutesOrNull("DUE_MIN"))));
 
         return fab;
     }
@@ -89,8 +89,9 @@ public sealed class FabRepository(string connectionString)
         }
 
         foreach (var lot in fab.Lots)
-            Db.Execute(c, tx, "INSERT INTO LOT (LOT_ID, ROUTE_ID, RELEASE_MIN, PRIORITY) VALUES (:p_id, :route, :rel, :pri)",
-                ("p_id", lot.Id), ("route", lot.Route.Id), ("rel", Db.ToMinutes(lot.ReleaseTime)), ("pri", lot.Priority));
+            Db.Execute(c, tx, "INSERT INTO LOT (LOT_ID, ROUTE_ID, RELEASE_MIN, PRIORITY, DUE_MIN) VALUES (:p_id, :route, :rel, :pri, :due)",
+                ("p_id", lot.Id), ("route", lot.Route.Id), ("rel", Db.ToMinutes(lot.ReleaseTime)), ("pri", lot.Priority),
+                ("due", lot.DueTime is { } due ? Db.ToMinutes(due) : null));
 
         tx.Commit();
     }

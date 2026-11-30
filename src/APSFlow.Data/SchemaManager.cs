@@ -10,7 +10,23 @@ namespace APSFlow.Data;
 public sealed class SchemaManager(string connectionString)
 {
     /// <summary>테이블이 없으면 만든다 (있으면 그대로 둔다).</summary>
-    public void EnsureCreated() => RunScript("schema.sql");
+    public void EnsureCreated()
+    {
+        RunScript("schema.sql");
+        Migrate();
+    }
+
+    /// <summary>예전 스키마로 만든 DB에 새 컬럼을 추가한다 (데이터는 유지).</summary>
+    private void Migrate()
+    {
+        using var c = new OracleConnection(connectionString);
+        c.Open();
+        var hasDue = Db.Query(c,
+            "SELECT COUNT(*) AS N FROM USER_TAB_COLUMNS WHERE TABLE_NAME = 'LOT' AND COLUMN_NAME = 'DUE_MIN'",
+            r => r.Int("N")).Single() > 0;
+        if (!hasDue)
+            Db.Execute(c, null, "ALTER TABLE LOT ADD (DUE_MIN NUMBER(10,2))");
+    }
 
     /// <summary>모든 테이블을 지우고 새로 만든다. 데이터가 모두 사라진다.</summary>
     public void Recreate()
