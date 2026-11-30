@@ -287,10 +287,13 @@ public sealed class MainForm : Form
             Busy = Minutes(t.BusyTime),
             Setup = Minutes(t.SetupTime),
             t.SetupCount,
+            Standby = Minutes(t.E10.Standby),
             t.Utilization,
             t.SetupRatio,
+            Uptime = t.E10.UptimeRatio,
         }).ToList(),
-            "장비", "장비 그룹", "공정 시간 (분)", "셋업 시간 (분)", "셋업 횟수", "가동률", "셋업 비율");
+            "장비", "장비 그룹", "생산 (분)", "셋업 (분)", "셋업 횟수", "대기 (분)",
+            "가동률 (생산)", "셋업 비율 (계획 정지)", "가용률 (E10 Uptime)");
 
         Bind(_lotGrid, result.Lots.OrderBy(l => l.LotId).Select(l => new
         {
@@ -386,7 +389,7 @@ public sealed class MainForm : Form
             e.CellStyle!.BackColor = Color.FromArgb(214, 240, 222);
     }
 
-    /// <summary>가동률 / 셋업 비율 칸에 막대를 그린다.</summary>
+    /// <summary>가동률 / 셋업 비율 / 가용률 칸에 막대를 그린다.</summary>
     private void PaintRatioBars(object? sender, DataGridViewCellPaintingEventArgs e)
     {
         if (e.RowIndex < 0 || e.Value is not double ratio || e.Graphics is null) return;
@@ -394,8 +397,13 @@ public sealed class MainForm : Form
         e.PaintBackground(e.CellBounds, true);
         var bounds = e.CellBounds;
         var bar = new Rectangle(bounds.X + 4, bounds.Y + 5, (int)((bounds.Width - 8) * Math.Clamp(ratio, 0, 1)), bounds.Height - 10);
-        var isSetup = _toolGrid.Columns[e.ColumnIndex].DataPropertyName == "SetupRatio";
-        using (var brush = new SolidBrush(isSetup ? Color.FromArgb(200, 200, 200) : Color.FromArgb(150, 190, 235)))
+        var color = _toolGrid.Columns[e.ColumnIndex].DataPropertyName switch
+        {
+            "SetupRatio" => Color.FromArgb(200, 200, 200),
+            "Uptime" => Color.FromArgb(190, 225, 200),
+            _ => Color.FromArgb(150, 190, 235),
+        };
+        using (var brush = new SolidBrush(color))
             e.Graphics.FillRectangle(brush, bar);
         TextRenderer.DrawText(e.Graphics, ratio.ToString("P1"), Font, bounds, Color.Black,
             TextFormatFlags.VerticalCenter | TextFormatFlags.Right);

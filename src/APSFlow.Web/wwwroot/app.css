@@ -118,6 +118,15 @@ a { color: var(--accent); }
 .stack .setup { background: repeating-linear-gradient(45deg, var(--setup) 0 3px, #e8e8e8 3px 6px); }
 .stack-label { font-size: 12px; }
 .stack-label em { color: var(--muted); font-style: normal; }
+.stack .standby { background: #e6ebf1; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); margin: 0 0 6px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+.legend .busy { background: var(--busy); }
+.legend .setup { background: repeating-linear-gradient(45deg, var(--setup) 0 3px, #e8e8e8 3px 6px); }
+.legend .standby { background: #e6ebf1; }
+.muted { color: var(--muted); font-weight: normal; }
+.table tr.subtotal td { background: #f7f9fb; font-weight: 600; }
+.table.e10 th, .table.e10 td.num { white-space: nowrap; }
 
 /* 비교표 */
 .compare td.best { background: var(--good-bg); font-weight: 700; }

@@ -36,11 +36,16 @@ public sealed record LotResult(string LotId, int Priority, TimeSpan ReleaseTime,
 /// <summary>
 /// 장비 하나의 가동 결과.
 /// BusyTime: 실제 공정 시간 합계, SetupTime: 셋업 시간 합계 (Makespan 대비 비율로 Utilization / SetupRatio 계산).
+/// E10: 관측 기간(0 ~ Makespan)을 SEMI E10 상태별로 나눈 시간.
 /// </summary>
 public sealed record ToolResult(
     string ToolId, string ToolGroupId,
     TimeSpan BusyTime, TimeSpan SetupTime, int SetupCount,
-    double Utilization, double SetupRatio);
+    double Utilization, double SetupRatio,
+    E10Breakdown E10);
+
+/// <summary>장비 그룹 하나의 E10 결과 (소속 장비들의 상태 시간 합계).</summary>
+public sealed record ToolGroupResult(string ToolGroupId, int ToolCount, E10Breakdown E10);
 
 /// <summary>시뮬레이션 전체 결과와 KPI.</summary>
 public sealed class SimulationResult
@@ -62,14 +67,31 @@ public sealed class SimulationResult
             var setup = ops.Aggregate(TimeSpan.Zero, (sum, o) => sum + o.SetupTime);
             var setupCount = ops.Count(o => o.SetupTime > TimeSpan.Zero);
             double Ratio(TimeSpan x) => Makespan == TimeSpan.Zero ? 0 : x / Makespan;
-            return new ToolResult(t.ToolId, t.ToolGroupId, busy, setup, setupCount, Ratio(busy), Ratio(setup));
+
+            // 장비는 한 번에 Lot 1개를 처리하므로 공정 / 셋업 / 대기 중 하나 → 남는 시간은 모두 대기(Standby).
+            // E10에서 셋업은 계획 정지(Scheduled Downtime)로 분류한다.
+            var e10 = E10Breakdown.Zero with
+            {
+                Productive = busy,
+                ScheduledDown = setup,
+                Standby = Makespan - busy - setup,
+            };
+            return new ToolResult(t.ToolId, t.ToolGroupId, busy, setup, setupCount, Ratio(busy), Ratio(setup), e10);
         }).ToList();
+
+        ToolGroups = Tools
+            .GroupBy(t => t.ToolGroupId)
+            .Select(g => new ToolGroupResult(g.Key, g.Count(), g.Aggregate(E10Breakdown.Zero, (sum, t) => sum + t.E10)))
+            .ToList();
     }
 
     public string RuleName { get; }
     public IReadOnlyList<OperationRecord> Operations { get; }
     public IReadOnlyList<LotResult> Lots { get; }
     public IReadOnlyList<ToolResult> Tools { get; }
+
+    /// <summary>장비 그룹별 E10 결과 (장비 등록 순서대로).</summary>
+    public IReadOnlyList<ToolGroupResult> ToolGroups { get; }
     public IReadOnlyList<QTimeViolation> QTimeViolations { get; }
 
     /// <summary>시뮬레이션 시작부터 마지막 Lot 완료까지 걸린 시간.</summary>

@@ -1,29 +1,58 @@
-@* 장비별 가동률 / 셋업 비율을 막대로 보여주는 표 *@
+@* 장비 / 장비 그룹별 시간을 SEMI E10 상태(생산 · 계획 정지(셋업) · 대기)로 나눠 보여주는 표 *@
 
-<table class="table">
+<p class="legend">
+    <span><i class="busy"></i>생산 (Productive)</span>
+    <span><i class="setup"></i>계획 정지 · 셋업 (Scheduled Down)</span>
+    <span><i class="standby"></i>대기 · WIP 없음 (Standby)</span>
+</p>
+
+<table class="table e10">
     <thead>
-        <tr><th>장비</th><th>그룹</th><th class="num">공정(분)</th><th class="num">셋업(분)</th><th class="num">셋업 횟수</th><th class="w-bar">가동률 / 셋업</th></tr>
+        <tr>
+            <th>장비</th><th class="num">생산</th><th class="num">셋업 <small>(회)</small></th><th class="num">대기</th>
+            <th class="w-bar">E10 상태</th><th class="num" title="가용률 = (생산 + 대기) / 운영 시간">가용률</th>
+            <th class="num" title="가동률 = 생산 / 운영 시간">가동률</th>
+        </tr>
     </thead>
     <tbody>
-        @foreach (var t in Tools)
+        @foreach (var g in Result.ToolGroups)
         {
-            <tr>
-                <td>@t.ToolId</td>
-                <td>@t.ToolGroupId</td>
-                <td class="num">@Fmt.Min(t.BusyTime)</td>
-                <td class="num">@Fmt.Min(t.SetupTime)</td>
-                <td class="num">@t.SetupCount</td>
-                <td>
-                    <div class="stack" title="가동 @Fmt.Pct(t.Utilization) · 셋업 @Fmt.Pct(t.SetupRatio)">
-                        <i class="busy" style="width:@Fmt.N(t.Utilization * 100)%"></i><i class="setup" style="width:@Fmt.N(t.SetupRatio * 100)%"></i>
-                    </div>
-                    <span class="stack-label">@Fmt.Pct(t.Utilization) <em>+ @Fmt.Pct(t.SetupRatio)</em></span>
-                </td>
-            </tr>
+            @foreach (var t in Result.Tools.Where(t => t.ToolGroupId == g.ToolGroupId))
+            {
+                <tr>
+                    <td>@t.ToolId <small class="muted">@t.ToolGroupId</small></td>
+                    @Cells(t.E10, t.SetupCount)
+                </tr>
+            }
+            @if (g.ToolCount > 1)
+            {
+                <tr class="subtotal">
+                    <td>@g.ToolGroupId 그룹 <small class="muted">@(g.ToolCount)대 합계</small></td>
+                    @Cells(g.E10, Result.Tools.Where(t => t.ToolGroupId == g.ToolGroupId).Sum(t => t.SetupCount))
+                </tr>
+            }
         }
     </tbody>
 </table>
+<p class="note">
+    관측 기간 = 0 ~ Makespan(@Fmt.Min(Result.Makespan)분), 단위: 분. 고장 · PM · 엔지니어링은 아직 모델링하지 않아 0입니다.
+    가용률이 높은데 가동률이 낮으면 장비가 아니라 <b>앞 공정에서 Lot이 오지 않는 것(WIP 부족)</b>이 원인입니다.
+</p>
 
 @code {
-    [Parameter, EditorRequired] public IReadOnlyList<ToolResult> Tools { get; set; } = [];
+    [Parameter, EditorRequired] public SimulationResult Result { get; set; } = null!;
+
+    private static RenderFragment Cells(E10Breakdown e, int setupCount) =>
+        @<text>
+            <td class="num">@Fmt.Min(e.Productive)</td>
+            <td class="num">@Fmt.Min(e.ScheduledDown) <small class="muted">(@setupCount)</small></td>
+            <td class="num">@Fmt.Min(e.Standby)</td>
+            <td>
+                <div class="stack" title="생산 @Fmt.Pct(e.Share(E10State.Productive)) · 셋업 @Fmt.Pct(e.Share(E10State.ScheduledDown)) · 대기 @Fmt.Pct(e.Share(E10State.Standby))">
+                    <i class="busy" style="width:@Fmt.N(e.Share(E10State.Productive) * 100)%"></i><i class="setup" style="width:@Fmt.N(e.Share(E10State.ScheduledDown) * 100)%"></i><i class="standby" style="width:@Fmt.N(e.Share(E10State.Standby) * 100)%"></i>
+                </div>
+            </td>
+            <td class="num">@Fmt.Pct(e.UptimeRatio)</td>
+            <td class="num"><b>@Fmt.Pct(e.OperationalUtilization)</b></td>
+        </text>;
 }
