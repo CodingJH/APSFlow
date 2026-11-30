@@ -85,7 +85,7 @@ public class SupportRepositoryTests
     private static string Conn => Db.ConnectionStringFromEnvironment()!;
 
     private static SupportInquiry Sample(bool agreed = true) =>
-        new("테스트", "APSFlow QA", "010-0000-0000", "qa@example.com", "통합 테스트용 문의입니다.", agreed, agreed, "test");
+        new("테스트", "APSFlow QA", "KR", "+82", "01000000000", "qa@example.com", "통합 테스트용 문의입니다.", agreed, agreed, "test");
 
     [OracleFact]
     public void Save_StoresInquiry_AndMailStatusCanBeUpdated()
@@ -95,6 +95,7 @@ public class SupportRepositoryTests
         try
         {
             Assert.Equal("PENDING", repo.GetMailStatus(id));
+            Assert.Equal(("KR", "+82", "01000000000"), repo.GetPhone(id));
             repo.UpdateMailStatus(id, MailStatus.Skipped);
             Assert.Equal("SKIPPED", repo.GetMailStatus(id));
         }
@@ -110,5 +111,47 @@ public class SupportRepositoryTests
     {
         var repo = new SupportRepository("Data Source=unused"); // DB에 가기 전에 거절되어야 한다
         Assert.Throws<InvalidOperationException>(() => repo.Save(Sample(agreed: false)));
+    }
+}
+
+public class InquiryValidationTests
+{
+    [Theory]
+    [InlineData("홍길동")]
+    [InlineData("김 민")]
+    [InlineData("John Smith")]
+    [InlineData("O'Brien")]
+    public void Name_Valid(string name) => Assert.Null(InquiryValidation.CheckName(name));
+
+    [Theory]
+    [InlineData("ㅋㅋㅋ")]        // 자음만
+    [InlineData("ㅏㅑㅓ")]        // 모음만
+    [InlineData("ㄱㅏ")]          // 자음+모음 낱자
+    [InlineData("홍ㄱ동")]        // 낱자가 섞임
+    [InlineData("홍길동1")]       // 숫자
+    [InlineData("a")]             // 너무 짧음
+    [InlineData("   ")]
+    public void Name_Invalid(string name) => Assert.NotNull(InquiryValidation.CheckName(name));
+
+    [Theory]
+    [InlineData("01012345678", true)]
+    [InlineData("010-1234-5678", false)]  // 하이픈 불가
+    [InlineData("123", false)]            // 너무 짧음
+    [InlineData("1234567890123456", false)] // 16자리
+    public void PhoneDigits(string phone, bool ok) => Assert.Equal(ok, InquiryValidation.IsPhoneDigits(phone));
+
+    [Theory]
+    [InlineData("+82", true)]
+    [InlineData("+1", true)]
+    [InlineData("82", false)]
+    [InlineData("+82345", false)]
+    public void DialCode(string code, bool ok) => Assert.Equal(ok, InquiryValidation.IsDialCode(code));
+
+    [Fact]
+    public void Repository_RejectsJamoNameBeforeTouchingDb()
+    {
+        var repo = new SupportRepository("Data Source=unused");
+        var q = new SupportInquiry("ㅋㅋㅋ", null, "KR", "+82", "01012345678", "a@b.com", "내용입니다 열 자 이상", true, true, "v");
+        Assert.Throws<ArgumentException>(() => repo.Save(q));
     }
 }

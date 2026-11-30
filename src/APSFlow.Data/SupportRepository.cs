@@ -4,8 +4,11 @@ using Oracle.ManagedDataAccess.Client;
 namespace APSFlow.Data;
 
 /// <summary>고객지원 문의 1건 (개인정보 포함).</summary>
+/// <param name="PhoneRegion">연락처 국가 (ISO 3166-1 alpha-2, 예: KR).</param>
+/// <param name="PhoneCountryCode">국가번호 (예: +82).</param>
+/// <param name="Phone">국가번호를 뺀 전화번호, 숫자만 (예: 01012345678).</param>
 public sealed record SupportInquiry(
-    string Name, string? Organization, string Phone, string Email, string Content,
+    string Name, string? Organization, string PhoneRegion, string PhoneCountryCode, string Phone, string Email, string Content,
     bool PrivacyAgreed, bool CollectAgreed, string PolicyVersion);
 
 /// <summary>메일 전달 상태.</summary>
@@ -19,6 +22,14 @@ public sealed class SupportRepository(string connectionString)
     {
         if (!inquiry.PrivacyAgreed || !inquiry.CollectAgreed)
             throw new InvalidOperationException("개인정보 처리방침과 수집·이용에 모두 동의해야 문의를 등록할 수 있습니다.");
+
+        // 화면을 거치지 않고 들어온 값도 막도록 저장 직전에 한 번 더 검증한다
+        if (InquiryValidation.CheckName(inquiry.Name) is { } nameError)
+            throw new ArgumentException(nameError, nameof(inquiry));
+        if (!InquiryValidation.IsRegion(inquiry.PhoneRegion) || !InquiryValidation.IsDialCode(inquiry.PhoneCountryCode))
+            throw new ArgumentException("국가번호가 올바르지 않습니다.", nameof(inquiry));
+        if (!InquiryValidation.IsPhoneDigits(inquiry.Phone))
+            throw new ArgumentException("전화번호는 숫자만 4~15자리로 입력해 주세요.", nameof(inquiry));
 
         try
         {
@@ -56,16 +67,26 @@ public sealed class SupportRepository(string connectionString)
             .SingleOrDefault();
     }
 
+    /// <summary>문의 1건의 연락처 (국가, 국가번호, 번호). 없으면 null.</summary>
+    public (string Region, string CountryCode, string Phone)? GetPhone(long inquiryId)
+    {
+        using var c = new OracleConnection(connectionString);
+        c.Open();
+        var rows = Db.Query(c, "SELECT PHONE_REGION, PHONE_COUNTRY_CODE, PHONE FROM SUPPORT_INQUIRY WHERE INQUIRY_ID = :p_id",
+            r => (r.Str("PHONE_REGION").Trim(), r.Str("PHONE_COUNTRY_CODE"), r.Str("PHONE")), ("p_id", inquiryId));
+        return rows.Count == 0 ? null : rows[0];
+    }
+
     private long Insert(SupportInquiry q)
     {
         using var c = new OracleConnection(connectionString);
         c.Open();
         using var cmd = Db.Command(c,
-            "INSERT INTO SUPPORT_INQUIRY (NAME, ORGANIZATION, PHONE, EMAIL, CONTENT, PRIVACY_AGREED, COLLECT_AGREED, POLICY_VERSION) " +
-            "VALUES (:p_name, :p_org, :p_phone, :p_email, :p_content, 'Y', 'Y', :p_ver) RETURNING INQUIRY_ID INTO :p_id",
+            "INSERT INTO SUPPORT_INQUIRY (NAME, ORGANIZATION, PHONE_REGION, PHONE_COUNTRY_CODE, PHONE, EMAIL, CONTENT, PRIVACY_AGREED, COLLECT_AGREED, POLICY_VERSION) " +
+            "VALUES (:p_name, :p_org, :p_region, :p_dial, :p_phone, :p_email, :p_content, 'Y', 'Y', :p_ver) RETURNING INQUIRY_ID INTO :p_id",
             null,
             ("p_name", q.Name), ("p_org", string.IsNullOrWhiteSpace(q.Organization) ? null : q.Organization),
-            ("p_phone", q.Phone), ("p_email", q.Email), ("p_content", q.Content), ("p_ver", q.PolicyVersion));
+            ("p_region", q.PhoneRegion), ("p_dial", q.PhoneCountryCode), ("p_phone", q.Phone), ("p_email", q.Email), ("p_content", q.Content), ("p_ver", q.PolicyVersion));
         var id = new OracleParameter("p_id", OracleDbType.Int64, ParameterDirection.Output);
         cmd.Parameters.Add(id);
         cmd.ExecuteNonQuery();

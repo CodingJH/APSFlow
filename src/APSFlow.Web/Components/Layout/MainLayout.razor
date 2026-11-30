@@ -16,7 +16,7 @@
         <span class="crumb">@_current.Module <b>›</b> @_current.Title</span>
     }
     <span class="source" title="기준 정보를 읽어 온 곳">데이터: @Sim.DataSource</span>
-    <label for="help-switch" class="help-toggle" title="화면 도움말"><span aria-hidden="true">💡</span><span>도움말</span></label>
+    <label for="help-switch" class="help-toggle" title="화면 도움말"><Icon Name="help" Size="17" /><span>도움말</span></label>
 </header>
 
 <div class="shell">
@@ -35,7 +35,7 @@
                 <div class="module-title">@module.Key</div>
                 @foreach (var item in items)
                 {
-                    <NavLink href="@item.Href" Match="NavLinkMatch.All"><i>@item.Icon</i>@item.Title</NavLink>
+                    <NavLink href="@item.Href" Match="NavLinkMatch.All"><Icon Name="@item.Icon" />@item.Title</NavLink>
                 }
             </div>
         }
@@ -78,7 +78,7 @@
                         @foreach (var href in _current.Related)
                         {
                             var r = AppMenu.ByHref(href);
-                            if (r is not null) { <li><a href="@r.Href">@r.Icon @r.Title</a></li> }
+                            if (r is not null) { <li><a href="@r.Href"><Icon Name="@r.Icon" Size="15" />@r.Title</a></li> }
                         }
                     </ul>
                 }

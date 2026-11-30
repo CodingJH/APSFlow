@@ -108,7 +108,7 @@
                 <WeightEditor Weights="_scenarioWeights" />
             }
             <div class="toolbar mt">
-                <button class="btn primary" @onclick="RunScenario">▶ 기준 vs 시나리오 실행</button>
+                <button class="btn primary" @onclick="RunScenario"><Icon Name="play" Size="14" />기준 vs 시나리오 실행</button>
                 <button class="btn" @onclick="ResetScenario">초기화</button>
             </div>
             <p class="note">기준 = 현재 기준 정보 + WEIGHTED(기본 가중치)</p>
@@ -196,7 +196,7 @@
             </tbody>
         </table>
         <div class="toolbar mt">
-            <button class="btn primary" disabled="@_busy" @onclick="RunExperiment">▶ 실험 실행 (@RunCountText)</button>
+            <button class="btn primary" disabled="@_busy" @onclick="RunExperiment"><Icon Name="play" Size="14" />실험 실행 (@RunCountText)</button>
             <span class="note">기준 시나리오: 현재 기준 정보 + WEIGHTED(기본 가중치)</span>
         </div>
     </section>
@@ -272,7 +272,7 @@
             <label>라운드 <input type="number" min="1" max="50" @bind="_rounds" class="short" /></label>
             <label>라운드당 후보 <input type="number" min="2" max="32" @bind="_batch" class="short" /></label>
             <label>Seed <input type="number" @bind="_seed" class="short" /></label>
-            <button class="btn primary" disabled="@_busy" @onclick="RunOptimizer">▶ 최적화 실행 (시뮬레이션 @(_rounds * _batch + 2)회)</button>
+            <button class="btn primary" disabled="@_busy" @onclick="RunOptimizer"><Icon Name="play" Size="14" />최적화 실행 (시뮬레이션 @(_rounds * _batch + 2)회)</button>
         </div>
         <p class="note">출발점 = 기본 가중치. 같은 Seed면 항상 같은 결과가 나옵니다.</p>
     </section>

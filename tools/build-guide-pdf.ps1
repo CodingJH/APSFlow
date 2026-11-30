@@ -30,9 +30,9 @@ $Out = [System.IO.Path]::GetFullPath($Out)
 New-Item -ItemType Directory -Force (Split-Path $Out) | Out-Null
 if (Test-Path $Out) { Remove-Item $Out }
 
-# 별도 프로필로 실행해 사용 중인 Edge 창과 섞이지 않게 한다.
+# 매번 새 임시 프로필로 실행한다: 사용 중인 Edge 창과 섞이지 않고, 지난번 캐시(옛 그림)를 쓰지 않는다.
 # Edge가 표준 오류로 내보내는 진단 로그는 무시한다 (PDF 생성 여부는 아래에서 파일로 확인).
-$profileDir = Join-Path $env:TEMP "apsflow-guide-pdf"
+$profileDir = Join-Path $env:TEMP ("apsflow-guide-pdf-" + [guid]::NewGuid().ToString("N"))
 $ErrorActionPreference = "Continue"
 & $edge --headless=new --disable-gpu --no-first-run --user-data-dir="$profileDir" `
     --no-pdf-header-footer --virtual-time-budget=10000 `
@@ -40,6 +40,7 @@ $ErrorActionPreference = "Continue"
 $ErrorActionPreference = "Stop"
 
 for ($i = 0; $i -lt 30 -and -not (Test-Path $Out); $i++) { Start-Sleep -Milliseconds 500 }
+Remove-Item $profileDir -Recurse -Force -ErrorAction SilentlyContinue
 if (-not (Test-Path $Out)) { throw "PDF가 만들어지지 않았습니다." }
 
 $size = [math]::Round((Get-Item $Out).Length / 1KB)

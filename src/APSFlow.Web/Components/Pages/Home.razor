@@ -14,10 +14,10 @@
                 }
             </select>
         </label>
-        <button class="btn primary" @onclick="Run">▶ 실행</button>
+        <button class="btn primary" @onclick="Run"><Icon Name="play" Size="14" />실행</button>
         @if (Sim.HasDatabase)
         {
-            <button class="btn" @onclick="Save" disabled="@(_result is null)">💾 결과 DB 저장</button>
+            <button class="btn" @onclick="Save" disabled="@(_result is null)"><Icon Name="save" Size="16" />결과 DB 저장</button>
         }
         @if (_message is not null)
         {

@@ -1,0 +1,84 @@
+@* 국가번호 선택 콤보박스: 목록을 보거나 국가명·국가 코드·국가번호로 검색해 고른다. 연락처 입력칸 왼쪽에 붙여 쓴다. *@
+
+<div class="ccp">
+    <button type="button" class="ccp-button" aria-haspopup="listbox" aria-expanded="@(_open ? "true" : "false")"
+            aria-label="국가번호 선택, 현재 @Value.NameKo @Value.Dial" @onclick="Toggle">
+        <span class="ccp-iso">@Value.Iso</span>
+        <span class="ccp-dial">@Value.Dial</span>
+        <Icon Name="chevron-down" Size="14" />
+    </button>
+
+    @if (_open)
+    {
+        <div class="ccp-backdrop" @onclick="Close"></div>
+        <div class="ccp-panel">
+            <div class="ccp-search">
+                <Icon Name="search" Size="16" />
+                @* form 속성으로 바깥 양식과 분리 → 검색창에서 Enter를 눌러도 문의가 등록되지 않는다 *@
+                <input @ref="_searchRef" type="search" form="ccp-search-only" placeholder="국가명, 코드, 국가번호 검색"
+                       value="@_query" @oninput="e => _query = e.Value?.ToString() ?? string.Empty" @onkeydown="OnKey"
+                       aria-label="국가 검색" autocomplete="off" />
+            </div>
+            <ul class="ccp-list" role="listbox" aria-label="국가번호 목록">
+                @if (Filtered.Count == 0)
+                {
+                    <li class="ccp-empty">검색 결과가 없습니다.</li>
+                }
+                @foreach (var c in Filtered)
+                {
+                    <li role="option" aria-selected="@(c == Value ? "true" : "false")">
+                        <button type="button" class="@(c == Value ? "on" : "")" @onclick="() => Pick(c)">
+                            <span class="ccp-iso">@c.Iso</span>
+                            <span class="ccp-name">@c.NameKo <small>@c.NameEn</small></span>
+                            <span class="ccp-dial">@c.Dial</span>
+                        </button>
+                    </li>
+                }
+            </ul>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Country Value { get; set; } = CountryCodes.Default;
+    [Parameter] public EventCallback<Country> ValueChanged { get; set; }
+
+    private bool _open;
+    private bool _focusPending;
+    private string _query = "";
+    private ElementReference _searchRef;
+
+    private List<Country> Filtered => CountryCodes.All.Where(c => c.Matches(_query)).ToList();
+
+    private void Toggle()
+    {
+        _open = !_open;
+        _query = "";
+        _focusPending = _open;
+    }
+
+    private void Close() => _open = false;
+
+    private async Task Pick(Country c)
+    {
+        _open = false;
+        await ValueChanged.InvokeAsync(c);
+    }
+
+    private async Task OnKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+            Close();
+        else if (e.Key == "Enter" && Filtered.FirstOrDefault() is { } first)
+            await Pick(first);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusPending)
+        {
+            _focusPending = false;
+            await _searchRef.FocusAsync();
+        }
+    }
+}

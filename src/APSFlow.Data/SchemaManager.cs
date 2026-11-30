@@ -21,11 +21,23 @@ public sealed class SchemaManager(string connectionString)
     {
         using var c = new OracleConnection(connectionString);
         c.Open();
-        var hasDue = Db.Query(c,
-            "SELECT COUNT(*) AS N FROM USER_TAB_COLUMNS WHERE TABLE_NAME = 'LOT' AND COLUMN_NAME = 'DUE_MIN'",
-            r => r.Int("N")).Single() > 0;
-        if (!hasDue)
-            Db.Execute(c, null, "ALTER TABLE LOT ADD (DUE_MIN NUMBER(10,2))");
+
+        // (테이블, 컬럼, 추가할 정의) — 나중에 추가된 컬럼만 적는다
+        (string Table, string Column, string Definition)[] added =
+        [
+            ("LOT", "DUE_MIN", "NUMBER(10,2)"),
+            ("SUPPORT_INQUIRY", "PHONE_REGION", "CHAR(2) DEFAULT 'KR' NOT NULL"),
+            ("SUPPORT_INQUIRY", "PHONE_COUNTRY_CODE", "VARCHAR2(6) DEFAULT '+82' NOT NULL"),
+        ];
+
+        foreach (var (table, column, definition) in added)
+        {
+            var exists = Db.Query(c,
+                "SELECT COUNT(*) AS N FROM USER_TAB_COLUMNS WHERE TABLE_NAME = :p_table AND COLUMN_NAME = :p_column",
+                r => r.Int("N"), ("p_table", table), ("p_column", column)).Single() > 0;
+            if (!exists)
+                Db.Execute(c, null, $"ALTER TABLE {table} ADD ({column} {definition})");
+        }
     }
 
     /// <summary>모든 테이블을 지우고 새로 만든다. 데이터가 모두 사라진다.</summary>

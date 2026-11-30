@@ -36,11 +36,17 @@ else
                     <InputText @bind-Value="_form.Organization" maxlength="100" autocomplete="organization" placeholder="회사 / 학교 / 부서" />
                     <ValidationMessage For="() => _form.Organization" />
                 </label>
-                <label class="field">
-                    <span>연락처 <span class="req">*</span></span>
-                    <InputText @bind-Value="_form.Phone" maxlength="20" type="tel" inputmode="tel" autocomplete="tel" placeholder="010-1234-5678" />
+                <div class="field">
+                    <label for="inq-phone">연락처 <span class="req">*</span> <small class="muted">하이픈(-) 없이 숫자만</small></label>
+                    <div class="phone-input">
+                        <CountryCodePicker @bind-Value="_form.PhoneCountry" />
+                        @* 숫자가 아닌 글자는 입력하는 즉시 지운다 (하이픈, 공백 등) *@
+                        <InputText id="inq-phone" @bind-Value="_form.Phone" maxlength="15" type="tel" inputmode="numeric" pattern="[0-9]*"
+                                   autocomplete="tel-national" placeholder="01012345678"
+                                   oninput="this.value = this.value.replace(/[^0-9]/g, '')" />
+                    </div>
                     <ValidationMessage For="() => _form.Phone" />
-                </label>
+                </div>
                 <label class="field">
                     <span>이메일 <span class="req">*</span></span>
                     <InputText @bind-Value="_form.Email" maxlength="200" type="email" inputmode="email" autocomplete="email" placeholder="name@example.com" />
@@ -106,15 +112,17 @@ else
     /// <summary>입력 양식 (검증 규칙 포함).</summary>
     private sealed class SupportForm
     {
-        [Required(ErrorMessage = "성함을 입력해 주세요.")]
-        [StringLength(50, ErrorMessage = "성함은 50자 이하로 입력해 주세요.")]
+        [PersonName]
         public string? Name { get; set; }
 
         [StringLength(100, ErrorMessage = "소속은 100자 이하로 입력해 주세요.")]
         public string? Organization { get; set; }
 
+        /// <summary>국가번호 (기본: 한국 +82). 전화번호와 따로 저장한다.</summary>
+        public Country PhoneCountry { get; set; } = CountryCodes.Default;
+
         [Required(ErrorMessage = "연락처를 입력해 주세요.")]
-        [RegularExpression(@"^[0-9+\-() ]{9,20}$", ErrorMessage = "연락처는 숫자와 -만 사용해 9~20자로 입력해 주세요.")]
+        [RegularExpression(@"^[0-9]{4,15}$", ErrorMessage = "연락처는 하이픈 없이 숫자만 4~15자리로 입력해 주세요.")]
         public string? Phone { get; set; }
 
         [Required(ErrorMessage = "이메일을 입력해 주세요.")]
@@ -131,6 +139,15 @@ else
 
         [Range(typeof(bool), "true", "true", ErrorMessage = "개인정보 처리방침에 동의해야 합니다.")]
         public bool PrivacyAgreed { get; set; }
+    }
+
+    /// <summary>성함 검증 (자음·모음만으로 된 이름, 숫자 등 거부). 규칙은 저장 단계와 공유한다.</summary>
+    private sealed class PersonNameAttribute : ValidationAttribute
+    {
+        protected override ValidationResult? IsValid(object? value, ValidationContext context) =>
+            APSFlow.Data.InquiryValidation.CheckName(value as string) is { } error
+                ? new ValidationResult(error, [context.MemberName!])
+                : ValidationResult.Success;
     }
 
     private SupportForm _form = new();
@@ -156,7 +173,7 @@ else
         {
             var f = _form;
             _doneId = await SupportSvc.SubmitAsync(new APSFlow.Data.SupportInquiry(
-                f.Name!.Trim(), f.Organization?.Trim(), f.Phone!.Trim(), f.Email!.Trim(), f.Content!.Trim(),
+                f.Name!.Trim(), f.Organization?.Trim(), f.PhoneCountry.Iso, f.PhoneCountry.Dial, f.Phone!.Trim(), f.Email!.Trim(), f.Content!.Trim(),
                 f.PrivacyAgreed, f.CollectAgreed, SupportPolicy.Version));
             _doneEmail = f.Email!.Trim();
         }

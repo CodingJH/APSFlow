@@ -58,7 +58,7 @@ public sealed class SupportService(IConfiguration config, ILogger<SupportService
                     문의 번호: {id}
                     성함: {q.Name}
                     소속: {q.Organization ?? "-"}
-                    연락처: {q.Phone}
+                    연락처: ({q.PhoneCountryCode}) {q.Phone}  [{q.PhoneRegion}]
                     이메일: {q.Email}
                     약관 버전: {q.PolicyVersion} (개인정보 처리방침·수집 이용 동의)
 
