@@ -708,3 +708,10 @@ select:focus, input:focus { outline: 2px solid rgba(47, 111, 208, .35); outline-
 .ccp-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ccp-name small { color: var(--muted); margin-left: 4px; }
 .ccp-empty { padding: 14px 10px; color: var(--muted); font-size: var(--fs-sm); text-align: center; }
+
+/* 숫자 전용 입력칸: 한글 조합 중에는 실제 글자·커서를 숨기고 숫자 덮개(.digits-mask)만 보인다 (js/digits-only.js) */
+input.ime-masked { color: transparent !important; caret-color: transparent; }
+.digits-mask {
+    position: absolute; display: none; align-items: center; box-sizing: border-box;
+    pointer-events: none; white-space: pre; overflow: hidden;
+}
