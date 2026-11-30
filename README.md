@@ -66,6 +66,12 @@
 ### 7. 화면 구성
 - 업무 모듈별 메뉴: **계획**(대시보드, 작업 계획) · **분석**(규칙 비교, 지연 원인) · **What-if** · **기준 정보**(기준 정보, 데이터 점검, Capacity) · **이력**
 - 오른쪽 **화면 도움말 패널**: 지금 화면의 설명, 볼 것, 용어, 함께 볼 메뉴. 메뉴 검색(예: "PM", "지연")
+- **모바일 우선 반응형**: 휴대폰 → 태블릿 → PC 순으로 확장. 좁은 화면에서는 ☰ 메뉴 서랍, 막대·카드를 누르면 상세 팝업
+
+### 8. 고객지원
+- **사용자 가이드**: 화면 구성, 메뉴별 사용법, APS 업무 흐름에 따른 사용 순서를 담은 설명서 (웹 화면 + [PDF](src/APSFlow.Web/wwwroot/guide/APSFlow-User-Guide.pdf))
+- **고객지원**: 문의 양식(성함 · 소속 · 연락처 · 이메일 · 문의 내용). 개인정보 처리방침 · 수집 이용에 모두 동의해야 등록되며, Oracle에 저장하고 담당자 메일(cs@apsflow.com)로 전달 (SMTP 설정 시)
+- **오픈소스 사용 내역**: 사용한 오픈소스와 라이선스 고지
 
 ## 결과 (샘플 공장: 장비 4대, 제품 2종, Lot 16개 중 Hot Lot 4개)
 
@@ -151,11 +157,11 @@ src/
 │  ├─ Analysis           # 지연 원인(DelayAnalysis), Capacity(RCCP), 기준 정보 Health Check
 │  └─ Samples            # 데모용 샘플 공장
 ├─ APSFlow.Data          # Oracle 스키마(+마이그레이션), 기준 정보 / 결과 Repository
-├─ APSFlow.Web           # Blazor Server (모듈별 메뉴 + 도움말 패널, 화면 9개)
+├─ APSFlow.Web           # Blazor Server (모듈별 메뉴 + 도움말 패널, 화면 12개, 사용자 가이드 · 문의 · 오픈소스)
 ├─ APSFlow.WinForms      # 데스크톱 UI
 └─ APSFlow.ConsoleRunner # 콘솔 실행기
 tests/
-└─ APSFlow.Engine.Tests  # xUnit 73개 (엔진, 가중합 규칙, What-if, 설비 정지, 분석, Oracle 통합)
+└─ APSFlow.Engine.Tests  # xUnit 75개 (엔진, 가중합 규칙, What-if, 설비 정지, 분석, Oracle 통합)
 ```
 
 ## 실행 방법
@@ -172,6 +178,22 @@ dotnet run --project src/APSFlow.ConsoleRunner  # 샘플 데이터로 규칙 비
 
 DB 연결 정보가 없으면 내장 샘플 데이터로 동작합니다.
 
+### 사용자 가이드 PDF 다시 만들기
+
+가이드 내용(`Components/Shared/GuideContent.razor`)을 바꾼 뒤, 웹을 실행한 상태에서:
+
+```powershell
+./tools/build-guide-pdf.ps1   # /guide/print 화면을 Edge로 인쇄 → wwwroot/guide/APSFlow-User-Guide.pdf
+```
+
+### 문의 메일 전달 (선택)
+
+문의는 DB에 저장되고, SMTP를 설정하면 `Support:Email`(기본 cs@apsflow.com)로도 전달됩니다. 비밀번호는 환경 변수로 넣습니다.
+
+```powershell
+$env:Smtp__Host = "smtp.example.com"; $env:Smtp__User = "<계정>"; $env:Smtp__Password = "<비밀번호>"
+```
+
 ### Oracle 연동 (선택)
 
 1. Oracle AI Database Free 설치 후 앱 전용 계정 생성 (`DB_DEVELOPER_ROLE` 권한)
@@ -183,6 +205,7 @@ DB 연결 정보가 없으면 내장 샘플 데이터로 동작합니다.
 3. 테이블 생성과 샘플 데이터 입력, 실행
    ```powershell
    dotnet run --project src/APSFlow.ConsoleRunner -- init-db   # 테이블 재생성 + 샘플 기준 정보 (이력 삭제)
+   dotnet run --project src/APSFlow.ConsoleRunner -- migrate   # 스키마만 최신화 (데이터 유지)
    dotnet run --project src/APSFlow.ConsoleRunner -- seed      # 스키마 최신화 + 기준 정보만 교체 (이력 유지)
    dotnet run --project src/APSFlow.ConsoleRunner -- db-run    # DB 데이터로 실행 후 결과 저장
    dotnet run --project src/APSFlow.ConsoleRunner -- runs      # 실행 이력 조회
@@ -211,4 +234,5 @@ C# · .NET 10 · ASP.NET Core Blazor Server · WinForms · Oracle AI Database 26
 - [x] 가중합 디스패칭 + 선택 사유, 동기화 계획 대시보드
 - [x] What-if (시나리오 비교, 실험 설계, 가중치 최적화)
 - [x] 설비 정지(PM/고장), 지연 원인 분석, Capacity 점검, 기준 정보 Health Check, 모듈별 메뉴 + 도움말 패널
+- [x] 고객지원 (사용자 가이드 + PDF, 문의 양식 + DB 저장, 오픈소스 고지), 모바일 우선 반응형
 - [ ] 클라우드 VM 배포

@@ -1,0 +1,25 @@
+namespace APSFlow.Web.Services;
+
+/// <summary>사용자 가이드 목차 (GuideContent의 장 id와 제목).</summary>
+public static class GuideToc
+{
+    public static IReadOnlyList<(string Id, string Title)> Chapters { get; } =
+    [
+        ("g1", "1. APSFlow 소개"),
+        ("g2", "2. 화면 구성"),
+        ("g3", "3. 핵심 개념과 용어"),
+        ("g4", "4. 메뉴별 사용법"),
+        ("g5", "5. 결과 읽는 법"),
+        ("g6", "6. 업무 흐름으로 따라 하기"),
+        ("g7", "7. 자주 묻는 질문"),
+        ("g8", "8. 고객지원"),
+    ];
+}
+
+/// <summary>배포되는 가이드 PDF (tools/build-guide-pdf.ps1로 생성).</summary>
+public static class GuidePdf
+{
+    public const string FileName = "APSFlow-User-Guide.pdf";
+    public const string Path = "guide/" + FileName;
+    public const string Version = "1.0";
+}

@@ -1,0 +1,25 @@
+@page "/guide"
+
+<div class="page-head">
+    <PageHeading Href="guide" />
+    <div class="toolbar">
+        <a class="btn primary" href="@GuidePdf.Path" download="@GuidePdf.FileName">📄 PDF 내려받기</a>
+        <a class="btn" href="guide/print" target="_blank" rel="noopener">🖨 인쇄용 보기</a>
+    </div>
+    <p class="sub">APSFlow를 처음 사용하는 분을 위한 설명서입니다. 화면 구성과 메뉴별 기능, APS 업무 흐름에 따른 사용 순서를 차례로 안내합니다.</p>
+</div>
+
+<div class="guide-layout">
+    <nav class="guide-toc card" aria-label="목차">
+        <b>목차</b>
+        <ol>
+            @foreach (var (id, title) in GuideToc.Chapters)
+            {
+                <li><a href="guide#@id">@title</a></li>
+            }
+        </ol>
+    </nav>
+    <div class="card guide-body">
+        <GuideContent />
+    </div>
+</div>

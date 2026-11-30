@@ -1,0 +1,86 @@
+@page "/guide/print"
+@layout PrintLayout
+
+<PageTitle>APSFlow 사용자 가이드</PageTitle>
+
+<div class="doc">
+
+    @* ───── 표지 ───── *@
+    <section class="cover">
+        <header class="cover-top">
+            <div class="doc-logo">APS<span>Flow</span></div>
+            <div class="doc-kind">User Guide</div>
+        </header>
+
+        <div class="cover-title">
+            <h1>APSFlow<br />사용자 가이드</h1>
+            <p>반도체 Fab 스케줄링 · What-if 시뮬레이터</p>
+        </div>
+
+        <div class="cover-art" aria-hidden="true">
+            <svg viewBox="0 0 800 330" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0" stop-color="#14213a" /><stop offset="1" stop-color="#1f3f73" />
+                    </linearGradient>
+                </defs>
+                <rect width="800" height="330" fill="url(#bg)" />
+                @for (var row = 0; row < 7; row++)
+                {
+                    var y = 34 + row * 40;
+                    <line x1="0" y1="@(y + 13)" x2="800" y2="@(y + 13)" stroke="#ffffff" stroke-opacity=".06" />
+                    @for (var i = 0; i < 9; i++)
+                    {
+                        var x = (row * 53 + i * 97) % 820 - 20;
+                        var w = 30 + (row * 17 + i * 29) % 60;
+                        var c = Colors[(row + i) % Colors.Length];
+                        <rect x="@x" y="@y" width="@w" height="26" rx="4" fill="@c" fill-opacity="@(0.35 + ((row + i) % 4) * 0.15)" />
+                    }
+                }
+                <polyline points="0,300 90,250 180,262 270,200 360,214 450,160 540,176 630,120 720,134 800,96"
+                          fill="none" stroke="#ff6b81" stroke-width="3" stroke-opacity=".85" />
+            </svg>
+        </div>
+
+        <footer class="cover-bottom">
+            <span>github.com/CodingJH/APSFlow</span>
+            <span>버전 @GuidePdf.Version · @DateTime.Today.ToString("yyyy.MM")</span>
+        </footer>
+    </section>
+
+    @* ───── 목차 ───── *@
+    <section class="toc-page">
+        <h2 class="toc-title">CONTENTS</h2>
+        <ol class="toc">
+            @foreach (var (id, title) in GuideToc.Chapters)
+            {
+                <li><a href="#@id">@title</a></li>
+            }
+        </ol>
+        <div class="toc-note">
+            이 문서는 APSFlow 웹 화면의 <b>고객지원 › 사용자 가이드</b>와 같은 내용입니다.
+            화면은 버전에 따라 조금씩 다를 수 있습니다.
+        </div>
+    </section>
+
+    @* ───── 본문 ───── *@
+    <GuideContent />
+
+    @* ───── 뒤표지 ───── *@
+    <section class="back">
+        <div class="back-box">
+            <div class="doc-logo dark">APS<span>Flow</span></div>
+            <p>
+                APSFlow is a semiconductor fab scheduling simulator built on discrete-event simulation.
+                It synchronizes machine schedules, production plans, and delivery commitments from a single run,
+                and supports what-if scenarios, experiment design, and dispatching weight optimization.
+            </p>
+            <p>문의 cs@apsflow.com · 소스 github.com/CodingJH/APSFlow</p>
+        </div>
+        <p class="copyright">© @DateTime.Today.Year APSFlow. 이 문서는 APSFlow 사용 안내를 위해 작성되었습니다.</p>
+    </section>
+</div>
+
+@code {
+    private static readonly string[] Colors = ["#4f8fe6", "#3aa57a", "#8fb8ea", "#6f7fd8", "#5cc3c8"];
+}
