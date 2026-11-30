@@ -42,6 +42,7 @@ public sealed class Simulator
         var currentSetup = _model.Tools.ToDictionary(t => t.Id, _ => (string?)null); // 처음엔 셋업 없음
         var idleTools = _model.ToolGroups.ToDictionary(g => g.Id,
             g => _model.Tools.Where(t => t.ToolGroupId == g.Id).ToList());
+        var idleSince = _model.Tools.ToDictionary(t => t.Id, _ => TimeSpan.Zero); // 장비가 마지막으로 비게 된 시각
 
         var events = new PriorityQueue<SimEvent, (TimeSpan Time, long Seq)>();
         long seq = 0; // 같은 시각이면 먼저 예약된 이벤트부터
@@ -92,6 +93,7 @@ public sealed class Simulator
                         stepEndTimes[lot.Id][step.Id] = now;
 
                         idleTools[tool.ToolGroupId].Add(tool);
+                        idleSince[tool.Id] = now;
                         touchedGroups.Add(tool.ToolGroupId);
 
                         lot.CompleteStep();
@@ -111,14 +113,15 @@ public sealed class Simulator
         return new SimulationResult(_rule.Name, operations, lotResults,
             _model.Tools.Select(t => (t.Id, t.ToolGroupId)), qTimeViolations);
 
-        // 빈 장비가 하나씩 (Id 순서로) 규칙에게 "내가 다음에 처리할 Lot"을 묻는다.
+        // 빈 장비가 하나씩 규칙에게 "내가 다음에 처리할 Lot"을 묻는다.
+        // 가장 오래 쉰 장비부터 묻는다 (같으면 Id 순) → 같은 그룹 장비들에 일이 고르게 나뉜다.
         void Dispatch(string groupId, TimeSpan now)
         {
             var group = groups[groupId];
             var queue = queues[groupId];
             var idle = idleTools[groupId];
 
-            foreach (var tool in idle.OrderBy(t => t.Id, StringComparer.Ordinal).ToList())
+            foreach (var tool in idle.OrderBy(t => idleSince[t.Id]).ThenBy(t => t.Id, StringComparer.Ordinal).ToList())
             {
                 if (queue.Count == 0)
                     break;

@@ -57,6 +57,23 @@ public class SimulatorTests
     }
 
     [Fact]
+    public void IdleTools_LongestIdleToolGetsNextLot()
+    {
+        // L1(0분)은 A01에서 10분 처리. L2(20분) 도착 시 둘 다 비어 있지만
+        // A02는 0분부터, A01은 10분부터 쉬었으므로 A02가 받는다 (Id 순이면 A01에 쏠림).
+        var fab = Fab(("A", 2));
+        var route = new Route("R", [new Step("S1", "A", Min(10))]);
+        fab.Routes.Add(route);
+        fab.Lots.Add(new Lot("L1", route, Min(0)));
+        fab.Lots.Add(new Lot("L2", route, Min(20)));
+
+        var result = Run(fab);
+
+        Assert.Equal("A01", result.Operations.Single(o => o.LotId == "L1").ToolId);
+        Assert.Equal("A02", result.Operations.Single(o => o.LotId == "L2").ToolId);
+    }
+
+    [Fact]
     public void ReentrantRoute_VisitsSameToolGroupTwice()
     {
         var fab = Fab(("A", 1), ("B", 1));
