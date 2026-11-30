@@ -1,4 +1,4 @@
-﻿@page "/"
+@page "/simulation"
 @inject SimulationService Sim
 
 <PageTitle>시뮬레이션 · APSFlow</PageTitle>
@@ -30,7 +30,7 @@
 @if (_ruleName == "WEIGHTED")
 {
     <section class="card">
-        <h2>가중합 규칙 가중치 <small>요인 점수(0~1) × 가중치의 합이 가장 큰 Lot을 먼저 처리 · 값을 바꾸면 바로 다시 실행 · Gantt 막대에 마우스를 올리면 선택 사유</small></h2>
+        <h2>가중합 규칙 가중치 <small>요인 점수(0~1) × 가중치의 합이 가장 큰 Lot을 먼저 처리 · 값을 바꾸면 바로 다시 실행 · Gantt 막대를 누르면 선택 사유</small></h2>
         <WeightEditor Weights="_weights" OnChanged="Run" />
     </section>
 }
@@ -40,7 +40,7 @@
     <KpiCards Result="_result" />
 
     <section class="card">
-        <h2>Gantt <small>장비별 작업 · 막대에 마우스를 올리면 상세 정보</small></h2>
+        <h2>Gantt <small>장비별 작업 · 막대를 누르면 상세 정보</small></h2>
         <GanttChart Result="_result" />
     </section>
 

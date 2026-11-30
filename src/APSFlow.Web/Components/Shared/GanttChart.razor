@@ -1,4 +1,4 @@
-@* 장비별 작업을 SVG로 그리는 Gantt 차트. 막대에 마우스를 올리면 상세 정보(title)가 보인다. *@
+@* 장비별 작업을 SVG로 그리는 Gantt 차트. PC는 마우스를 올리면 간단한 정보(title), 막대를 누르면(터치/클릭) 상세 팝업. *@
 @inject SimulationService Sim
 
 <div class="gantt-bar">
@@ -63,7 +63,7 @@
             if (row < 0) continue;
             var top = HeaderHeight + row * RowHeight + RowHeight * 0.12;
             var pm = d.Kind == APSFlow.Engine.Model.DowntimeKind.Scheduled;
-            <g>
+            <g class="tap" @onclick="() => ShowDowntime(d)">
                 <title>@d.Label @d.ToolId @Fmt.Clock(d.Start) ~ @Fmt.Clock(d.End) (@Fmt.Min(d.Duration)분)</title>
                 <rect x="@Fmt.N(X(d.Start.TotalMinutes))" y="@Fmt.N(top)" width="@Fmt.N(X(d.End.TotalMinutes) - X(d.Start.TotalMinutes))" height="@Fmt.N(RowHeight * 0.76)"
                       class="@(pm ? "down pm" : "down bd")" />
@@ -82,7 +82,7 @@
             var x1 = X(op.End.TotalMinutes);
             var lot = _lots[op.LotId];
             var hot = SimulationService.IsHot(Result, lot);
-            <g class="op">
+            <g class="op tap" @onclick="() => _selected = op">
                 <title>@Tooltip(op)</title>
                 @if (op.SetupTime > TimeSpan.Zero)
                 {
@@ -99,6 +99,32 @@
     </svg>
 </div>
 
+@if (_selected is { } sel)
+{
+    var lot = _lots[sel.LotId];
+    <DetailModal Title="@($"{sel.LotId} · {sel.StepId} @ {sel.ToolId}")" Rows="OpRows(sel, lot)" OnClose="() => _selected = null">
+        @if (sel.Reason is { } reason)
+        {
+            <h4 class="modal-sub">선택 사유 <small>후보 @(reason.CandidateCount)개 중 총점 @reason.TotalScore.ToString("0.00")로 선택</small></h4>
+            <table class="table">
+                <thead><tr><th>요인</th><th class="num">점수</th><th class="num">가중치</th><th class="num">기여</th></tr></thead>
+                <tbody>
+                    @foreach (var f in reason.Factors.Where(f => f.Weight > 0).OrderByDescending(f => f.Contribution))
+                    {
+                        <tr><td>@f.FactorId</td><td class="num">@f.Score.ToString("0.00")</td><td class="num">@Fmt.N(f.Weight)</td><td class="num"><b>@f.Contribution.ToString("0.00")</b></td></tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </DetailModal>
+}
+@if (_downtime is { } dt)
+{
+    <DetailModal Title="@($"{dt.ToolId} · {dt.Label}")" OnClose="() => _downtime = null"
+                 Rows="@([("시작", Fmt.Clock(dt.Start)), ("종료", Fmt.Clock(dt.End)), ("정지 시간", $"{Fmt.Min(dt.Duration)}분"),
+                          ("처리 방식", dt.Kind == APSFlow.Engine.Model.DowntimeKind.Scheduled ? "PM 전에 끝낼 수 없는 Lot은 시작하지 않음" : "처리 중이던 Lot은 멈췄다가 이어서 처리")])" />
+}
+
 @code {
     [Parameter, EditorRequired] public SimulationResult Result { get; set; } = null!;
 
@@ -109,6 +135,20 @@
     private double _pixelsPerMinute = 2;
     private List<string> _tools = [];
     private Dictionary<string, LotResult> _lots = [];
+    private OperationRecord? _selected;
+    private APSFlow.Engine.Model.Downtime? _downtime;
+
+    private void ShowDowntime(APSFlow.Engine.Model.Downtime d) => _downtime = d;
+
+    private static IReadOnlyList<(string, string)> OpRows(OperationRecord op, LotResult lot) =>
+    [
+        ("제품", lot.RouteId + (lot.Priority > 0 ? $" (우선순위 {lot.Priority})" : "")),
+        ("대기", $"{Fmt.Min(op.WaitTime)}분 (대기열 진입 {Fmt.Clock(op.QueueEntered)})"),
+        ("셋업", op.SetupTime > TimeSpan.Zero ? $"{Fmt.Min(op.SetupTime)}분" : "없음"),
+        ("공정", $"{Fmt.Clock(op.ProcessStart)} ~ {Fmt.Clock(op.End)} ({Fmt.Min(op.ProcessTime)}분)"),
+        .. (op.Interrupted > TimeSpan.Zero ? new[] { ("고장 정지", $"{Fmt.Min(op.Interrupted)}분") } : []),
+        ("Lot 납기", lot.DueTime is { } due ? $"{Fmt.Clock(due)} ({(lot.OnTime == true ? "준수" : $"{Fmt.Min(lot.Tardiness)}분 지연")})" : "없음"),
+    ];
 
     protected override void OnParametersSet()
     {

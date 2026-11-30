@@ -1,3 +1,4 @@
+@page "/"
 @page "/dashboard"
 @using APSFlow.Engine.Planning
 @inject SimulationService Sim
@@ -50,9 +51,10 @@
             <p class="legend">
                 <span><i style="background:#b9cde6"></i>투입 (In)</span>
                 <span><i style="background:var(--accent)"></i>산출 (Out)</span>
-                <span><i style="background:var(--hot)"></i>구간 종료 시점 재공 (WIP)</span>
+                <span><i style="background:var(--hot)"></i>재공 (WIP, 각 시점)</span>
             </p>
             @PlanChart(_plan)
+            <p class="note">막대 = 구간 동안 투입·산출된 Lot 수, 선 = 구간 경계 시점의 재공. 구간을 누르면 상세를 봅니다.</p>
         </section>
 
         <section class="card">
@@ -102,12 +104,12 @@
     </div>
 
     <section class="card">
-        <h2>납기 약속 (Commit) <small>Lot별 예상 완료 시각과 납기 비교 · 여유가 음수면 지연</small></h2>
+        <h2>납기 약속 (Commit) <small>Lot별 예상 완료 시각과 납기 비교 · 여유가 음수면 지연 · 카드를 누르면 상세</small></h2>
         <div class="commit-grid">
             @foreach (var c in _plan.Commits.OrderBy(c => c.Margin ?? TimeSpan.MaxValue))
             {
                 var late = c.Margin < TimeSpan.Zero;
-                <div class="commit @(late ? "late" : "ok")" title="투입 @Fmt.Min(c.Release) · 예상 완료 @Fmt.Min(c.ExpectedCompletion) · 납기 @(c.Due is { } d ? Fmt.Min(d) : "-") (분)">
+                <div class="commit tap @(late ? "late" : "ok")" @onclick="() => _commit = c">
                     <b><i class="dot" style="background:@Sim.ColorOfRoute(c.RouteId)"></i>@c.LotId</b>
                     @if (c.Priority > 0) { <span class="tag hot">HOT</span> }
                     <span class="margin">@(c.Margin is { } mg ? (mg >= TimeSpan.Zero ? "+" : "") + Fmt.Min(mg) + "분" : "납기 없음")</span>
@@ -117,11 +119,27 @@
     </section>
 }
 
+@if (_bucket is { } bk)
+{
+    <DetailModal Title="@($"{Fmt.Clock(bk.Start)} ~ {Fmt.Clock(bk.End)} 구간")" Rows="BucketRows(bk)" OnClose="() => _bucket = null" />
+}
+@if (_commit is { } cm)
+{
+    <DetailModal Title="@($"{cm.LotId} 납기 약속")" Rows="CommitRows(cm)" OnClose="() => _commit = null">
+        @if (cm.Margin < TimeSpan.Zero)
+        {
+            <a class="btn small mt" href="delay">지연 원인 분석에서 보기 →</a>
+        }
+    </DetailModal>
+}
+
 @code {
     private string _ruleName = "WEIGHTED";
     private int _bucketHours = 4;
     private SimulationResult? _result;
     private ProductionPlan? _plan;
+    private PlanBucket? _bucket;
+    private LotCommit? _commit;
 
     protected override void OnInitialized() => Run();
 
@@ -131,41 +149,72 @@
         _plan = ProductionPlan.From(_result, TimeSpan.FromHours(_bucketHours));
     }
 
-    /// <summary>구간별 투입/산출 막대 + 재공 꺾은선 (SVG).</summary>
-    private static RenderFragment PlanChart(ProductionPlan plan) => __builder =>
+    private static IReadOnlyList<(string, string)> BucketRows(PlanBucket b) =>
+    [
+        ("투입 (구간 동안)", $"{b.In} Lot"),
+        ("산출 (구간 동안)", $"{b.Out} Lot"),
+        ("재공 (구간 종료 시점)", $"{b.WipAtEnd} Lot"),
+        ("진행량 (Move)", $"{b.Moves} Step"),
+        .. b.MovesByGroup.Select(kv => ($"  · {kv.Key} Move", $"{kv.Value} Step")),
+    ];
+
+    private static IReadOnlyList<(string, string)> CommitRows(LotCommit c) =>
+    [
+        ("제품", c.RouteId + (c.Priority > 0 ? " · Hot Lot" : "")),
+        ("투입", Fmt.Clock(c.Release)),
+        ("예상 완료", Fmt.Clock(c.ExpectedCompletion)),
+        ("납기", c.Due is { } d ? Fmt.Clock(d) : "없음"),
+        ("여유", c.Margin is { } m ? (m >= TimeSpan.Zero ? $"{Fmt.Min(m)}분 여유 (준수)" : $"{Fmt.Min(-m)}분 지연") : "-"),
+    ];
+
+    /// <summary>
+    /// 구간별 투입/산출 막대 + 재공 꺾은선 (SVG).
+    /// 투입·산출은 "구간 동안의 수량"이라 구간 안의 막대로, 재공은 "어느 시점의 수량"이라 구간 경계의 점으로 그린다.
+    /// </summary>
+    private RenderFragment PlanChart(ProductionPlan plan) => __builder =>
     {
-        const double W = 560, H = 220, Left = 34, Bottom = 24, Top = 10;
+        const double W = 580, H = 230, Left = 34, Right = 18, Bottom = 26, Top = 12;
         var n = plan.Buckets.Count;
         var maxY = Math.Max(1, plan.Buckets.Max(b => Math.Max(Math.Max(b.In, b.Out), b.WipAtEnd)));
-        var slot = (W - Left) / n;
+        var slot = (W - Left - Right) / n;
         double Y(double v) => Top + (H - Top - Bottom) * (1 - v / maxY);
-        var wipPoints = string.Join(" ", plan.Buckets.Select((b, i) => $"{Fmt.N(Left + slot * (i + 0.5))},{Fmt.N(Y(b.WipAtEnd))}"));
+        double Bx(int i) => Left + slot * i; // i번째 구간 경계
+        var wipPoints = string.Join(" ", new[] { $"{Fmt.N(Bx(0))},{Fmt.N(Y(0))}" }
+            .Concat(plan.Buckets.Select((b, i) => $"{Fmt.N(Bx(i + 1))},{Fmt.N(Y(b.WipAtEnd))}")));
         var step = Math.Max(1, (int)Math.Ceiling(maxY / 5.0));
 
         <svg class="chart" viewBox="0 0 @W @H" xmlns="http://www.w3.org/2000/svg">
             @for (var v = 0; v <= maxY; v += step)
             {
                 <g>
-                    <line x1="@Left" y1="@Fmt.N(Y(v))" x2="@W" y2="@Fmt.N(Y(v))" class="grid" />
+                    <line x1="@Left" y1="@Fmt.N(Y(v))" x2="@(W - Right)" y2="@Fmt.N(Y(v))" class="grid" />
                     <text x="@(Left - 6)" y="@Fmt.N(Y(v) + 4)" class="axis-label" text-anchor="end">@v</text>
+                </g>
+            }
+            @for (var i = 0; i <= n; i++)
+            {
+                <g>
+                    <line x1="@Fmt.N(Bx(i))" y1="@Fmt.N(Y(0))" x2="@Fmt.N(Bx(i))" y2="@Fmt.N(Y(0) + 4)" class="tick" />
+                    <text x="@Fmt.N(Bx(i))" y="@Fmt.N(H - 6)" class="axis-label" text-anchor="middle">@Fmt.Clock(plan.BucketSize * i)</text>
                 </g>
             }
             @for (var i = 0; i < n; i++)
             {
                 var b = plan.Buckets[i];
-                var x = Left + slot * i;
-                var bw = slot * 0.32;
-                <g>
-                    <title>@Fmt.Clock(b.Start)~@Fmt.Clock(b.End) · 투입 @b.In · 산출 @b.Out · 재공 @b.WipAtEnd · Move @b.Moves</title>
-                    <rect x="@Fmt.N(x + slot * 0.16)" y="@Fmt.N(Y(b.In))" width="@Fmt.N(bw)" height="@Fmt.N(Y(0) - Y(b.In))" fill="#b9cde6" />
+                var x = Bx(i);
+                var bw = slot * 0.3;
+                <g class="tap" @onclick="() => _bucket = b">
+                    <title>@Fmt.Clock(b.Start)~@Fmt.Clock(b.End) · 투입 @b.In · 산출 @b.Out · 종료 시점 재공 @b.WipAtEnd</title>
+                    <rect x="@Fmt.N(x)" y="@Top" width="@Fmt.N(slot)" height="@Fmt.N(Y(0) - Top)" class="hit" />
+                    <rect x="@Fmt.N(x + slot * 0.18)" y="@Fmt.N(Y(b.In))" width="@Fmt.N(bw)" height="@Fmt.N(Y(0) - Y(b.In))" fill="#b9cde6" />
                     <rect x="@Fmt.N(x + slot * 0.52)" y="@Fmt.N(Y(b.Out))" width="@Fmt.N(bw)" height="@Fmt.N(Y(0) - Y(b.Out))" fill="var(--accent)" />
-                    <text x="@Fmt.N(x + slot / 2)" y="@Fmt.N(H - 6)" class="axis-label" text-anchor="middle">@Fmt.Clock(b.Start)</text>
                 </g>
             }
-            <polyline points="@wipPoints" fill="none" stroke="var(--hot)" stroke-width="2" />
-            @foreach (var (b, i) in plan.Buckets.Select((b, i) => (b, i)))
+            <polyline points="@wipPoints" fill="none" stroke="var(--hot)" stroke-width="2" pointer-events="none" />
+            <circle cx="@Fmt.N(Bx(0))" cy="@Fmt.N(Y(0))" r="3" fill="var(--hot)" pointer-events="none" />
+            @for (var i = 0; i < n; i++)
             {
-                <circle cx="@Fmt.N(Left + slot * (i + 0.5))" cy="@Fmt.N(Y(b.WipAtEnd))" r="3" fill="var(--hot)" />
+                <circle cx="@Fmt.N(Bx(i + 1))" cy="@Fmt.N(Y(plan.Buckets[i].WipAtEnd))" r="3.5" fill="var(--hot)" pointer-events="none" />
             }
         </svg>
     };

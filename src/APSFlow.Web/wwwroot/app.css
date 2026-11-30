@@ -1,7 +1,7 @@
 /* =====================================================================
    APSFlow 스타일 — 모바일 우선 (Mobile First)
    기본 규칙 = 휴대폰. 화면이 넓어질수록 min-width 중단점으로 확장한다.
-     ~767px   휴대폰   : 메뉴는 상단 가로 스크롤, 1단 배치, 도움말은 서랍
+     ~1023px  휴대폰·태블릿 : 햄버거 버튼 → 왼쪽 메뉴 서랍, 도움말 → 오른쪽 서랍
      768px~   태블릿   : 글자·여백 확장, KPI 여러 칸, 툴바 한 줄
      1024px~  PC        : 왼쪽 사이드 메뉴
      1200px~  넓은 PC   : 카드 2단 배치
@@ -84,23 +84,37 @@ input, select, button, textarea { font: inherit; color: inherit; }
 /* ───────── 화면 골격 ───────── */
 .shell { display: block; min-height: calc(100vh - var(--topbar-h)); }
 
-/* 메뉴: 휴대폰에서는 상단 가로 스크롤 탭 */
+/* 메뉴: PC 미만에서는 햄버거 버튼으로 여는 왼쪽 서랍 */
+.nav-switch { position: absolute; opacity: 0; pointer-events: none; }
+.nav-toggle {
+    flex: none; display: inline-flex; flex-direction: column; justify-content: center; gap: 4px;
+    width: 40px; height: 40px; margin-left: -8px; padding: 0 9px; border-radius: 8px; cursor: pointer;
+}
+.nav-toggle span { display: block; height: 2px; border-radius: 1px; background: #dfe6ef; }
+.nav-toggle:hover { background: #2a3646; }
+.nav-backdrop { display: none; position: fixed; inset: 0; z-index: 30; background: rgba(15, 23, 35, .4); }
 .sidenav {
-    position: sticky; top: var(--topbar-h); z-index: 15;
-    display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none;
-    padding: 8px var(--pad); background: #f9fafc; border-bottom: 1px solid var(--line);
+    position: fixed; top: 0; left: 0; z-index: 40;
+    width: min(82vw, 300px); height: 100vh; height: 100dvh; overflow-y: auto;
+    padding: 12px 12px 40px; background: #f9fafc; box-shadow: 8px 0 24px rgba(0, 0, 0, .12);
+    transform: translateX(-105%); transition: transform .2s ease; visibility: hidden;
 }
-.sidenav::-webkit-scrollbar { display: none; }
-.menu-search, .module-title { display: none; }
-.module { display: contents; }
+.nav-switch:checked ~ .shell .nav-backdrop { display: block; }
+.nav-switch:checked ~ .shell .sidenav { transform: none; visibility: visible; }
+.sidenav-head { display: flex; align-items: center; justify-content: space-between; margin: 0 0 12px; padding: 2px 2px 10px 6px; border-bottom: 1px solid var(--line); }
+.sidenav .sidenav-head .brand { display: inline; min-height: 0; padding: 0; font-size: 19px; font-weight: 700; color: var(--text); background: none; }
+.sidenav-head .brand span { color: var(--accent); }
+.sidenav-head .help-close { float: none; margin: 0; }
+.menu-search { width: 100%; margin-bottom: 12px; }
+.module { margin-bottom: 14px; }
+.module-title { font-size: var(--fs-xs); font-weight: 700; color: var(--muted); letter-spacing: .5px; padding: 4px 10px; }
 .sidenav a {
-    flex: none; display: inline-flex; align-items: center; gap: 6px;
-    min-height: 36px; padding: 0 12px; border-radius: 999px;
-    color: var(--text); text-decoration: none; font-size: var(--fs-sm); white-space: nowrap;
-    background: #fff; border: 1px solid var(--line);
+    display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 10px; border-radius: 8px;
+    color: var(--text); text-decoration: none; font-size: var(--fs); white-space: nowrap;
 }
-.sidenav a i { font-style: normal; color: var(--muted); }
-.sidenav a.active { background: var(--accent-bg); border-color: #bcd3f3; color: var(--accent); font-weight: 700; }
+.sidenav a i { font-style: normal; width: 18px; text-align: center; color: var(--muted); }
+.sidenav a:hover { background: #eef2f7; }
+.sidenav a.active { background: var(--accent-bg); color: var(--accent); font-weight: 700; }
 .sidenav a.active i { color: var(--accent); }
 
 .content { padding: 14px var(--pad) 40px; min-width: 0; }
@@ -444,22 +458,21 @@ select:focus, input:focus { outline: 2px solid rgba(47, 111, 208, .35); outline-
     }
 
     .brand { width: 186px; }
+    .nav-toggle, .nav-backdrop, .sidenav-head { display: none; }
 
     .shell { display: grid; grid-template-columns: 210px minmax(0, 1fr); }
     .sidenav {
-        display: block; top: var(--topbar-h); height: calc(100vh - var(--topbar-h)); overflow-y: auto;
-        padding: 12px 10px; border-bottom: 0; border-right: 1px solid var(--line);
+        position: sticky; top: var(--topbar-h); z-index: auto;
+        width: auto; height: calc(100vh - var(--topbar-h));
+        transform: none; visibility: visible; transition: none; box-shadow: none;
+        padding: 12px 10px; border-right: 1px solid var(--line);
     }
-    .menu-search { display: block; width: 100%; margin-bottom: 10px; font-size: var(--fs-sm); min-height: 34px; }
-    .module { display: block; margin-bottom: 12px; }
-    .module-title { display: block; font-size: 11.5px; font-weight: 700; color: var(--muted); letter-spacing: .5px; padding: 4px 8px; }
-    .sidenav a {
-        display: flex; gap: 8px; min-height: 34px; padding: 0 8px; border: 0; border-radius: 6px;
-        background: transparent; font-size: 13.5px;
-    }
-    .sidenav a i { width: 16px; text-align: center; }
-    .sidenav a:hover { background: #eef2f7; }
-    .sidenav a.active { background: var(--accent-bg); }
+    .nav-switch:checked ~ .shell .nav-backdrop { display: none; }
+    .menu-search { margin-bottom: 10px; font-size: var(--fs-sm); min-height: 34px; }
+    .module { margin-bottom: 12px; }
+    .module-title { font-size: 11.5px; padding: 4px 8px; }
+    .sidenav a { gap: 8px; min-height: 34px; padding: 0 8px; border-radius: 6px; font-size: 13.5px; }
+    .sidenav a i { width: 16px; }
 
     .content { padding: 20px var(--pad) 40px; }
 }
@@ -491,4 +504,47 @@ select:focus, input:focus { outline: 2px solid rgba(47, 111, 208, .35); outline-
     /* 기본 상태(패널 보임)에서 버튼을 켜진 모양으로 */
     .help-toggle { background: var(--accent); border-color: var(--accent); color: #fff; }
     .help-switch:checked ~ .topbar .help-toggle { background: transparent; border-color: #3a475a; color: #c6d0dd; }
+}
+
+/* =====================================================================
+   누르면 상세 (터치/클릭) + 상세 팝업
+   ===================================================================== */
+.tap { cursor: pointer; }
+.chart .hit, .gantt .hit, svg .hit { fill: transparent; }
+.chart .tap:hover .hit { fill: rgba(47, 111, 208, .06); }
+.chart .tick { stroke: #c3cad4; }
+.commit.tap:hover { border-color: #b9c2ce; box-shadow: 0 1px 4px rgba(0, 0, 0, .06); }
+
+.modal-backdrop {
+    position: fixed; inset: 0; z-index: 60; background: rgba(15, 23, 35, .45);
+    display: flex; align-items: flex-end; justify-content: center;
+    animation: fade-in .15s ease;
+}
+/* 휴대폰: 아래에서 올라오는 시트 */
+.modal {
+    width: 100%; max-height: 85vh; max-height: 85dvh; overflow-y: auto;
+    background: #fff; border-radius: 16px 16px 0 0; padding: 16px 18px 28px;
+    box-shadow: 0 -8px 24px rgba(0, 0, 0, .15); animation: sheet-up .2s ease;
+}
+.modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.modal-head h3 { margin: 0; font-size: 16px; line-height: 1.4; }
+.modal-close {
+    flex: none; width: 36px; height: 36px; border: 0; border-radius: 8px; background: #f0f2f5;
+    color: var(--muted); cursor: pointer; font-size: 15px;
+}
+.modal-rows { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 14px; margin: 0; font-size: var(--fs-sm); }
+.modal-rows dt { color: var(--muted); white-space: pre; }
+.modal-rows dd { margin: 0; font-weight: 600; }
+.modal-sub { font-size: var(--fs-sm); margin: 16px 0 6px; }
+.modal-sub small { color: var(--muted); font-weight: normal; }
+.modal .table { margin-top: 4px; }
+.modal .btn { margin-top: 14px; }
+
+@keyframes sheet-up { from { transform: translateY(30px); opacity: .6; } to { transform: none; opacity: 1; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* 태블릿 이상: 가운데 모달 */
+@media (min-width: 768px) {
+    .modal-backdrop { align-items: center; padding: 24px; }
+    .modal { width: min(520px, 100%); border-radius: 14px; padding: 18px 22px 22px; box-shadow: 0 16px 40px rgba(0, 0, 0, .2); }
 }

@@ -23,7 +23,7 @@
             @foreach (var r in _results)
             {
                 <tr>
-                    <td><a href="?rule=@r.RuleName" @onclick:preventDefault @onclick="() => Open(r.RuleName)">@r.RuleName</a></td>
+                    <td><a href="simulation?rule=@r.RuleName" @onclick:preventDefault @onclick="() => Open(r.RuleName)">@r.RuleName</a></td>
                     @foreach (var m in Metrics)
                     {
                         var value = m.Value(r);
@@ -76,5 +76,5 @@
     private string Best(Func<SimulationResult, int> metric) =>
         string.Join(", ", _results.Where(r => metric(r) == _results.Min(metric)).Select(r => r.RuleName));
 
-    private void Open(string rule) => Nav.NavigateTo($"/?rule={rule}");
+    private void Open(string rule) => Nav.NavigateTo($"/simulation?rule={rule}");
 }

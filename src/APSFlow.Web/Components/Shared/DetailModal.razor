@@ -1,0 +1,30 @@
+@* 상세 정보 팝업: 막대·카드를 누르면(터치/클릭) 열린다. 휴대폰에서는 아래에서 올라오는 시트, PC에서는 가운데 모달. *@
+
+<div class="modal-backdrop" @onclick="Close">
+    <div class="modal" role="dialog" aria-modal="true" aria-label="@Title" @onclick:stopPropagation>
+        <div class="modal-head">
+            <h3>@Title</h3>
+            <button class="modal-close" @onclick="Close" aria-label="닫기">✕</button>
+        </div>
+        @if (Rows.Count > 0)
+        {
+            <dl class="modal-rows">
+                @foreach (var (label, value) in Rows)
+                {
+                    <dt>@label</dt>
+                    <dd>@value</dd>
+                }
+            </dl>
+        }
+        @ChildContent
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public IReadOnlyList<(string Label, string Value)> Rows { get; set; } = [];
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private Task Close() => OnClose.InvokeAsync();
+}

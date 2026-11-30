@@ -18,7 +18,7 @@ public static class AppMenu
 {
     public static IReadOnlyList<MenuItem> Items { get; } =
     [
-        new("계획", "생산 계획 대시보드", "dashboard", "▦", "투입 산출 재공 WIP 납기 약속 동기화",
+        new("계획", "생산 계획 대시보드", "", "▦", "투입 산출 재공 WIP 납기 약속 동기화",
             "하나의 시뮬레이션에서 생산 계획(구간별 투입·산출·재공), 장비 그룹 상태, Lot별 납기 약속을 함께 보여줍니다.",
             ["계획 구간(2/4/8시간)을 바꾸면 같은 결과를 다른 단위로 묶어 봅니다.",
              "납기 약속 카드는 여유가 적은(지연) Lot부터 나옵니다. 빨간 카드가 지연 예상 Lot입니다.",
@@ -28,10 +28,10 @@ public static class AppMenu
              ("납기 약속", "시뮬레이션으로 예상한 완료 시각을 납기와 비교한 것")],
             ["delay", "whatif"]),
 
-        new("계획", "작업 계획 (시뮬레이션)", "", "▤", "간트 Gantt 디스패칭 규칙 가중치 셋업 Q-time 설비",
+        new("계획", "작업 계획 (시뮬레이션)", "simulation", "▤", "간트 Gantt 디스패칭 규칙 가중치 셋업 Q-time 설비",
             "선택한 디스패칭 규칙으로 시뮬레이션해 설비별 작업 순서(Gantt), KPI, 장비 가동률, Lot 결과를 보여줍니다.",
             ["WEIGHTED 규칙은 가중치를 바꾸면 바로 다시 계산합니다.",
-             "Gantt 막대에 마우스를 올리면 대기·셋업·공정 시간과 선택 사유(요인별 점수 × 가중치)가 보입니다.",
+             "Gantt 막대를 누르면(PC는 마우스를 올려도) 대기·셋업·공정 시간과 선택 사유(요인별 점수 × 가중치)를 볼 수 있습니다.",
              "빗금은 셋업, 빨간 테두리는 Hot Lot, 회색 막대는 PM, 붉은 빗금은 고장입니다."],
             [("디스패칭", "장비가 비었을 때 대기 중인 Lot 중 무엇을 먼저 처리할지 정하는 것"),
              ("선택 사유", "가중합 규칙이 그 Lot을 고른 근거 (요인 점수 × 가중치)"),
@@ -44,7 +44,7 @@ public static class AppMenu
              "규칙 이름을 누르면 그 규칙의 작업 계획(Gantt)으로 이동합니다."],
             [("Makespan", "첫 투입부터 마지막 Lot 완료까지 걸린 시간"),
              ("Cycle Time", "Lot 하나가 투입부터 완료까지 걸린 시간")],
-            ["", "whatif"]),
+            ["simulation", "whatif"]),
 
         new("분석", "납기 지연 원인", "delay", "⚠", "지연 원인 분석 Lot 이력 병목 대기 Tardiness",
             "지연된 Lot의 Cycle Time을 공정·셋업·대기·고장 정지로 나누고, 어느 장비 그룹에서 기다리느라 늦었는지 찾습니다.",
@@ -91,7 +91,7 @@ public static class AppMenu
             "DB에 저장한 시뮬레이션 실행 결과의 요약을 봅니다.",
             ["작업 계획 화면에서 '결과 DB 저장'을 누르면 여기에 쌓입니다."],
             [],
-            [""]),
+            ["simulation"]),
     ];
 
     public static IEnumerable<IGrouping<string, MenuItem>> Modules => Items.GroupBy(i => i.Module);
@@ -100,6 +100,7 @@ public static class AppMenu
     public static MenuItem? Find(string relativePath)
     {
         var path = relativePath.Split('?', '#')[0].Trim('/');
+        if (path == "dashboard") path = ""; // 대시보드는 기본 화면(/)과 같은 메뉴
         return Items.FirstOrDefault(i => i.Href == path);
     }
 

@@ -57,6 +57,7 @@
             {
                 <p class="cause">@_selected.Cause</p>
                 @LotTimeline(_selected)
+                <p class="note">Step 줄을 누르면 상세를 봅니다.</p>
                 <p class="legend">
                     <span><i class="wait"></i>대기</span><span><i class="hatch"></i>셋업</span><span><i style="background:@Sim.ColorOfRoute(_selected.Lot.RouteId)"></i>공정</span>
                     <span><i class="bd"></i>고장 정지</span><span><i class="due"></i>납기</span>
@@ -91,12 +92,22 @@
     </section>
 }
 
+@if (_step is { } st)
+{
+    <DetailModal Title="@($"{st.LotId} · {st.StepId} @ {st.ToolId}")" OnClose="() => _step = null"
+                 Rows="@([("대기열 진입", Fmt.Clock(st.QueueEntered)), ("대기", $"{Fmt.Min(st.WaitTime)}분"),
+                          ("셋업", st.SetupTime > TimeSpan.Zero ? $"{Fmt.Min(st.SetupTime)}분" : "없음"),
+                          ("공정", $"{Fmt.Clock(st.ProcessStart)} ~ {Fmt.Clock(st.End)} ({Fmt.Min(st.ProcessTime)}분)"),
+                          ("고장 정지", st.Interrupted > TimeSpan.Zero ? $"{Fmt.Min(st.Interrupted)}분" : "없음")])" />
+}
+
 @code {
     private string _ruleName = "WEIGHTED";
     private bool _allLots;
     private SimulationResult? _result;
     private DelayAnalysis? _analysis;
     private LotDelay? _selected;
+    private OperationRecord? _step;
 
     protected override void OnInitialized() => Analyze();
 
@@ -130,7 +141,8 @@
             {
                 var o = lot.History[i];
                 var y = Top + i * RowH;
-                <g>
+                <g class="tap" @onclick="() => _step = o">
+                    <rect x="0" y="@Fmt.N(y)" width="@W" height="@RowH" class="hit" />
                     <title>@o.StepId @@ @o.ToolId · 대기 @Fmt.Min(o.WaitTime)분 · 셋업 @Fmt.Min(o.SetupTime)분 · 공정 @Fmt.Min(o.ProcessTime)분@(o.Interrupted > TimeSpan.Zero ? $" · 고장 정지 {Fmt.Min(o.Interrupted)}분" : "")</title>
                     <text x="4" y="@Fmt.N(y + 15)" class="axis-label">@o.StepId · @o.ToolGroupId</text>
                     <rect x="@Fmt.N(X(o.QueueEntered))" y="@Fmt.N(y + 8)" width="@Fmt.N(X(o.Start) - X(o.QueueEntered))" height="4" fill="#f2b8bf" />

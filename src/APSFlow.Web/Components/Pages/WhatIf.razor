@@ -447,7 +447,7 @@
     });
 
     private void OpenOptimized() =>
-        Nav.NavigateTo("/?rule=WEIGHTED&w=" + Uri.EscapeDataString(
+        Nav.NavigateTo("/simulation?rule=WEIGHTED&w=" + Uri.EscapeDataString(
             string.Join(",", _optimization!.BestWeights.Select(kv => $"{kv.Key}:{Fmt.N(kv.Value)}"))));
 
     private static RenderFragment Convergence(OptimizationResult o) => __builder =>

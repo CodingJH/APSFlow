@@ -27,7 +27,7 @@
                     <i class="target" style="left:@Fmt.N(_target / max * 100)%"></i>
                     <i class="full" style="left:@Fmt.N(1 / max * 100)%"></i>
                 </div>
-                <span class="num">@Fmt.Pct(c.LoadRatio)</span>
+                <span class="num">@Fmt.Pct(c.LoadRatio)<br /><small class="muted">@c.LoadRatioMin.ToString("0%")~@c.LoadRatioMax.ToString("0%")</small></span>
             </div>
         }
         <p class="note">흐린 구간 = 셋업을 종류별로 한 번만 하는 경우(최소) ~ 매번 하는 경우(최대). 진한 선 = 100%.</p>
