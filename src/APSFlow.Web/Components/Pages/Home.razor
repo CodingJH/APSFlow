@@ -81,7 +81,7 @@
         <h2>Lot 결과</h2>
         <table class="table">
             <thead>
-                <tr><th>Lot</th><th>제품</th><th></th><th class="num">투입</th><th class="num">완료</th><th class="num">납기</th><th class="num">지연</th><th class="num">Cycle Time</th><th class="num">총 대기</th></tr>
+                <tr><th>Lot</th><th>제품</th><th></th><th class="num hide-sm">투입</th><th class="num">완료</th><th class="num">납기</th><th class="num">지연</th><th class="num">CT</th><th class="num hide-sm">총 대기</th></tr>
             </thead>
             <tbody>
                 @foreach (var l in _result.Lots.OrderBy(l => l.LotId))
@@ -90,12 +90,12 @@
                         <td>@l.LotId</td>
                         <td><i class="dot" style="background:@Sim.ColorOfRoute(l.RouteId)"></i>@l.RouteId</td>
                         <td>@if (SimulationService.IsHot(_result, l)) { <span class="tag hot">HOT</span> }</td>
-                        <td class="num">@Fmt.Min(l.ReleaseTime)</td>
+                        <td class="num hide-sm">@Fmt.Min(l.ReleaseTime)</td>
                         <td class="num">@Fmt.Min(l.CompletionTime)</td>
                         <td class="num">@(l.DueTime is { } due ? Fmt.Min(due).ToString() : "-")</td>
                         <td class="num @(l.OnTime == false ? "bad-text" : "")">@(l.OnTime == false ? $"+{Fmt.Min(l.Tardiness)}" : "-")</td>
                         <td class="num">@Fmt.Min(l.CycleTime)</td>
-                        <td class="num">@Fmt.Min(l.TotalWaitTime)</td>
+                        <td class="num hide-sm">@Fmt.Min(l.TotalWaitTime)</td>
                     </tr>
                 }
             </tbody>

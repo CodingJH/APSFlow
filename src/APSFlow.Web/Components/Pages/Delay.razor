@@ -67,23 +67,23 @@
 
     <section class="card">
         <h2>@(_allLots ? "전체 Lot" : "지연 Lot") <small>Cycle Time 구성 · 지연이 큰 순서 · 행을 누르면 Lot 이력</small></h2>
-        <table class="table clickable">
-            <thead><tr><th>Lot</th><th>제품</th><th class="num">지연</th><th class="num">CT</th><th class="w-bar">CT 구성 (공정 / 셋업 / 대기 / 고장)</th><th>원인</th></tr></thead>
+        <table class="table clickable cards-sm">
+            <thead><tr><th>Lot</th><th class="hide-sm">제품</th><th class="num">지연</th><th class="num hide-sm">CT</th><th class="w-bar">CT 구성 (공정 / 셋업 / 대기 / 고장)</th><th>원인</th></tr></thead>
             <tbody>
                 @foreach (var l in _allLots ? _analysis.Lots.OrderByDescending(x => x.Lot.Tardiness).ThenBy(x => x.Lot.LotId).ToList() : late)
                 {
                     var ct = Math.Max(1, l.Lot.CycleTime.TotalMinutes);
                     <tr class="@(_selected == l ? "sel" : "")" @onclick="() => _selected = l">
                         <td>@l.Lot.LotId @if (SimulationService.IsHot(_result, l.Lot)) { <span class="tag hot">HOT</span> }</td>
-                        <td><i class="dot" style="background:@Sim.ColorOfRoute(l.Lot.RouteId)"></i>@l.Lot.RouteId</td>
-                        <td class="num @(l.Lot.OnTime == false ? "bad-text" : "")">@(l.Lot.OnTime == false ? $"+{Fmt.Min(l.Lot.Tardiness)}" : "-")</td>
-                        <td class="num">@Fmt.Min(l.Lot.CycleTime)</td>
-                        <td>
+                        <td class="hide-sm" data-label="제품"><i class="dot" style="background:@Sim.ColorOfRoute(l.Lot.RouteId)"></i>@l.Lot.RouteId</td>
+                        <td class="num @(l.Lot.OnTime == false ? "bad-text" : "")" data-label="지연">@(l.Lot.OnTime == false ? $"+{Fmt.Min(l.Lot.Tardiness)}" : "-")</td>
+                        <td class="num hide-sm" data-label="CT">@Fmt.Min(l.Lot.CycleTime)</td>
+                        <td data-label="CT 구성">
                             <div class="stack" title="공정 @Fmt.Min(l.Process) · 셋업 @Fmt.Min(l.Setup) · 대기 @Fmt.Min(l.Wait) · 고장 @Fmt.Min(l.Interrupted) (분)">
                                 <i class="busy" style="width:@Fmt.N(l.Process.TotalMinutes / ct * 100)%"></i><i class="setup" style="width:@Fmt.N(l.Setup.TotalMinutes / ct * 100)%"></i><i class="waitbar" style="width:@Fmt.N(l.Wait.TotalMinutes / ct * 100)%"></i><i class="bdbar" style="width:@Fmt.N(l.Interrupted.TotalMinutes / ct * 100)%"></i>
                             </div>
                         </td>
-                        <td class="muted">@l.Cause</td>
+                        <td class="muted" data-label="원인">@l.Cause</td>
                     </tr>
                 }
             </tbody>
