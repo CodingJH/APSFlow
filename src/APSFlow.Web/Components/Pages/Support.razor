@@ -40,13 +40,9 @@ else
                     <label for="inq-phone">연락처 <span class="req">*</span> <small class="muted">하이픈(-) 없이 숫자만 7~15자리</small></label>
                     <div class="phone-input">
                         <CountryCodePicker @bind-Value="_form.PhoneCountry" />
-                        @* 숫자가 아닌 입력은 받지 않는다 (이미 입력한 숫자는 그대로 둔다).
-                           onbeforeinput: 키보드 입력·붙여넣기에 숫자가 아닌 글자가 있으면 입력 자체를 취소
-                           oninput: 취소할 수 없는 입력(한글 조합 등)이 들어오면 직전의 숫자 값으로 되돌림 *@
+                        @* 숫자가 아닌 입력은 받지 않고, 이미 입력한 숫자는 지우지 않는다 (wwwroot/js/digits-only.js) *@
                         <InputText id="inq-phone" @bind-Value="_form.Phone" maxlength="15" type="tel" inputmode="numeric" pattern="[0-9]*"
-                                   autocomplete="tel-national" placeholder="01012345678" data-last="@_form.Phone"
-                                   onbeforeinput="if (event.data && /\D/.test(event.data) && event.cancelable) event.preventDefault()"
-                                   oninput="if (/\D/.test(this.value)) { var last = this.dataset.last || ''; var pos = Math.max(0, this.selectionStart - (this.value.length - last.length)); this.value = last; this.setSelectionRange(pos, pos); } else { this.dataset.last = this.value; }" />
+                                   autocomplete="tel-national" placeholder="01012345678" data-digits-only />
                     </div>
                     <ValidationMessage For="() => _form.Phone" />
                 </div>
