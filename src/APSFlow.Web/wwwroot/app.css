@@ -715,3 +715,9 @@ input.ime-masked { color: transparent !important; caret-color: transparent; }
     position: absolute; display: none; align-items: center; box-sizing: border-box;
     pointer-events: none; white-space: pre; overflow: hidden;
 }
+/* 덮개 안의 가짜 커서: 한글 조합 중에도 입력칸에 포커스가 있는 것처럼 커서가 제자리에서 깜빡인다 */
+.digits-mask .mask-caret {
+    display: inline-block; width: 1px; height: 1.15em; margin-right: -1px; background: currentColor;
+    animation: mask-caret-blink 1.06s step-end infinite;
+}
+@keyframes mask-caret-blink { 50% { opacity: 0; } }

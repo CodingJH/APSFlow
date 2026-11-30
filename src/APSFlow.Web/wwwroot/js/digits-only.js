@@ -46,7 +46,12 @@
             left: el.offsetLeft + 'px', top: el.offsetTop + 'px',
             width: el.offsetWidth + 'px', height: el.offsetHeight + 'px',
         });
-        mask.textContent = digitsOf(el.value);
+        // 숫자 + 조합 시작 위치에 깜빡이는 커서 (실제 커서는 조합 글자 뒤로 가므로 가리고 대신 보여 준다)
+        const digits = digitsOf(el.value);
+        const at = Math.min(el.__caretDigits ?? digits.length, digits.length);
+        const caret = document.createElement('i');
+        caret.className = 'mask-caret';
+        mask.replaceChildren(digits.slice(0, at), caret, digits.slice(at));
         mask.style.display = 'flex';
         el.classList.add('ime-masked');
     };
@@ -62,7 +67,11 @@
     }, true);
 
     document.addEventListener('compositionstart', e => {
-        if (isTarget(e.target)) showMask(e.target);
+        const el = e.target;
+        if (!isTarget(el)) return;
+        // 조합 글자가 들어가기 전의 커서 위치(숫자 몇 개 뒤인지)를 기억해 덮개의 커서를 그 자리에 둔다
+        el.__caretDigits = digitsOf(el.value.slice(0, el.selectionStart ?? el.value.length)).length;
+        showMask(el);
     }, true);
 
     document.addEventListener('input', e => {
