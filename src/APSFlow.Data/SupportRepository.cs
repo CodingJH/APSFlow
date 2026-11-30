@@ -29,7 +29,9 @@ public sealed class SupportRepository(string connectionString)
         if (!InquiryValidation.IsRegion(inquiry.PhoneRegion) || !InquiryValidation.IsDialCode(inquiry.PhoneCountryCode))
             throw new ArgumentException("국가번호가 올바르지 않습니다.", nameof(inquiry));
         if (!InquiryValidation.IsPhoneDigits(inquiry.Phone))
-            throw new ArgumentException("전화번호는 숫자만 4~15자리로 입력해 주세요.", nameof(inquiry));
+            throw new ArgumentException("전화번호는 숫자만 7~15자리로 입력해 주세요.", nameof(inquiry));
+        if (!InquiryValidation.IsEmail(inquiry.Email))
+            throw new ArgumentException("이메일 형식이 올바르지 않습니다.", nameof(inquiry));
 
         try
         {

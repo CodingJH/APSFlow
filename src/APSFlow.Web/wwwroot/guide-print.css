@@ -45,7 +45,7 @@ body { margin: 0; color: #2a2f36; font-size: 10pt; -webkit-print-color-adjust: e
 .cover-title p { margin: 8mm 0 0; font-size: 13pt; color: #4b5563; }
 .cover-art { margin-top: auto; height: 108mm; }
 .cover-art svg { display: block; width: 100%; height: 100%; }
-.cover-bottom { display: flex; justify-content: space-between; padding: 7mm 16mm 9mm; font-size: 9pt; color: #8a94a3; }
+.cover-bottom { display: flex; justify-content: flex-end; padding: 7mm 16mm 9mm; font-size: 9pt; color: #8a94a3; }
 
 /* ───── 목차 ───── */
 .toc-page { break-after: page; padding-top: 6mm; }

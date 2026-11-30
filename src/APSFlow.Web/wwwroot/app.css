@@ -86,7 +86,6 @@ input, select, button, textarea { font: inherit; color: inherit; }
 /* 단색 SVG 아이콘 */
 .icon { display: inline-block; flex: none; vertical-align: -3px; }
 .btn .icon { vertical-align: 0; }
-.help-panel ul.related a { display: inline-flex; align-items: center; gap: 6px; }
 .help-switch:checked ~ .topbar .help-toggle { background: var(--accent); border-color: var(--accent); color: #fff; }
 
 /* ───────── 화면 골격 ───────── */
@@ -151,7 +150,10 @@ input, select, button, textarea { font: inherit; color: inherit; }
 .help-panel ul { margin: 0; padding-left: 18px; }
 .help-panel li { margin-bottom: 4px; }
 .help-panel ul.related { list-style: none; padding: 0; }
-.help-panel ul.related a { display: inline-block; padding: 4px 0; }
+/* 함께 보기: 줄 간격을 좁게(행 높이 약 70%), 밑줄 없음 */
+.help-panel ul.related li { display: flex; margin-bottom: 2px; }
+.help-panel ul.related a { display: inline-flex; align-items: center; gap: 6px; padding: 0; text-decoration: none; }
+.help-panel ul.related a:hover { color: #1d4f9e; }
 .help-panel dl { margin: 0; }
 .help-panel dt { font-weight: 700; margin-top: 8px; }
 .help-panel dd { margin: 0; color: #4b5563; }
@@ -679,7 +681,8 @@ select:focus, input:focus { outline: 2px solid rgba(47, 111, 208, .35); outline-
 .phone-input:focus-within { outline: 2px solid rgba(47, 111, 208, .35); border-color: var(--accent); }
 .phone-input:has(input.invalid) { border-color: var(--bad); }
 .phone-input > input { flex: 1; min-width: 0; border: 0 !important; outline: none !important; background: transparent; border-radius: 0 8px 8px 0; }
-.ccp { position: relative; display: flex; }
+/* 목록 창은 국가번호 칸 + 번호 칸 전체(.phone-input) 폭에 맞춘다 */
+.ccp { position: static; display: flex; }
 .ccp-button {
     display: inline-flex; align-items: center; gap: 4px; padding: 0 8px 0 12px; border: 0; border-right: 1px solid var(--line);
     background: #f7f9fb; border-radius: 8px 0 0 8px; cursor: pointer; font-size: var(--fs-sm); color: var(--text); white-space: nowrap;
@@ -690,7 +693,7 @@ select:focus, input:focus { outline: 2px solid rgba(47, 111, 208, .35); outline-
 .ccp-backdrop { position: fixed; inset: 0; z-index: 50; }
 .ccp-panel {
     position: absolute; left: -1px; top: calc(100% + 6px); z-index: 51;
-    width: min(340px, calc(100vw - 2 * var(--pad))); background: #fff; border: 1px solid var(--line); border-radius: 10px;
+    right: -1px; background: #fff; border: 1px solid var(--line); border-radius: 10px;
     box-shadow: 0 10px 30px rgba(0, 0, 0, .14); overflow: hidden;
 }
 .ccp-search { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--line); color: var(--muted); }

@@ -136,9 +136,24 @@ public class InquiryValidationTests
     [Theory]
     [InlineData("01012345678", true)]
     [InlineData("010-1234-5678", false)]  // 하이픈 불가
-    [InlineData("123", false)]            // 너무 짧음
+    [InlineData("1234567", true)]         // 최소 7자리
+    [InlineData("123456", false)]         // 6자리는 짧음
     [InlineData("1234567890123456", false)] // 16자리
     public void PhoneDigits(string phone, bool ok) => Assert.Equal(ok, InquiryValidation.IsPhoneDigits(phone));
+
+    [Theory]
+    [InlineData("name@example.com", true)]
+    [InlineData("first.last+tag@mail.co.kr", true)]
+    [InlineData("a@b.io", true)]
+    [InlineData("name@example", false)]       // 최상위 도메인 없음
+    [InlineData("name.example.com", false)]    // @ 없음
+    [InlineData("name@@example.com", false)]
+    [InlineData("name@example..com", false)]  // 점 연속
+    [InlineData(".name@example.com", false)]  // 점으로 시작
+    [InlineData("name@-example.com", false)]  // 도메인이 하이픈으로 시작
+    [InlineData("이름@example.com", false)]   // 아이디에 한글
+    [InlineData("name@example.c", false)]     // 최상위 도메인 1자
+    public void Email(string email, bool ok) => Assert.Equal(ok, InquiryValidation.IsEmail(email));
 
     [Theory]
     [InlineData("+82", true)]
