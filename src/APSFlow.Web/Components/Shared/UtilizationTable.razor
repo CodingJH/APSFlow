@@ -27,7 +27,7 @@
             @if (g.ToolCount > 1)
             {
                 <tr class="subtotal">
-                    <td>@g.ToolGroupId 그룹 <small class="muted">@(g.ToolCount)대 합계</small></td>
+                    <td>@g.ToolGroupId 합계 <small class="muted">@(g.ToolCount)대</small></td>
                     @Cells(g.E10, Result.Tools.Where(t => t.ToolGroupId == g.ToolGroupId).Sum(t => t.SetupCount))
                 </tr>
             }
