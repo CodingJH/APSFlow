@@ -1,25 +1,103 @@
 ﻿@inherits LayoutComponentBase
+@implements IDisposable
 @inject SimulationService Sim
+@inject NavigationManager Nav
 
 <header class="topbar">
     <a class="brand" href="">APS<span>Flow</span></a>
-    <nav>
-        <NavLink href="dashboard">대시보드</NavLink>
-        <NavLink href="" Match="NavLinkMatch.All">시뮬레이션</NavLink>
-        <NavLink href="compare">규칙 비교</NavLink>
-        <NavLink href="whatif">What-if</NavLink>
-        <NavLink href="master">기준 정보</NavLink>
-        <NavLink href="history">실행 이력</NavLink>
-    </nav>
+    @if (_current is not null)
+    {
+        <span class="crumb">@_current.Module <b>›</b> @_current.Title</span>
+    }
     <span class="source" title="기준 정보를 읽어 온 곳">데이터: @Sim.DataSource</span>
+    <button class="help-toggle @(_helpOpen ? "on" : "")" @onclick="() => _helpOpen = !_helpOpen" title="화면 도움말">? 도움말</button>
 </header>
 
-<main class="content">
-    @Body
-</main>
+<div class="shell @(_helpOpen ? "with-help" : "")">
+    <aside class="sidenav">
+        <input class="menu-search" placeholder="메뉴 찾기 (예: 지연, PM)" @bind="_query" @bind:event="oninput" />
+        @foreach (var module in AppMenu.Modules)
+        {
+            var items = AppMenu.Search(_query).Where(i => i.Module == module.Key).ToList();
+            if (items.Count == 0) continue;
+            <div class="module">
+                <div class="module-title">@module.Key</div>
+                @foreach (var item in items)
+                {
+                    <NavLink href="@item.Href" Match="NavLinkMatch.All"><i>@item.Icon</i>@item.Title</NavLink>
+                }
+            </div>
+        }
+    </aside>
+
+    <main class="content">
+        @Body
+    </main>
+
+    @if (_helpOpen)
+    {
+        <aside class="help-panel">
+            @if (_current is null)
+            {
+                <p class="muted">이 화면의 도움말이 없습니다.</p>
+            }
+            else
+            {
+                <h3>@_current.Title</h3>
+                <p>@_current.Help</p>
+                @if (_current.Tips.Length > 0)
+                {
+                    <h4>이 화면에서 볼 것</h4>
+                    <ul>@foreach (var tip in _current.Tips) { <li>@tip</li> }</ul>
+                }
+                @if (_current.Terms.Length > 0)
+                {
+                    <h4>용어</h4>
+                    <dl>
+                        @foreach (var (term, meaning) in _current.Terms)
+                        {
+                            <dt>@term</dt><dd>@meaning</dd>
+                        }
+                    </dl>
+                }
+                @if (_current.Related.Length > 0)
+                {
+                    <h4>함께 보기</h4>
+                    <ul class="related">
+                        @foreach (var href in _current.Related)
+                        {
+                            var r = AppMenu.ByHref(href);
+                            if (r is not null) { <li><a href="@r.Href">@r.Icon @r.Title</a></li> }
+                        }
+                    </ul>
+                }
+            }
+        </aside>
+    }
+</div>
 
 <div id="blazor-error-ui" data-nosnippet>
     오류가 발생했습니다.
     <a href="." class="reload">새로고침</a>
     <span class="dismiss">🗙</span>
 </div>
+
+@code {
+    private MenuItem? _current;
+    private bool _helpOpen = true;
+    private string _query = "";
+
+    protected override void OnInitialized()
+    {
+        _current = AppMenu.Find(Nav.ToBaseRelativePath(Nav.Uri));
+        Nav.LocationChanged += OnLocationChanged;
+    }
+
+    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+    {
+        _current = AppMenu.Find(Nav.ToBaseRelativePath(e.Location));
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose() => Nav.LocationChanged -= OnLocationChanged;
+}

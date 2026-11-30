@@ -4,9 +4,11 @@
 한 번의 시뮬레이션으로 **설비별 작업 계획(Gantt)** 과 **구간별 투입·산출 계획, 납기 예측**을 함께 만들고,
 **What-if 시나리오 · 실험 설계 · 가중치 최적화**로 "무엇을 바꾸면 얼마나 좋아지는가"를 분석합니다.
 
-| 생산 계획 대시보드 | 시뮬레이션 (Gantt + 선택 사유) |
+| 생산 계획 대시보드 | 작업 계획 (Gantt + 선택 사유) |
 |---|---|
-| ![대시보드](docs/dashboard.jpg) | ![시뮬레이션](docs/web.jpg) |
+| ![대시보드](docs/dashboard.jpg) | ![작업 계획](docs/web.jpg) |
+| **납기 지연 원인 + Lot 이력** | **기준 정보 데이터 점검** |
+| ![지연 원인](docs/delay.jpg) | ![데이터 점검](docs/health.jpg) |
 | **What-if 실험 설계** | **가중치 최적화** |
 | ![실험 설계](docs/whatif.jpg) | ![가중치 최적화](docs/optimize.jpg) |
 
@@ -45,10 +47,25 @@
 
 ### 4. What-if 플랫폼
 기준 정보는 그대로 두고, 바꾼 내용을 적용한 새 모델로 시뮬레이션합니다.
-- **시나리오 비교**: 장비 수, 셋업 시간, 투입량(수요), 투입 간격, 규칙과 가중치를 바꾸고 기준과 KPI 비교
+- **시나리오 비교**: 장비 수, 셋업 시간, 투입량(수요), 투입 간격, 규칙과 가중치, **설비 정지(PM / 고장)** 를 바꾸고 기준과 KPI 비교
 - **실험 설계**: 요인과 수준(목록 `1, 2` 또는 범위 `10~30:10`)을 정하면 **모든 조합을 병렬 실행** → 종합 지수 순위, 요인별 **주효과(Main Effect)**
 - **가중치 최적화**: 시뮬레이션을 평가 함수로 삼아 WEIGHTED 규칙의 가중치를 자동 탐색 (최선값 주변 탐색 + 무작위 탐색, Seed 고정 시 재현 가능)
 - **종합 지수**: KPI별 가중치로 여러 지표를 하나의 점수로 (기준 = 100, 낮을수록 좋음)
+
+### 5. 설비 정지 (PM / 고장)
+- **PM(계획 정지)**: 미리 알고 있으므로 PM 전에 끝낼 수 없는 Lot은 시작하지 않음
+- **고장(비계획 정지)**: 예측할 수 없으므로 처리 중이던 Lot이 고장 동안 멈췄다가 이어서 처리
+- E10 상태에 계획 정지(셋업 + PM) / 비계획 정지(고장)로 반영하고 Gantt에 정지 구간 표시
+- 예: 병목 DEPO에 PM 2시간을 넣으면 납기 지연이 얼마나 늘어나는지 What-if로 확인
+
+### 6. 분석과 데이터 점검
+- **납기 지연 원인**: Lot별 Cycle Time = 공정 + 셋업 + 대기 + 고장 정지로 나누고, 대기를 장비 그룹별로 쪼개 주원인을 찾음 (샘플: 지연 Lot 대기의 95%가 DEPO). Lot을 누르면 Step별 **Lot 이력** 타임라인
+- **Capacity 점검 (RCCP)**: 수요(Lot × 공정 시간) vs 능력(장비 수 × 기간 − 정지)으로 그룹별 부하율 · 필요 장비 수 · 대응안(증설, Shift 연장, 셋업 묶음, 물량 이동). 빠른 1차 점검 후 상세 검증은 시뮬레이션으로
+- **기준 정보 Health Check**: 실행 전에 참조 오류, 지킬 수 없는 Q-time · 납기, 셋업 설정 누락, 공정 시간 이상치, Capacity 부족을 찾아 수정 방법 제안 (오류 예시 데이터로 시연 가능)
+
+### 7. 화면 구성
+- 업무 모듈별 메뉴: **계획**(대시보드, 작업 계획) · **분석**(규칙 비교, 지연 원인) · **What-if** · **기준 정보**(기준 정보, 데이터 점검, Capacity) · **이력**
+- 오른쪽 **화면 도움말 패널**: 지금 화면의 설명, 볼 것, 용어, 함께 볼 메뉴. 메뉴 검색(예: "PM", "지연")
 
 ## 결과 (샘플 공장: 장비 4대, 제품 2종, Lot 16개 중 Hot Lot 4개)
 
@@ -102,6 +119,7 @@ flowchart TB
         Rules["Dispatching<br/>규칙 등록부 · 가중합 요인"]
         Plan["Planning<br/>동기화 계획 · 납기 약속"]
         WhatIf["What-if<br/>시나리오 · 실험 설계 · 최적화"]
+        Analysis["Analysis<br/>지연 원인 · Capacity · Health Check"]
     end
     subgraph Data["데이터 계층 (APSFlow.Data)"]
         Repo["Repository (ADO.NET)"]
@@ -113,6 +131,7 @@ flowchart TB
     Rules --> Core
     Core --> Plan
     WhatIf --> Core
+    Analysis --> Core
 ```
 
 - 엔진은 DB와 UI를 모르도록 분리해서, 같은 엔진을 웹 · WinForms · 콘솔에서 재사용합니다.
@@ -124,18 +143,19 @@ flowchart TB
 ```
 src/
 ├─ APSFlow.Engine
-│  ├─ Model              # ToolGroup, Tool, Step, Route, QTimeConstraint, Lot(납기), FabModel
+│  ├─ Model              # ToolGroup, Tool, Step, Route, QTimeConstraint, Lot(납기), Downtime(PM/고장), FabModel
 │  ├─ Dispatching        # IDispatchRule, 단일 규칙 5종, WeightedRule + DispatchFactors(요인), 규칙 등록부
 │  ├─ Simulation         # Simulator(DES), SimulationResult(KPI), E10 상태 분해
 │  ├─ Planning           # ProductionPlan (구간별 투입/산출/WIP, 납기 약속)
-│  ├─ WhatIf             # Scenario, KPI/종합 지수, 실험 설계(Full Factorial, 병렬), 가중치 최적화
+│  ├─ WhatIf             # Scenario(정지 포함), KPI/종합 지수, 실험 설계(Full Factorial, 병렬), 가중치 최적화
+│  ├─ Analysis           # 지연 원인(DelayAnalysis), Capacity(RCCP), 기준 정보 Health Check
 │  └─ Samples            # 데모용 샘플 공장
 ├─ APSFlow.Data          # Oracle 스키마(+마이그레이션), 기준 정보 / 결과 Repository
-├─ APSFlow.Web           # Blazor Server (대시보드, 시뮬레이션, 규칙 비교, What-if, 기준 정보, 실행 이력)
+├─ APSFlow.Web           # Blazor Server (모듈별 메뉴 + 도움말 패널, 화면 9개)
 ├─ APSFlow.WinForms      # 데스크톱 UI
 └─ APSFlow.ConsoleRunner # 콘솔 실행기
 tests/
-└─ APSFlow.Engine.Tests  # xUnit 65개 (엔진, 가중합 규칙, What-if, Oracle 통합)
+└─ APSFlow.Engine.Tests  # xUnit 73개 (엔진, 가중합 규칙, What-if, 설비 정지, 분석, Oracle 통합)
 ```
 
 ## 실행 방법
@@ -190,4 +210,5 @@ C# · .NET 10 · ASP.NET Core Blazor Server · WinForms · Oracle AI Database 26
 - [x] SEMI E10 가동률 분해, 납기 KPI
 - [x] 가중합 디스패칭 + 선택 사유, 동기화 계획 대시보드
 - [x] What-if (시나리오 비교, 실험 설계, 가중치 최적화)
+- [x] 설비 정지(PM/고장), 지연 원인 분석, Capacity 점검, 기준 정보 Health Check, 모듈별 메뉴 + 도움말 패널
 - [ ] 클라우드 VM 배포

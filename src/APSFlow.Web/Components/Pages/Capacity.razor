@@ -1,0 +1,72 @@
+@page "/capacity"
+@using APSFlow.Engine.Analysis
+@inject SimulationService Sim
+
+<PageTitle>Capacity 점검 · APSFlow</PageTitle>
+
+<div class="page-head">
+    <h1>Capacity 점검</h1>
+    <div class="toolbar">
+        <label>계획 기간 <select @bind="_hours" @bind:after="Analyze"><option value="12">12시간</option><option value="24">24시간 (1일)</option><option value="48">48시간 (2일)</option></select></label>
+        <label>목표 가동률 <select @bind="_target" @bind:after="Analyze"><option value="0.75">75%</option><option value="0.85">85%</option><option value="0.95">95%</option></select></label>
+    </div>
+    <p class="sub">수요(투입 Lot × 공정 시간)와 능력(장비 수 × 기간 − 정지)을 비교하는 개략 능력 계획(RCCP)입니다. 계산이 빨라 1차 점검에 쓰고, 대기 · 순서까지 반영한 상세 검증은 시뮬레이션으로 합니다.</p>
+</div>
+
+<div class="grid2">
+    <section class="card">
+        <h2>그룹별 부하율 <small>막대 = 예상 부하율 (셋업은 최소~최대의 중간), 선 = 목표 가동률 @_target.ToString("P0")</small></h2>
+        @foreach (var c in _groups)
+        {
+            var max = Math.Max(1.2, _groups.Max(x => x.LoadRatioMax));
+            <div class="cap-row">
+                <b>@c.ToolGroupId <small class="muted">@(c.ToolCount)대</small></b>
+                <div class="cap-bar" title="부하 @Fmt.Pct(c.LoadRatioMin) ~ @Fmt.Pct(c.LoadRatioMax)">
+                    <i class="range" style="left:@Fmt.N(c.LoadRatioMin / max * 100)%; width:@Fmt.N((c.LoadRatioMax - c.LoadRatioMin) / max * 100)%"></i>
+                    <i class="load @c.Status.ToString().ToLowerInvariant()" style="width:@Fmt.N(Math.Min(c.LoadRatio, max) / max * 100)%"></i>
+                    <i class="target" style="left:@Fmt.N(_target / max * 100)%"></i>
+                    <i class="full" style="left:@Fmt.N(1 / max * 100)%"></i>
+                </div>
+                <span class="num">@Fmt.Pct(c.LoadRatio)</span>
+            </div>
+        }
+        <p class="note">흐린 구간 = 셋업을 종류별로 한 번만 하는 경우(최소) ~ 매번 하는 경우(최대). 진한 선 = 100%.</p>
+    </section>
+
+    <section class="card">
+        <h2>점검 결과와 대응안</h2>
+        <table class="table">
+            <thead><tr><th>그룹</th><th class="num">필요(시간)</th><th class="num">가용(시간)</th><th class="num">필요 장비</th><th>상태</th></tr></thead>
+            <tbody>
+                @foreach (var c in _groups)
+                {
+                    <tr>
+                        <td>@c.ToolGroupId</td>
+                        <td class="num">@Fmt.N(Math.Round(c.ExpectedLoad.TotalHours, 1))</td>
+                        <td class="num">@Fmt.N(Math.Round(c.Available.TotalHours, 1))</td>
+                        <td class="num">@c.RequiredTools / @c.ToolCount</td>
+                        <td><span class="sev @(c.Status switch { CapacityStatus.Short => "error", CapacityStatus.Tight => "warning", _ => "ok" })">@(c.Status switch { CapacityStatus.Short => "부족", CapacityStatus.Tight => "빠듯함", _ => "여유" })</span></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        @foreach (var c in _groups.Where(c => c.Actions.Count > 0))
+        {
+            <div class="action-box">
+                <b>@c.ToolGroupId 대응안</b>
+                <ul>@foreach (var a in c.Actions) { <li>@a</li> }</ul>
+            </div>
+        }
+        <p class="note">대응안의 실제 효과는 <a href="whatif">What-if</a>에서 장비 수 · 셋업 시간을 바꿔 시뮬레이션으로 확인하세요.</p>
+    </section>
+</div>
+
+@code {
+    private int _hours = 24;
+    private double _target = 0.85;
+    private IReadOnlyList<GroupCapacity> _groups = [];
+
+    protected override void OnInitialized() => Analyze();
+
+    private void Analyze() => _groups = CapacityAnalysis.Analyze(Sim.Fab, TimeSpan.FromHours(_hours), _target);
+}

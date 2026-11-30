@@ -1,6 +1,7 @@
 @page "/whatif"
 @using APSFlow.Engine.Dispatching
 @using APSFlow.Engine.WhatIf
+@using APSFlow.Engine.Model
 @inject SimulationService Sim
 @inject NavigationManager Nav
 
@@ -84,8 +85,26 @@
                     </tr>
                 </tbody>
             </table>
+            <h2 class="mt">설비 정지 <small>PM(계획 정지)은 미리 피해서 배정 · 고장(비계획)은 처리 중인 Lot이 멈춤</small></h2>
+            <table class="table form">
+                <thead><tr><th>장비</th><th>종류</th><th class="num">시작(분)</th><th class="num">시간(분)</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var d in _downtimes)
+                    {
+                        <tr>
+                            <td><select @bind="d.ToolId">@foreach (var t in Sim.Fab.Tools) { <option value="@t.Id">@t.Id</option> }</select></td>
+                            <td><select @bind="d.Kind"><option value="@DowntimeKind.Scheduled">PM (계획)</option><option value="@DowntimeKind.Unscheduled">고장 (비계획)</option></select></td>
+                            <td class="num"><input type="number" min="0" step="10" @bind="d.Start" /></td>
+                            <td class="num"><input type="number" min="1" step="10" @bind="d.Duration" /></td>
+                            <td><button class="btn small" @onclick="() => _downtimes.Remove(d)">삭제</button></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <button class="btn small" @onclick="AddDowntime">+ 정지 추가</button>
             @if (_scenarioRule == "WEIGHTED")
             {
+                <h2 class="mt">WEIGHTED 가중치</h2>
                 <WeightEditor Weights="_scenarioWeights" />
             }
             <div class="toolbar mt">
@@ -99,7 +118,7 @@
             <h2>결과 비교</h2>
             @if (_baseResult is null || _scenarioResult is null)
             {
-                <p class="empty">시나리오를 설정하고 실행하세요. 예: 병목인 DEPO 장비를 2대로 늘리면?</p>
+                <p class="empty">시나리오를 설정하고 실행하세요. 예: 병목인 DEPO 장비를 2대로 늘리면? DP01에 300분부터 2시간 PM을 넣으면?</p>
             }
             else
             {
@@ -320,6 +339,10 @@
     private Dictionary<string, double> _scenarioWeights = new(WeightedRule.DefaultWeights);
     private SimulationResult? _baseResult, _scenarioResult;
     private bool _showGantt;
+    private sealed class DowntimeRow { public string ToolId { get; set; } = ""; public DowntimeKind Kind { get; set; } public double Start { get; set; } = 300; public double Duration { get; set; } = 120; }
+    private readonly List<DowntimeRow> _downtimes = [];
+
+    private void AddDowntime() => _downtimes.Add(new DowntimeRow { ToolId = Sim.Fab.Tools.Last().Id });
 
     // ② 실험 설계
     private sealed class FactorRow { public string FactorId { get; set; } = ""; public string Levels { get; set; } = ""; }
@@ -354,6 +377,7 @@
             SetupMinutes = new Dictionary<string, double>(_setups),
             LotCount = _lotCount,
             ReleaseIntervalMinutes = _interval,
+            Downtimes = _downtimes.Select(d => new Downtime(d.ToolId, TimeSpan.FromMinutes(d.Start), TimeSpan.FromMinutes(d.Duration), d.Kind)).ToList(),
         };
         _baseResult = Simulate(BaseScenario());
         _scenarioResult = Simulate(scenario);
@@ -369,6 +393,7 @@
         _interval = null;
         _scenarioRule = "WEIGHTED";
         _scenarioWeights = new(WeightedRule.DefaultWeights);
+        _downtimes.Clear();
         _baseResult = _scenarioResult = null;
     }
 

@@ -9,6 +9,11 @@
         }
         <span><i class="hatch"></i>셋업</span>
         <span><i class="hot"></i>Hot Lot</span>
+        @if (Result.Downtimes.Count > 0)
+        {
+            <span><i class="pm"></i>PM</span>
+            <span><i class="bd"></i>고장</span>
+        }
     </div>
     <div class="zoom">
         <button class="btn small" @onclick="() => Zoom(1 / 1.5)">축소 −</button>
@@ -22,6 +27,10 @@
             <pattern id="hatch" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)">
                 <rect width="6" height="6" fill="#e3e3e3" />
                 <line x1="0" y1="0" x2="0" y2="6" stroke="#9a9a9a" stroke-width="2" />
+            </pattern>
+            <pattern id="bdhatch" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)">
+                <rect width="6" height="6" fill="#fde4e7" />
+                <line x1="0" y1="0" x2="0" y2="6" stroke="#d0313f" stroke-width="2" />
             </pattern>
         </defs>
 
@@ -46,6 +55,21 @@
             </g>
         }
         <line x1="@LabelWidth" y1="0" x2="@LabelWidth" y2="@Fmt.N(Height)" class="divider" />
+
+        @* 장비 정지 (PM / 고장) *@
+        @foreach (var d in Result.Downtimes)
+        {
+            var row = _tools.IndexOf(d.ToolId);
+            if (row < 0) continue;
+            var top = HeaderHeight + row * RowHeight + RowHeight * 0.12;
+            var pm = d.Kind == APSFlow.Engine.Model.DowntimeKind.Scheduled;
+            <g>
+                <title>@d.Label @d.ToolId @Fmt.Clock(d.Start) ~ @Fmt.Clock(d.End) (@Fmt.Min(d.Duration)분)</title>
+                <rect x="@Fmt.N(X(d.Start.TotalMinutes))" y="@Fmt.N(top)" width="@Fmt.N(X(d.End.TotalMinutes) - X(d.Start.TotalMinutes))" height="@Fmt.N(RowHeight * 0.76)"
+                      class="@(pm ? "down pm" : "down bd")" />
+                <text x="@Fmt.N(X(d.Start.TotalMinutes) + 4)" y="@Fmt.N(top + RowHeight * 0.38 + 4)" class="down-label">@(pm ? "PM" : "고장")</text>
+            </g>
+        }
 
         @* 작업 막대 *@
         @foreach (var op in Result.Operations)
