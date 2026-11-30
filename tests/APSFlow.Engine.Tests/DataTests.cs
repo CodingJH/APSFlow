@@ -32,7 +32,8 @@ public class SchemaScriptTests
 }
 
 /// <summary>
-/// 실제 Oracle에 접속한다. 기준 정보를 샘플 데이터로 덮어쓰므로 개발용 DB에서만 실행할 것.
+/// 실제 Oracle에 접속한다. 기준 정보·연계 데이터를 운영 데이터(OperatingFab)로 다시 쓰므로 개발용 DB에서만 실행할 것.
+/// (테스트가 끝나면 DB는 seed 명령을 실행한 것과 같은 상태가 된다)
 /// 같은 DB를 쓰는 테스트끼리 동시에 돌지 않도록 하나의 컬렉션으로 묶는다.
 /// </summary>
 [Collection("Oracle")]
@@ -41,18 +42,26 @@ public class OracleIntegrationTests
     private static string Conn => Db.ConnectionStringFromEnvironment()!;
 
     [OracleFact]
-    public void SampleFab_RoundTrip_GivesSameSimulationResult()
+    public void OperatingFab_RoundTrip_KeepsWipDowntimesOrdersAndSimulationResult()
     {
         new SchemaManager(Conn).EnsureCreated();
         var repo = new FabRepository(Conn);
-        repo.ReplaceAll(SampleFab.Create());
+        var (fab, ent) = OperatingFab.Create();
+        repo.ReplaceAll(fab, ent);
 
         var fromDb = repo.Load();
+        var entFromDb = repo.LoadEnterprise();
         Assert.Empty(fromDb.Validate());
+        Assert.Equal(fab.Lots.Select(l => (l.Id, l.StartStepIndex)).Order(), fromDb.Lots.Select(l => (l.Id, l.StartStepIndex)).Order());
+        Assert.Equal(fab.Downtimes.Count, fromDb.Downtimes.Count);
+        Assert.Equal(ent.PlanStart, entFromDb.PlanStart);
+        Assert.Equal(ent.Orders.Count, entFromDb.Orders.Count);
+        Assert.Equal(ent.Lots.Count, entFromDb.Lots.Count);
+        Assert.Equal(ent.Interfaces.Count, entFromDb.Interfaces.Count);
 
         foreach (IDispatchRule rule in new IDispatchRule[] { new FifoRule(), new SetupRule(), new QTimeRule() })
         {
-            var expected = new Simulator(SampleFab.Create(), rule).Run();
+            var expected = new Simulator(fab, rule).Run();
             var actual = new Simulator(fromDb, rule).Run();
 
             Assert.Equal(expected.Makespan, actual.Makespan);
@@ -70,12 +79,18 @@ public class OracleIntegrationTests
         var results = new ResultRepository(Conn);
 
         var runId = results.Save(result);
-
-        var run = Assert.Single(results.ListRuns(), r => r.RunId == runId);
-        Assert.Equal("FIFO", run.RuleName);
-        Assert.Equal(result.Makespan.TotalMinutes, run.MakespanMin);
-        Assert.Equal(result.QTimeViolations.Count, run.QTimeViolations);
-        Assert.Equal(result.Operations.Count, results.CountOperations(runId));
+        try
+        {
+            var run = Assert.Single(results.ListRuns(), r => r.RunId == runId);
+            Assert.Equal("FIFO", run.RuleName);
+            Assert.Equal(result.Makespan.TotalMinutes, run.MakespanMin);
+            Assert.Equal(result.QTimeViolations.Count, run.QTimeViolations);
+            Assert.Equal(result.Operations.Count, results.CountOperations(runId));
+        }
+        finally
+        {
+            results.Delete(runId); // 테스트 결과가 실행 이력에 남지 않게
+        }
     }
 }
 

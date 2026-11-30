@@ -8,45 +8,47 @@
 </div>
 
 <section class="card">
-    <table class="table compare">
-        <thead>
-            <tr>
-                <th>규칙</th>
-                @foreach (var m in Metrics)
-                {
-                    <th class="num">@m.Title</th>
-                }
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var r in _results)
-            {
+    <div class="scroll-x">
+        <table class="table compare">
+            <thead>
                 <tr>
-                    <td><a href="simulation?rule=@r.RuleName" @onclick:preventDefault @onclick="() => Open(r.RuleName)">@r.RuleName</a></td>
+                    <th>규칙</th>
                     @foreach (var m in Metrics)
                     {
-                        var value = m.Value(r);
-                        var max = _results.Max(m.Value);
-                        <td class="num @(value == _results.Min(m.Value) ? "best" : "")">
-                            <div class="cell-bar"><i style="width:@Fmt.N(max == 0 ? 0 : value * 100.0 / max)%"></i></div>
-                            @value
-                        </td>
+                        <th class="num">@m.Title <small>(@m.Unit)</small></th>
                     }
                 </tr>
-            }
-        </tbody>
-    </table>
-    <p class="note">규칙 이름을 누르면 해당 규칙의 Gantt를 볼 수 있습니다. 시간 단위: 분</p>
+            </thead>
+            <tbody>
+                @foreach (var r in _results)
+                {
+                    <tr>
+                        <td><a href="simulation?rule=@r.RuleName" @onclick:preventDefault @onclick="() => Open(r.RuleName)">@r.RuleName</a></td>
+                        @foreach (var m in Metrics)
+                        {
+                            var value = m.Value(r);
+                            var max = _results.Max(m.Value);
+                            <td class="num @(value == _results.Min(m.Value) ? "best" : "")">
+                                <div class="cell-bar"><i style="width:@Fmt.N(max == 0 ? 0 : value * 100.0 / max)%"></i></div>
+                                @Fmt.N(value)
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <p class="note">규칙 이름을 누르면 해당 규칙의 Gantt를 볼 수 있습니다. 시간 지표는 시간 단위(소수 1자리), 재공 Lot의 CT는 계획 시작부터 셉니다.</p>
 </section>
 
 <section class="card">
     <h2>해석</h2>
     <ul class="insights">
-        <li><b>@Best(m => Fmt.Min(m.TotalTardiness))</b> 규칙이 납기 지연이 가장 적습니다.</li>
-        <li><b>@Best(m => Fmt.Min(m.Makespan))</b> 규칙이 Makespan(전체 완료 시간)이 가장 짧습니다.</li>
-        <li><b>@Best(m => Fmt.Min(m.AverageCycleTime))</b> 규칙이 평균 Cycle Time이 가장 짧습니다.</li>
-        <li><b>@Best(m => Fmt.Min(SimulationService.HotLotCycleTime(m)))</b> 규칙이 Hot Lot을 가장 빨리 처리합니다.</li>
-        <li><b>@Best(m => m.QTimeViolations.Count)</b> 규칙이 Q-time 위반이 가장 적습니다.</li>
+        <li><b>@Best(Metrics[0])</b> 규칙이 납기 지연이 가장 적습니다.</li>
+        <li><b>@Best(Metrics[2])</b> 규칙이 Makespan(마지막 Lot 완료까지)이 가장 짧습니다.</li>
+        <li><b>@Best(Metrics[3])</b> 규칙이 평균 Cycle Time이 가장 짧습니다.</li>
+        <li><b>@Best(Metrics[4])</b> 규칙이 Hot Lot(긴급 주문)을 가장 빨리 처리합니다.</li>
+        <li><b>@Best(Metrics[7])</b> 규칙이 Q-time 위반이 가장 적습니다.</li>
         <li>단일 기준 규칙은 한두 지표만 좋아집니다. WEIGHTED는 여러 요인(대기·우선순위·셋업·Q-time·납기)을 가중합으로 조합해 지표 사이 균형을 맞춥니다. 가중치는 <a href="whatif">What-if</a>에서 자동으로 최적화할 수 있습니다.</li>
     </ul>
 </section>
@@ -54,26 +56,28 @@
 @code {
     [Inject] private NavigationManager Nav { get; set; } = null!;
 
-    private record Metric(string Title, Func<SimulationResult, int> Value);
+    private record Metric(string Title, string Unit, Func<SimulationResult, double> Value);
+
+    private static double H(TimeSpan t) => Math.Round(t.TotalHours, 1);
 
     private static readonly Metric[] Metrics =
     [
-        new("납기 지연", r => Fmt.Min(r.TotalTardiness)),
-        new("지연 Lot", r => r.LateLotCount),
-        new("Makespan", r => Fmt.Min(r.Makespan)),
-        new("평균 CT", r => Fmt.Min(r.AverageCycleTime)),
-        new("Hot Lot CT", r => Fmt.Min(SimulationService.HotLotCycleTime(r))),
-        new("최대 CT", r => Fmt.Min(r.Lots.Max(l => l.CycleTime))),
-        new("셋업 횟수", r => r.TotalSetupCount),
-        new("Q-time 위반", r => r.QTimeViolations.Count),
+        new("납기 지연 합계", "시간", r => H(r.TotalTardiness)),
+        new("지연 Lot", "Lot", r => r.LateLotCount),
+        new("Makespan", "시간", r => H(r.Makespan)),
+        new("평균 CT", "시간", r => H(r.AverageCycleTime)),
+        new("Hot Lot CT", "시간", r => H(SimulationService.HotLotCycleTime(r))),
+        new("최대 CT", "시간", r => H(r.Lots.Max(l => l.CycleTime))),
+        new("셋업 횟수", "회", r => r.TotalSetupCount),
+        new("Q-time 위반", "건", r => r.QTimeViolations.Count),
     ];
 
     private List<SimulationResult> _results = [];
 
     protected override void OnInitialized() => _results = Sim.RunAll();
 
-    private string Best(Func<SimulationResult, int> metric) =>
-        string.Join(", ", _results.Where(r => metric(r) == _results.Min(metric)).Select(r => r.RuleName));
+    private string Best(Metric m) =>
+        string.Join(", ", _results.Where(r => m.Value(r) == _results.Min(m.Value)).Select(r => r.RuleName));
 
     private void Open(string rule) => Nav.NavigateTo($"/simulation?rule={rule}");
 }

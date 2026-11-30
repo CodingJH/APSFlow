@@ -1,0 +1,88 @@
+@page "/dev/spec/print"
+@layout PrintLayout
+
+<PageTitle>APS Flow 개발 명세</PageTitle>
+<HeadContent>
+    <link rel="stylesheet" href="dev-spec-print.css" />
+</HeadContent>
+
+<div class="doc">
+
+    @* ───── 표지 ───── *@
+    <section class="cover">
+        <header class="cover-top">
+            <div class="doc-logo">APS<span>Flow</span></div>
+            <div class="doc-kind">Developer Specification</div>
+        </header>
+
+        <div class="cover-title">
+            <h1>APS Flow<br />개발 명세</h1>
+            <p>Architecture · DB ERD · Front-End · Back-End</p>
+        </div>
+
+        <div class="cover-art" aria-hidden="true">
+            <svg viewBox="0 0 800 330" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <linearGradient id="dbg" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0" stop-color="#14213a" /><stop offset="1" stop-color="#26406b" />
+                    </linearGradient>
+                </defs>
+                <rect width="800" height="330" fill="url(#dbg)" />
+                @* 계층 상자와 연결선 *@
+                @for (var row = 0; row < 3; row++)
+                {
+                    @for (var i = 0; i < 4; i++)
+                    {
+                        var x = 70 + i * 175;
+                        var y = 50 + row * 95;
+                        <rect x="@x" y="@y" width="130" height="52" rx="8" fill="@Colors[(row + i) % Colors.Length]" fill-opacity="@(0.35 + row * 0.18)" />
+                        @if (row < 2)
+                        {
+                            <line x1="@(x + 65)" y1="@(y + 52)" x2="@(x + 65)" y2="@(y + 95)" stroke="#ffffff" stroke-opacity=".35" stroke-width="2" />
+                        }
+                    }
+                }
+                <polyline points="0,300 120,270 260,282 400,240 540,252 680,210 800,220" fill="none" stroke="#ff6b81" stroke-width="3" stroke-opacity=".85" />
+            </svg>
+        </div>
+
+        <footer class="cover-bottom">
+            <span>버전 @DevSpecPdf.Version · @DateTime.Today.ToString("yyyy.MM")</span>
+        </footer>
+    </section>
+
+    @* ───── 목차 ───── *@
+    <section class="toc-page">
+        <h2 class="toc-title">CONTENTS</h2>
+        <ol class="toc">
+            @foreach (var (id, title) in DevSpecToc.Chapters)
+            {
+                <li><a href="#@id">@title</a></li>
+            }
+        </ol>
+        <div class="toc-note">
+            이 문서는 APSFlow 웹 화면의 <b>개발자 › APS Flow 개발 명세</b>와 같은 내용입니다.
+            코드가 바뀌면 웹 화면과 함께 갱신합니다.
+        </div>
+    </section>
+
+    @* ───── 본문 ───── *@
+    <DevSpecContent />
+
+    @* ───── 뒤표지 ───── *@
+    <section class="back">
+        <div class="back-box">
+            <div class="doc-logo dark">APS<span>Flow</span></div>
+            <p>
+                APS Flow plans semiconductor fab operations from ERP orders and MES work-in-progress using discrete-event simulation.
+                The engine, data access, and Blazor Server UI are separate projects; this document describes their architecture,
+                database design, UI components, and back-end logic.
+            </p>
+        </div>
+        <p class="copyright">© @DateTime.Today.Year APSFlow. 이 문서는 APSFlow 개발 산출물입니다.</p>
+    </section>
+</div>
+
+@code {
+    private static readonly string[] Colors = ["#4f8fe6", "#3aa57a", "#8fb8ea", "#6f7fd8", "#5cc3c8"];
+}

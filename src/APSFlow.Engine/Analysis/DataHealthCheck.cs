@@ -77,16 +77,16 @@ public static class DataHealthCheck
         // 4) 납기
         foreach (var l in model.Lots)
         {
-            var raw = l.RawProcessTime;
+            var raw = l.RemainingProcessTime; // 재공 Lot은 남은 공정만
             if (l.DueTime is not { } due)
                 Add(IssueSeverity.Info, "납기", $"Lot {l.Id}", "납기가 없습니다. 납기 KPI에서 제외됩니다.", "납기를 입력하세요.");
             else if (due - l.ReleaseTime < raw)
                 Add(IssueSeverity.Error, "납기", $"Lot {l.Id}",
-                    $"납기까지 {(due - l.ReleaseTime).TotalMinutes:0}분인데 순수 공정 시간만 {raw.TotalMinutes:0}분이라 지킬 수 없습니다.",
+                    $"납기까지 {(due - l.ReleaseTime).TotalMinutes:0}분인데 남은 순수 공정 시간만 {raw.TotalMinutes:0}분이라 지킬 수 없습니다.",
                     $"납기를 투입 + {raw.TotalMinutes * 1.5:0}분(순수 공정 × 1.5) 이후로 조정하세요.");
             else if (due - l.ReleaseTime < raw * 1.5)
                 Add(IssueSeverity.Warning, "납기", $"Lot {l.Id}",
-                    $"납기 여유가 순수 공정 시간의 {(due - l.ReleaseTime) / raw:0.0}배로 매우 촉박합니다.", "대기 없이 흘러야만 지킬 수 있습니다. 우선순위를 높이거나 납기를 협의하세요.");
+                    $"납기 여유가 남은 순수 공정 시간의 {(due - l.ReleaseTime) / raw:0.0}배로 매우 촉박합니다.", "대기 없이 흘러야만 지킬 수 있습니다. 우선순위를 높이거나 납기를 협의하세요.");
         }
 
         // 5) 공정 시간 이상치: 같은 장비 그룹 Step들의 중앙값보다 3배 이상 길거나 1/3 이하

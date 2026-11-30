@@ -4,8 +4,14 @@ using Microsoft.AspNetCore.HttpOverrides;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// 개발·운영을 나누지 않고 운영(Production) 한 가지로 실행한다.
+// DB·메일 설정은 user-secrets(이 PC)에서도 읽고, 환경 변수가 있으면 환경 변수가 우선한다.
+builder.Configuration.AddUserSecrets<Program>(optional: true);
+builder.Configuration.AddEnvironmentVariables();
+
+// 오류가 나면 원인을 바로 볼 수 있게 상세 오류를 항상 표시한다 (화면 상호작용 오류 포함).
 builder.Services.AddRazorComponents()
-    .AddInteractiveServerComponents();
+    .AddInteractiveServerComponents(options => options.DetailedErrors = true);
 builder.Services.AddSingleton<SimulationService>();
 builder.Services.AddSingleton<SupportService>();
 builder.Services.AddSingleton<HeavyRunGate>();
@@ -23,11 +29,8 @@ var app = builder.Build();
 DatabaseInitializer.InitializeIfConfigured(app.Configuration, app.Logger);
 
 app.UseForwardedHeaders();
-if (!app.Environment.IsDevelopment())
-{
-    app.UseExceptionHandler("/Error", createScopeForErrors: true);
-    app.UseHsts();
-}
+app.UseDeveloperExceptionPage(); // 페이지 오류도 상세 내용(예외, 호출 위치)을 표시
+app.UseHsts();
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
 app.UseHttpsRedirection();
 

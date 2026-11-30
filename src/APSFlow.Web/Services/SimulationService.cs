@@ -1,5 +1,6 @@
 using APSFlow.Data;
 using APSFlow.Engine.Dispatching;
+using APSFlow.Engine.Enterprise;
 using APSFlow.Engine.Model;
 using APSFlow.Engine.Samples;
 using APSFlow.Engine.Simulation;
@@ -8,7 +9,7 @@ namespace APSFlow.Web.Services;
 
 /// <summary>
 /// 웹 화면이 쓰는 시뮬레이션 기능 모음 (앱 전체에서 하나만 생성).
-/// 기준 정보는 DB 연결 정보가 있으면 Oracle에서, 없거나 실패하면 내장 샘플을 쓴다.
+/// 기준 정보와 ERP·MES 연계 데이터는 DB 연결 정보가 있으면 Oracle에서, 없거나 실패하면 내장 운영 데이터를 쓴다.
 /// 연결 정보: 환경 변수 APSFLOW_ORACLE 또는 설정의 ConnectionStrings:Oracle.
 /// </summary>
 public sealed class SimulationService
@@ -19,8 +20,9 @@ public sealed class SimulationService
 
     private readonly string? _conn;
 
-    /// <summary>기준 정보 스냅샷. Reload 시 통째로 교체해서, 읽는 쪽이 항상 일관된 묶음을 보게 한다.</summary>
-    private sealed record Snapshot(FabModel Fab, string Source, IReadOnlyDictionary<string, string> RouteColors);
+    /// <summary>데이터 스냅샷. Reload 시 통째로 교체해서, 읽는 쪽이 항상 일관된 묶음을 보게 한다.</summary>
+    private sealed record Snapshot(FabModel Fab, EnterpriseData Enterprise, string Source, DateTime LoadedAt,
+        IReadOnlyDictionary<string, string> RouteColors);
 
     private volatile Snapshot _snapshot = null!;
 
@@ -31,30 +33,42 @@ public sealed class SimulationService
     }
 
     public FabModel Fab => _snapshot.Fab;
+    public EnterpriseData Enterprise => _snapshot.Enterprise;
     public string DataSource => _snapshot.Source;
+
+    /// <summary>데이터를 마지막으로 읽은 시각.</summary>
+    public DateTime LoadedAt => _snapshot.LoadedAt;
     public bool HasDatabase => _conn is not null;
     public IReadOnlyDictionary<string, string> RouteColors => _snapshot.RouteColors;
 
-    /// <summary>기준 정보를 다시 읽는다.</summary>
+    /// <summary>기준 정보와 연계 데이터(ERP 수주, MES 재공·설비 상태)를 다시 읽는다.</summary>
     public void Reload()
     {
-        var (fab, source) = LoadFab();
+        var (fab, enterprise, source) = Load();
         var colors = fab.Routes.Select((r, i) => (r.Id, Palette[i % Palette.Length])).ToDictionary(x => x.Id, x => x.Item2);
-        _snapshot = new Snapshot(fab, source, colors);
+        Fmt.PlanStart = enterprise.PlanStart;
+        _snapshot = new Snapshot(fab, enterprise, source, DateTime.Now, colors);
     }
 
-    private (FabModel, string) LoadFab()
+    private (FabModel, EnterpriseData, string) Load()
     {
         if (_conn is null)
-            return (SampleFab.Create(), "내장 샘플");
+            return Builtin("내장 운영 데이터");
         try
         {
-            var fab = new FabRepository(_conn).Load();
-            return fab.Lots.Count > 0 ? (fab, "Oracle DB") : (SampleFab.Create(), "내장 샘플 (DB에 Lot 없음)");
+            var repo = new FabRepository(_conn);
+            var fab = repo.Load();
+            return fab.Lots.Count > 0 ? (fab, repo.LoadEnterprise(), "Oracle DB") : Builtin("내장 운영 데이터 (DB에 Lot 없음)");
         }
         catch (Exception ex)
         {
-            return (SampleFab.Create(), $"내장 샘플 (DB 연결 실패: {ex.Message})");
+            return Builtin($"내장 운영 데이터 (DB 연결 실패: {ex.Message})");
+        }
+
+        static (FabModel, EnterpriseData, string) Builtin(string source)
+        {
+            var (fab, ent) = OperatingFab.Create();
+            return (fab, ent, source);
         }
     }
 
@@ -63,13 +77,32 @@ public sealed class SimulationService
 
     public List<SimulationResult> RunAll() => DispatchRules.CreateAll().Select(r => new Simulator(Fab, r).Run()).ToList();
 
-    public long Save(SimulationResult result) =>
-        new ResultRepository(_conn ?? throw new InvalidOperationException("DB 연결 정보가 없습니다.")).Save(result);
+    /// <summary>
+    /// 계획 확정: 결과를 실행 이력(SIM_RUN 등)에 저장하고, 작업 지시(Dispatch List)를 MES로 보낸 기록을 연계 이력(IF_LOG)에 남긴다.
+    /// 돌려주는 값은 RUN_ID.
+    /// </summary>
+    public long ReleasePlan(SimulationResult result)
+    {
+        var conn = _conn ?? throw new InvalidOperationException("DB 연결 정보가 없습니다.");
+        var runId = new ResultRepository(conn).Save(result);
+        var record = new InterfaceRecord(DateTime.Now, "MES", "OUT", "작업 지시(Dispatch List) 배포", result.Operations.Count, "OK",
+            $"계획 #{runId} 확정 ({result.RuleName}) · 납기 준수 {result.OnTimeRate:P0}", runId);
+        var repo = new FabRepository(conn);
+        repo.AddInterface(record);
+        _snapshot = _snapshot with { Enterprise = repo.LoadEnterprise() };
+        return runId;
+    }
+
+    /// <summary>가장 최근에 확정해 MES로 보낸 계획 (없으면 null).</summary>
+    public InterfaceRecord? LastReleased => Enterprise.Interfaces.LastOrDefault(r => r.Direction == "OUT" && r.RefId is not null);
 
     public List<RunSummary> ListRuns() => _conn is null ? [] : new ResultRepository(_conn).ListRuns();
 
     // 화면 표시용 도우미
     public string ColorOfRoute(string routeId) => RouteColors.GetValueOrDefault(routeId, "#888");
+
+    /// <summary>Lot의 수주 정보 "고객 · 주문번호" (연결된 수주가 없으면 null).</summary>
+    public SalesOrder? OrderOf(string lotId) => Enterprise.OrderOfLot(lotId);
 
     /// <summary>Hot Lot = 결과 안에서 우선순위가 가장 높은(> 0) Lot.</summary>
     public static bool IsHot(SimulationResult r, LotResult lot) => lot.Priority > 0 && lot.Priority == MaxPriority(r);
@@ -80,11 +113,34 @@ public sealed class SimulationService
     private static int MaxPriority(SimulationResult r) => r.Lots.Count == 0 ? 0 : r.Lots.Max(l => l.Priority);
 }
 
+/// <summary>
+/// 화면 표시 형식. 엔진의 시간은 "계획 시작부터 경과 시간"이므로
+///   - 시점은 At(): 계획 시작 시각을 더한 실제 날짜·시각 (예: 12/01 14:30)
+///   - 기간은 Dur(): 단위를 붙인 길이 (예: 45분, 3시간 20분)
+/// </summary>
 public static class Fmt
 {
+    /// <summary>계획 시작 시각 (기준 데이터를 읽을 때 SimulationService가 설정).</summary>
+    public static DateTime PlanStart { get; set; } = DateTime.Today.AddHours(6);
+
     public static int Min(TimeSpan t) => (int)Math.Round(t.TotalMinutes);
     public static string Pct(double ratio) => ratio.ToString("P1");
-    public static string Clock(TimeSpan t) => $"{(int)t.TotalHours}:{t.Minutes:00}";
+
+    /// <summary>시점: 계획 시작 + t → "MM'/'dd HH:mm".</summary>
+    public static string At(TimeSpan t) => (PlanStart + t).ToString("MM'/'dd HH:mm");
+
+    /// <summary>짧은 시점 표시 (축 눈금용): 자정이면 날짜, 아니면 시각.</summary>
+    public static string Tick(TimeSpan t) => (PlanStart + t) is var d && d.TimeOfDay == TimeSpan.Zero ? d.ToString("MM'/'dd") : d.ToString("HH:mm");
+
+    /// <summary>기간: "45분", "3시간 20분", "27시간" (음수는 절대값).</summary>
+    public static string Dur(TimeSpan t)
+    {
+        var m = Math.Abs(Min(t));
+        return m < 60 ? $"{m}분" : m % 60 == 0 ? $"{m / 60}시간" : $"{m / 60}시간 {m % 60}분";
+    }
+
+    /// <summary>시간 단위 숫자 (소수 1자리). KPI 카드처럼 단위를 따로 붙일 때.</summary>
+    public static string Hours(TimeSpan t) => (t.TotalHours).ToString("0.0");
 
     /// <summary>SVG 좌표용 숫자 (문화권과 상관없이 소수점 '.')</summary>
     public static string N(double v) => v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);

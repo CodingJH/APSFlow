@@ -5,7 +5,7 @@
 <div class="page-head">
     <PageHeading Href="history" />
     <div class="toolbar">
-        <span class="sub">Oracle SIM_RUN 테이블에 저장된 결과</span>
+        <span class="sub">확정한 계획 (Oracle SIM_RUN) · 작업 지시는 MES로 전송</span>
         <button class="btn" @onclick="Load">↻ 새로고침</button>
     </div>
 </div>
@@ -21,15 +21,15 @@
     }
     else if (_runs.Count == 0)
     {
-        <p class="empty">저장된 결과가 없습니다. 시뮬레이션 화면에서 "결과 DB 저장"을 눌러 보세요.</p>
+        <p class="empty">확정한 계획이 없습니다. 작업 계획 화면에서 "계획 확정 · MES 전송"을 눌러 보세요.</p>
     }
     else
     {
         <table class="table">
             <thead>
                 <tr>
-                    <th class="num">RUN_ID</th><th>실행 시각</th><th>규칙</th><th class="num">Lot</th>
-                    <th class="num">Makespan</th><th class="num">평균 CT</th><th class="num">셋업</th><th class="num">Q-time 위반</th>
+                    <th class="num">RUN_ID</th><th>확정 시각</th><th>규칙</th><th class="num">Lot</th>
+                    <th class="num">Makespan <small>(시간)</small></th><th class="num">평균 CT <small>(시간)</small></th><th class="num">셋업 <small>(회)</small></th><th class="num">Q-time 위반 <small>(건)</small></th>
                 </tr>
             </thead>
             <tbody>
@@ -40,15 +40,15 @@
                         <td>@r.RunAt.ToString("yyyy-MM-dd HH:mm:ss")</td>
                         <td>@r.RuleName</td>
                         <td class="num">@r.LotCount</td>
-                        <td class="num">@Math.Round(r.MakespanMin)</td>
-                        <td class="num">@Math.Round(r.AvgCycleTimeMin)</td>
+                        <td class="num">@((r.MakespanMin / 60).ToString("0.0"))</td>
+                        <td class="num">@((r.AvgCycleTimeMin / 60).ToString("0.0"))</td>
                         <td class="num">@r.SetupCount</td>
                         <td class="num">@r.QTimeViolations</td>
                     </tr>
                 }
             </tbody>
         </table>
-        <p class="note">시간 단위: 분</p>
+        <p class="note">시간 지표는 시간 단위(소수 1자리). 같은 RUN_ID가 <a href="integration">ERP·MES 연계</a> 이력의 작업 지시 배포 기록에 남습니다.</p>
     }
 </section>
 

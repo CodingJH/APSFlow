@@ -5,61 +5,89 @@
 <div class="page-head">
     <PageHeading Href="master" />
     <div class="toolbar">
-        <span class="sub">출처: @Sim.DataSource</span>
-        <button class="btn" @onclick="Reload">↻ 다시 읽기</button>
+        <span class="sub">출처: @Sim.DataSource · @Sim.LoadedAt.ToString("HH:mm:ss") 읽음</span>
+        <button class="btn" @onclick="Sim.Reload">↻ 다시 읽기</button>
     </div>
 </div>
 
 <div class="grid2">
     <section class="card">
-        <h2>장비 그룹 · 장비</h2>
-        <table class="table">
+        <h2>장비 그룹 · 장비 <small>@Sim.Fab.ToolGroups.Count 그룹 · @Sim.Fab.Tools.Count 대</small></h2>
+        <table class="table cards-sm">
             <thead><tr><th>그룹</th><th>이름</th><th class="num">셋업 시간</th><th>장비</th></tr></thead>
             <tbody>
                 @foreach (var g in Sim.Fab.ToolGroups)
                 {
                     <tr>
                         <td>@g.Id</td>
-                        <td>@g.Name</td>
-                        <td class="num">@(g.SetupTime > TimeSpan.Zero ? $"{Fmt.Min(g.SetupTime)}분" : "-")</td>
-                        <td>@string.Join(", ", Sim.Fab.Tools.Where(t => t.ToolGroupId == g.Id).Select(t => t.Id))</td>
+                        <td data-label="이름">@g.Name</td>
+                        <td class="num" data-label="셋업 시간">@(g.SetupTime > TimeSpan.Zero ? Fmt.Dur(g.SetupTime) : "-")</td>
+                        <td data-label="장비">@string.Join(", ", Sim.Fab.Tools.Where(t => t.ToolGroupId == g.Id).Select(t => t.Id))</td>
                     </tr>
                 }
             </tbody>
         </table>
+        <p class="note">셋업 시간 = 레티클·이온 종류처럼 셋업 키가 다른 Lot으로 바꿀 때 드는 시간.</p>
     </section>
 
     <section class="card">
-        <h2>Lot <small>@Sim.Fab.Lots.Count 개</small></h2>
+        <h2>설비 이벤트 <small>MES 수신 · 고장 / PM 예정</small></h2>
         <table class="table">
-            <thead><tr><th>Lot</th><th>제품(Route)</th><th class="num">투입(분)</th><th class="num">납기(분)</th><th class="num">우선순위</th></tr></thead>
+            <thead><tr><th>장비</th><th>종류</th><th class="num">시작</th><th class="num">기간</th><th>사유</th></tr></thead>
             <tbody>
-                @foreach (var l in Sim.Fab.Lots)
+                @foreach (var d in Sim.Fab.Downtimes.OrderBy(d => d.Start))
                 {
                     <tr>
-                        <td>@l.Id</td>
-                        <td><i class="dot" style="background:@Sim.ColorOfRoute(l.Route.Id)"></i>@l.Route.Id</td>
-                        <td class="num">@Fmt.Min(l.ReleaseTime)</td>
-                        <td class="num">@(l.DueTime is { } due ? Fmt.Min(due).ToString() : "-")</td>
-                        <td class="num">@l.Priority @if (l.Priority > 0 && l.Priority == Sim.Fab.Lots.Max(x => x.Priority)) { <span class="tag hot">HOT</span> }</td>
+                        <td>@d.ToolId</td>
+                        <td><span class="sev @(d.Kind == DowntimeKind.Unscheduled ? "error" : "info")">@(d.Kind == DowntimeKind.Unscheduled ? "고장" : "PM")</span></td>
+                        <td class="num">@Fmt.At(d.Start)</td>
+                        <td class="num">@Fmt.Dur(d.Duration)</td>
+                        <td class="muted">@(d.Note ?? "-")</td>
                     </tr>
                 }
             </tbody>
         </table>
+        <p class="note">PM은 미리 알고 있으므로 PM 전에 끝낼 수 없는 Lot은 시작하지 않고, 고장은 처리 중이던 Lot이 멈췄다가 이어서 처리됩니다.</p>
     </section>
 </div>
 
+<section class="card">
+    <h2>Lot <small>@Sim.Fab.Lots.Count 개 · 재공 @Sim.Fab.Lots.Count(l => l.IsWip) (MES) · 투입 예정 @Sim.Fab.Lots.Count(l => !l.IsWip) (ERP)</small></h2>
+    <div class="scroll-x">
+        <table class="table cards-sm">
+            <thead><tr><th>Lot</th><th>제품(Route)</th><th>수주</th><th>현재 위치 / 투입 예정</th><th class="num">남은 공정</th><th class="num">납기</th><th class="num">우선순위</th></tr></thead>
+            <tbody>
+                @foreach (var l in Sim.Fab.Lots)
+                {
+                    var order = Sim.OrderOf(l.Id);
+                    <tr>
+                        <td>@l.Id</td>
+                        <td data-label="제품"><i class="dot" style="background:@Sim.ColorOfRoute(l.Route.Id)"></i>@l.Route.Id</td>
+                        <td data-label="수주">@(order is null ? "-" : $"{order.Id} ({order.Customer})")</td>
+                        <td data-label="위치">@(l.IsWip ? $"재공 · {l.Route.Steps[l.StartStepIndex].Id} {l.Route.Steps[l.StartStepIndex].ToolGroupId} 대기 ({l.StartStepIndex + 1}/{l.Route.Steps.Count})" : $"투입 예정 {Fmt.At(l.ReleaseTime)}")</td>
+                        <td class="num" data-label="남은 공정">@Fmt.Dur(l.RemainingProcessTime)</td>
+                        <td class="num" data-label="납기">@(l.DueTime is { } due ? Fmt.At(due) : "-")</td>
+                        <td class="num" data-label="우선순위">@l.Priority @if (l.Priority > 0 && l.Priority == Sim.Fab.Lots.Max(x => x.Priority)) { <span class="tag hot">HOT</span> }</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <p class="note">남은 공정 = 대기 없이 흘렀을 때 남은 처리 시간 합 (재공 Lot은 지금 기다리는 Step부터).</p>
+</section>
+
 @foreach (var route in Sim.Fab.Routes)
 {
+    var product = Sim.Enterprise.ProductOfRoute(route.Id);
     <section class="card">
-        <h2><i class="dot" style="background:@Sim.RouteColors[route.Id]"></i>Route @route.Id <small>@route.Steps.Count 단계 · 순수 처리시간 @Fmt.Min(route.TotalProcessTime)분</small></h2>
+        <h2><i class="dot" style="background:@Sim.RouteColors[route.Id]"></i>Route @route.Id @if (product is not null) { <small>@product.Name (@product.Family)</small> } <small>@route.Steps.Count 단계 · 순수 처리시간 @Fmt.Dur(route.TotalProcessTime)</small></h2>
         <div class="flow">
             @foreach (var s in route.Steps)
             {
                 <div class="step">
                     <b>@s.Id</b>
                     <span>@s.ToolGroupId</span>
-                    <span>@Fmt.Min(s.ProcessTime)분</span>
+                    <span>@Fmt.Dur(s.ProcessTime)</span>
                     @if (s.SetupKey is not null)
                     {
                         <span class="tag">@s.SetupKey</span>
@@ -69,11 +97,7 @@
         </div>
         @foreach (var q in route.QTimes)
         {
-            <p class="note">⏱ Q-time: @q.FromStepId 종료 → @q.ToStepId 시작까지 최대 @Fmt.Min(q.Limit)분</p>
+            <p class="note">⏱ Q-time: @q.FromStepId 종료 → @q.ToStepId 시작까지 최대 @Fmt.Dur(q.Limit)</p>
         }
     </section>
-}
-
-@code {
-    private void Reload() => Sim.Reload();
 }

@@ -96,4 +96,12 @@ public sealed class ResultRepository(string connectionString)
         return Db.Query(c, "SELECT COUNT(*) AS CNT FROM SIM_OPERATION WHERE RUN_ID = :run",
             r => r.Int("CNT"), ("run", runId)).Single();
     }
+
+    /// <summary>실행 1건 삭제 (작업·Lot·장비·Q-time 결과는 FK ON DELETE CASCADE로 함께 삭제).</summary>
+    public void Delete(long runId)
+    {
+        using var c = new OracleConnection(connectionString);
+        c.Open();
+        Db.Execute(c, null, "DELETE FROM SIM_RUN WHERE RUN_ID = :run", ("run", runId));
+    }
 }

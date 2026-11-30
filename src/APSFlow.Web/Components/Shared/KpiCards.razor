@@ -1,20 +1,20 @@
-@* 시뮬레이션 결과의 핵심 지표 카드 *@
+@* 시뮬레이션 결과의 핵심 지표 카드 (시간 지표는 시간 단위) *@
 
 <div class="kpis">
     <div class="kpi"><span>규칙</span><strong>@Result.RuleName</strong></div>
     <div class="kpi @(Result.OnTimeRate >= 0.9 ? "good" : Result.OnTimeRate < 0.5 ? "bad" : "")">
-        <span>납기 준수율</span><strong>@Result.OnTimeRate.ToString("P0") <small>지연 @Result.LateLotCount</small></strong>
+        <span>납기 준수율</span><strong>@Result.OnTimeRate.ToString("P0") <small>지연 @Result.LateLotCount Lot</small></strong>
     </div>
-    <div class="kpi"><span>납기 지연 합계</span><strong>@Fmt.Min(Result.TotalTardiness) <small>분</small></strong></div>
-    <div class="kpi"><span>평균 Cycle Time</span><strong>@Fmt.Min(Result.AverageCycleTime) <small>분</small></strong></div>
-    <div class="kpi"><span>Hot Lot CT</span><strong>@Fmt.Min(SimulationService.HotLotCycleTime(Result)) <small>분</small></strong></div>
-    <div class="kpi"><span>Makespan</span><strong>@Fmt.Min(Result.Makespan) <small>분</small></strong></div>
+    <div class="kpi"><span>납기 지연 합계</span><strong>@Fmt.Hours(Result.TotalTardiness) <small>시간</small></strong></div>
+    <div class="kpi" title="재공 Lot은 계획 시작부터 완료까지"><span>평균 Cycle Time</span><strong>@Fmt.Hours(Result.AverageCycleTime) <small>시간</small></strong></div>
+    <div class="kpi"><span>Hot Lot CT</span><strong>@Fmt.Hours(SimulationService.HotLotCycleTime(Result)) <small>시간</small></strong></div>
+    <div class="kpi" title="계획 시작부터 마지막 Lot 완료까지"><span>Makespan</span><strong>@Fmt.Hours(Result.Makespan) <small>시간</small></strong></div>
     <div class="kpi"><span>셋업 횟수</span><strong>@Result.TotalSetupCount <small>회</small></strong></div>
     <div class="kpi @(Result.QTimeViolations.Count > 0 ? "bad" : "good")">
         <span>Q-time 위반</span><strong>@Result.QTimeViolations.Count <small>건</small></strong>
     </div>
     <div class="kpi">
-        <span>병목 장비</span>
+        <span>병목 장비 <small>생산+셋업 비율</small></span>
         <strong>@Bottleneck.ToolId <small>@Fmt.Pct(Bottleneck.Utilization + Bottleneck.SetupRatio)</small></strong>
     </div>
 </div>

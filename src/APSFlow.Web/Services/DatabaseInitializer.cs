@@ -30,8 +30,9 @@ public static class DatabaseInitializer
                 var repo = new FabRepository(conn);
                 if (repo.Load().Lots.Count == 0)
                 {
-                    repo.ReplaceAll(SampleFab.Create());
-                    logger.LogInformation("기준 정보가 비어 있어 샘플 데이터를 넣었습니다.");
+                    var (fab, ent) = OperatingFab.Create();
+                    repo.ReplaceAll(fab, ent);
+                    logger.LogInformation("기준 정보가 비어 있어 운영 데이터를 넣었습니다.");
                 }
                 logger.LogInformation("DB 초기화 확인 완료.");
                 return;

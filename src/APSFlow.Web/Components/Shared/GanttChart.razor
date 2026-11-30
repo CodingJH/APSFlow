@@ -1,4 +1,5 @@
-@* 장비별 작업을 SVG로 그리는 Gantt 차트. PC는 마우스를 올리면 간단한 정보(title), 막대를 누르면(터치/클릭) 상세 팝업. *@
+@* 장비별 작업을 SVG로 그리는 Gantt 차트. 시간축은 실제 날짜·시각(계획 시작 + 경과).
+   PC는 마우스를 올리면 간단한 정보(title), 막대를 누르면(터치/클릭) 상세 팝업. *@
 @inject SimulationService Sim
 
 <div class="gantt-bar">
@@ -11,7 +12,7 @@
         <span><i class="hot"></i>Hot Lot</span>
         @if (Result.Downtimes.Count > 0)
         {
-            <span><i class="pm"></i>PM</span>
+            <span><i class="pm"></i>PM·반납</span>
             <span><i class="bd"></i>고장</span>
         }
     </div>
@@ -44,30 +45,31 @@
             </g>
         }
 
-        @* 시간축 *@
+        @* 시간축: 실제 시각. 자정 눈금에는 날짜를 표시하고 진하게 *@
         <rect x="0" y="0" width="@Fmt.N(Width)" height="@HeaderHeight" class="axis-bg" />
-        @for (var m = 0; m <= Fmt.Min(Result.Makespan) + TickMinutes; m += TickMinutes)
+        @for (var m = FirstTick; m <= Fmt.Min(Result.Makespan) + TickMinutes; m += TickMinutes)
         {
             var x = X(m);
+            var t = TimeSpan.FromMinutes(m);
             <g>
-                <line x1="@Fmt.N(x)" y1="@HeaderHeight" x2="@Fmt.N(x)" y2="@Fmt.N(Height)" class="grid" />
-                <text x="@Fmt.N(x + 4)" y="18" class="axis-label">@(m % 60 == 0 ? $"{m / 60}h" : $"{m / 60}h{m % 60:00}")</text>
+                <line x1="@Fmt.N(x)" y1="@HeaderHeight" x2="@Fmt.N(x)" y2="@Fmt.N(Height)" class="@((Fmt.PlanStart + t).TimeOfDay == TimeSpan.Zero ? "grid day" : "grid")" />
+                <text x="@Fmt.N(x + 4)" y="18" class="axis-label">@Fmt.Tick(t)</text>
             </g>
         }
         <line x1="@LabelWidth" y1="0" x2="@LabelWidth" y2="@Fmt.N(Height)" class="divider" />
 
-        @* 장비 정지 (PM / 고장) *@
+        @* 장비 정지 (PM / 반납 / 고장) *@
         @foreach (var d in Result.Downtimes)
         {
             var row = _tools.IndexOf(d.ToolId);
             if (row < 0) continue;
             var top = HeaderHeight + row * RowHeight + RowHeight * 0.12;
             var pm = d.Kind == APSFlow.Engine.Model.DowntimeKind.Scheduled;
-            <g class="tap" @onclick="() => ShowDowntime(d)">
-                <title>@d.Label @d.ToolId @Fmt.Clock(d.Start) ~ @Fmt.Clock(d.End) (@Fmt.Min(d.Duration)분)</title>
+            <g class="tap" @onclick="() => _downtime = d">
+                <title>@d.Label @d.ToolId @Fmt.At(d.Start) ~ @Fmt.At(d.End) (@Fmt.Dur(d.Duration))</title>
                 <rect x="@Fmt.N(X(d.Start.TotalMinutes))" y="@Fmt.N(top)" width="@Fmt.N(X(d.End.TotalMinutes) - X(d.Start.TotalMinutes))" height="@Fmt.N(RowHeight * 0.76)"
                       class="@(pm ? "down pm" : "down bd")" />
-                <text x="@Fmt.N(X(d.Start.TotalMinutes) + 4)" y="@Fmt.N(top + RowHeight * 0.38 + 4)" class="down-label">@(pm ? "PM" : "고장")</text>
+                <text x="@Fmt.N(X(d.Start.TotalMinutes) + 4)" y="@Fmt.N(top + RowHeight * 0.38 + 4)" class="down-label">@d.ShortLabel</text>
             </g>
         }
 
@@ -121,8 +123,8 @@
 @if (_downtime is { } dt)
 {
     <DetailModal Title="@($"{dt.ToolId} · {dt.Label}")" OnClose="() => _downtime = null"
-                 Rows="@([("시작", Fmt.Clock(dt.Start)), ("종료", Fmt.Clock(dt.End)), ("정지 시간", $"{Fmt.Min(dt.Duration)}분"),
-                          ("처리 방식", dt.Kind == APSFlow.Engine.Model.DowntimeKind.Scheduled ? "PM 전에 끝낼 수 없는 Lot은 시작하지 않음" : "처리 중이던 Lot은 멈췄다가 이어서 처리")])" />
+                 Rows="@([("시작", Fmt.At(dt.Start)), ("종료", Fmt.At(dt.End)), ("정지 시간", Fmt.Dur(dt.Duration)),
+                          ("처리 방식", dt.Kind == APSFlow.Engine.Model.DowntimeKind.Scheduled ? "정지 전에 끝낼 수 없는 Lot은 시작하지 않음" : "처리 중이던 Lot은 멈췄다가 이어서 처리")])" />
 }
 
 @code {
@@ -132,41 +134,53 @@
     private const int HeaderHeight = 28;
     private const int LabelWidth = 80;
 
-    private double _pixelsPerMinute = 2;
+    private double _pixelsPerMinute = 0.5;
+    private bool _zoomTouched;
     private List<string> _tools = [];
     private Dictionary<string, LotResult> _lots = [];
     private OperationRecord? _selected;
     private APSFlow.Engine.Model.Downtime? _downtime;
 
-    private void ShowDowntime(APSFlow.Engine.Model.Downtime d) => _downtime = d;
-
-    private static IReadOnlyList<(string, string)> OpRows(OperationRecord op, LotResult lot) =>
+    private IReadOnlyList<(string, string)> OpRows(OperationRecord op, LotResult lot) =>
     [
-        ("제품", lot.RouteId + (lot.Priority > 0 ? $" (우선순위 {lot.Priority})" : "")),
-        ("대기", $"{Fmt.Min(op.WaitTime)}분 (대기열 진입 {Fmt.Clock(op.QueueEntered)})"),
-        ("셋업", op.SetupTime > TimeSpan.Zero ? $"{Fmt.Min(op.SetupTime)}분" : "없음"),
-        ("공정", $"{Fmt.Clock(op.ProcessStart)} ~ {Fmt.Clock(op.End)} ({Fmt.Min(op.ProcessTime)}분)"),
-        .. (op.Interrupted > TimeSpan.Zero ? new[] { ("고장 정지", $"{Fmt.Min(op.Interrupted)}분") } : []),
-        ("Lot 납기", lot.DueTime is { } due ? $"{Fmt.Clock(due)} ({(lot.OnTime == true ? "준수" : $"{Fmt.Min(lot.Tardiness)}분 지연")})" : "없음"),
+        ("제품", lot.RouteId + (lot.Priority > 0 ? $" (우선순위 {lot.Priority})" : "") + (lot.IsWip ? " · 재공" : "")),
+        ("수주", Sim.OrderOf(lot.LotId) is { } o ? $"{o.Customer} · {o.Id}" : "-"),
+        ("대기", $"{Fmt.Dur(op.WaitTime)} (대기열 진입 {Fmt.At(op.QueueEntered)})"),
+        ("셋업", op.SetupTime > TimeSpan.Zero ? Fmt.Dur(op.SetupTime) : "없음"),
+        ("공정", $"{Fmt.At(op.ProcessStart)} ~ {Fmt.At(op.End)} ({Fmt.Dur(op.ProcessTime)})"),
+        .. (op.Interrupted > TimeSpan.Zero ? new[] { ("고장 정지", Fmt.Dur(op.Interrupted)) } : []),
+        ("Lot 납기", lot.DueTime is { } due ? $"{Fmt.At(due)} ({(lot.OnTime == true ? "준수 예상" : $"{Fmt.Dur(lot.Tardiness)} 지연 예상")})" : "없음"),
     ];
 
     protected override void OnParametersSet()
     {
         _tools = Result.Tools.Select(t => t.ToolId).ToList();
         _lots = Result.Lots.ToDictionary(l => l.LotId);
+        // 처음에는 전체 계획이 약 1600px 안에 들어오게 (확대·축소 버튼으로 조절)
+        if (!_zoomTouched)
+            _pixelsPerMinute = Math.Clamp(1600 / Math.Max(60, Result.Makespan.TotalMinutes), 0.1, 4);
     }
 
     private double X(double minutes) => LabelWidth + minutes * _pixelsPerMinute;
     private double Width => X(Result.Makespan.TotalMinutes) + 40;
     private double Height => HeaderHeight + _tools.Count * RowHeight + 1;
-    private int TickMinutes => _pixelsPerMinute >= 4 ? 30 : _pixelsPerMinute >= 1 ? 60 : 120;
 
-    private void Zoom(double factor) => _pixelsPerMinute = Math.Clamp(_pixelsPerMinute * factor, 0.25, 16);
+    /// <summary>눈금 간격(분): 눈금 사이가 70px 이상 되는 가장 작은 간격 (30분 ~ 12시간).</summary>
+    private int TickMinutes => new[] { 30, 60, 120, 240, 360, 720 }.FirstOrDefault(m => m * _pixelsPerMinute >= 70, 720);
+
+    /// <summary>첫 눈금: 계획 시작 이후 처음 오는 딱 떨어지는 시각 (예: 2시간 간격이면 08:00, 10:00 …).</summary>
+    private int FirstTick => ((int)Fmt.PlanStart.TimeOfDay.TotalMinutes % TickMinutes) is var r && r == 0 ? 0 : TickMinutes - r;
+
+    private void Zoom(double factor)
+    {
+        _zoomTouched = true;
+        _pixelsPerMinute = Math.Clamp(_pixelsPerMinute * factor, 0.1, 16);
+    }
 
     private string Tooltip(OperationRecord op) =>
         $"{op.LotId} ({_lots[op.LotId].RouteId}) {op.StepId} @ {op.ToolId}\n" +
-        $"대기 {Fmt.Min(op.WaitTime)}분 (대기열 진입 {Fmt.Clock(op.QueueEntered)})\n" +
-        (op.SetupTime > TimeSpan.Zero ? $"셋업 {Fmt.Min(op.SetupTime)}분\n" : "") +
-        $"공정 {Fmt.Clock(op.ProcessStart)} ~ {Fmt.Clock(op.End)} ({Fmt.Min(op.ProcessTime)}분)" +
+        $"대기 {Fmt.Dur(op.WaitTime)} (대기열 진입 {Fmt.At(op.QueueEntered)})\n" +
+        (op.SetupTime > TimeSpan.Zero ? $"셋업 {Fmt.Dur(op.SetupTime)}\n" : "") +
+        $"공정 {Fmt.At(op.ProcessStart)} ~ {Fmt.At(op.End)} ({Fmt.Dur(op.ProcessTime)})" +
         (op.Reason is { } r ? $"\n선택 사유: {r}" : "");
 }

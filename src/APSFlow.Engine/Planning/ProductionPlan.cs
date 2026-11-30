@@ -38,6 +38,9 @@ public sealed class ProductionPlan
 
     public TimeSpan BucketSize { get; }
     public IReadOnlyList<PlanBucket> Buckets { get; }
+
+    /// <summary>계획 시작 시점의 재공(이미 공장 안에 있던 Lot 수).</summary>
+    public int InitialWip { get; private init; }
     public IReadOnlyList<LotCommit> Commits { get; }
 
     /// <summary>시뮬레이션 결과를 bucketSize(예: 4시간 = 반 Shift) 단위 계획으로 묶는다.</summary>
@@ -58,7 +61,7 @@ public sealed class ProductionPlan
             var ops = result.Operations.Where(o => BucketOf(o.End) == b).ToList();
             buckets.Add(new PlanBucket(
                 b, start, end,
-                In: result.Lots.Count(l => BucketOf(l.ReleaseTime) == b),
+                In: result.Lots.Count(l => !l.IsWip && BucketOf(l.ReleaseTime) == b), // 재공 Lot은 이미 투입된 상태
                 Out: result.Lots.Count(l => BucketOf(l.CompletionTime) == b),
                 Moves: ops.Count,
                 WipAtEnd: result.Lots.Count(l => l.ReleaseTime < end && l.CompletionTime > end),
@@ -70,6 +73,6 @@ public sealed class ProductionPlan
             .Select(l => new LotCommit(l.LotId, l.RouteId, l.Priority, l.ReleaseTime, l.DueTime, l.CompletionTime))
             .ToList();
 
-        return new ProductionPlan(bucketSize, buckets, commits);
+        return new ProductionPlan(bucketSize, buckets, commits) { InitialWip = result.Lots.Count(l => l.IsWip) };
     }
 }

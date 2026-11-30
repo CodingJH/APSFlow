@@ -1,12 +1,19 @@
+using System.Globalization;
+using APSFlow.Engine.Enterprise;
 using APSFlow.Engine.Model;
 using Oracle.ManagedDataAccess.Client;
 
 namespace APSFlow.Data;
 
-/// <summary>기준 정보(장비 그룹, 장비, Route, Step, Q-time, Lot)를 DB와 주고받는다.</summary>
+/// <summary>
+/// 기준 정보(장비 그룹, 장비, Route, Step, Q-time, Lot)와 연계 데이터(ERP 품목·수주, MES 재공 위치·설비 이벤트)를 DB와 주고받는다.
+/// </summary>
 public sealed class FabRepository(string connectionString)
 {
-    /// <summary>DB의 기준 정보로 FabModel을 만든다.</summary>
+    private const string PlanStartKey = "PLAN_START";
+    private const string PlanStartFormat = "yyyy-MM-dd HH:mm";
+
+    /// <summary>DB의 기준 정보 + MES 재공·설비 이벤트로 FabModel을 만든다.</summary>
     public FabModel Load()
     {
         using var c = new OracleConnection(connectionString);
@@ -15,11 +22,11 @@ public sealed class FabRepository(string connectionString)
         var fab = new FabModel();
 
         fab.ToolGroups.AddRange(Db.Query(c,
-            "SELECT TOOL_GROUP_ID, NAME, SETUP_MIN FROM TOOL_GROUP ORDER BY TOOL_GROUP_ID",
+            "SELECT TOOL_GROUP_ID, NAME, SETUP_MIN FROM TOOL_GROUP ORDER BY SORT_ORDER, TOOL_GROUP_ID",
             r => new ToolGroup(r.Str("TOOL_GROUP_ID"), r.Str("NAME"), r.Minutes("SETUP_MIN"))));
 
         fab.Tools.AddRange(Db.Query(c,
-            "SELECT TOOL_ID, TOOL_GROUP_ID FROM TOOL ORDER BY TOOL_ID",
+            "SELECT T.TOOL_ID, T.TOOL_GROUP_ID FROM TOOL T JOIN TOOL_GROUP G ON G.TOOL_GROUP_ID = T.TOOL_GROUP_ID ORDER BY G.SORT_ORDER, T.TOOL_ID",
             r => new Tool(r.Str("TOOL_ID"), r.Str("TOOL_GROUP_ID"))));
 
         var steps = Db.Query(c,
@@ -39,14 +46,65 @@ public sealed class FabRepository(string connectionString)
 
         var routes = fab.Routes.ToDictionary(r => r.Id);
         fab.Lots.AddRange(Db.Query(c,
-            "SELECT LOT_ID, ROUTE_ID, RELEASE_MIN, PRIORITY, DUE_MIN FROM LOT ORDER BY RELEASE_MIN, LOT_ID",
-            r => new Lot(r.Str("LOT_ID"), routes[r.Str("ROUTE_ID")], r.Minutes("RELEASE_MIN"), r.Int("PRIORITY"), r.MinutesOrNull("DUE_MIN"))));
+            "SELECT LOT_ID, ROUTE_ID, RELEASE_MIN, PRIORITY, DUE_MIN, START_SEQ FROM LOT ORDER BY RELEASE_MIN, LOT_ID",
+            r => new Lot(r.Str("LOT_ID"), routes[r.Str("ROUTE_ID")], r.Minutes("RELEASE_MIN"), r.Int("PRIORITY"),
+                r.MinutesOrNull("DUE_MIN"), r.Int("START_SEQ") - 1)));
+
+        fab.Downtimes.AddRange(Db.Query(c,
+            "SELECT TOOL_ID, START_MIN, DURATION_MIN, EVENT_KIND, NOTE FROM TOOL_EVENT ORDER BY TOOL_ID, START_MIN",
+            r => new Downtime(r.Str("TOOL_ID"), r.Minutes("START_MIN"), r.Minutes("DURATION_MIN"),
+                r.Str("EVENT_KIND") == "DOWN" ? DowntimeKind.Unscheduled : DowntimeKind.Scheduled, r.StrOrNull("NOTE"))));
 
         return fab;
     }
 
-    /// <summary>기준 정보를 모두 지우고 주어진 FabModel로 바꾼다 (하나의 트랜잭션).</summary>
-    public void ReplaceAll(FabModel fab)
+    /// <summary>ERP 품목·수주, Lot-수주 연결, 계획 시작 시각, 연계 이력(최근 200건).</summary>
+    public EnterpriseData LoadEnterprise()
+    {
+        using var c = new OracleConnection(connectionString);
+        c.Open();
+
+        var start = Db.Query(c, "SELECT CONFIG_VALUE FROM APS_CONFIG WHERE CONFIG_KEY = :p_key", r => r.Str("CONFIG_VALUE"),
+                ("p_key", PlanStartKey))
+            .Select(v => DateTime.ParseExact(v, PlanStartFormat, CultureInfo.InvariantCulture))
+            .DefaultIfEmpty(DateTime.Today.AddHours(6))
+            .First();
+
+        var ent = new EnterpriseData { PlanStart = start };
+        ent.Products.AddRange(Db.Query(c, "SELECT PRODUCT_ID, NAME, FAMILY, ROUTE_ID FROM PRODUCT ORDER BY PRODUCT_ID",
+            r => new Product(r.Str("PRODUCT_ID"), r.Str("NAME"), r.Str("FAMILY"), r.Str("ROUTE_ID"))));
+        ent.Orders.AddRange(Db.Query(c,
+            "SELECT ORDER_ID, CUSTOMER, PRODUCT_ID, LOT_QTY, WAFER_QTY, DUE_MIN, ORDER_TYPE, RECEIVED_AT FROM SALES_ORDER ORDER BY ORDER_ID",
+            r => new SalesOrder(r.Str("ORDER_ID"), r.Str("CUSTOMER"), r.Str("PRODUCT_ID"), r.Int("LOT_QTY"), r.Int("WAFER_QTY"),
+                r.Minutes("DUE_MIN"), r.Str("ORDER_TYPE") == "URGENT" ? OrderType.Urgent : OrderType.Normal,
+                r.GetDateTime(r.GetOrdinal("RECEIVED_AT")))));
+        foreach (var link in Db.Query(c, "SELECT LOT_ID, ORDER_ID, WAFER_QTY, LOT_SOURCE FROM LOT WHERE ORDER_ID IS NOT NULL",
+                     r => new LotLink(r.Str("LOT_ID"), r.Str("ORDER_ID"), r.Int("WAFER_QTY"),
+                         r.Str("LOT_SOURCE") == "MES" ? LotSource.MesWip : LotSource.ErpPlanned)))
+            ent.Lots[link.LotId] = link;
+        ent.Interfaces.AddRange(Db.Query(c,
+            "SELECT RUN_AT, SYSTEM_NAME, DIRECTION, IF_NAME, RECORD_COUNT, STATUS, MESSAGE, REF_ID FROM IF_LOG " +
+            "ORDER BY IF_ID DESC FETCH FIRST 200 ROWS ONLY",
+            r => new InterfaceRecord(r.GetDateTime(r.GetOrdinal("RUN_AT")), r.Str("SYSTEM_NAME"), r.Str("DIRECTION"), r.Str("IF_NAME"),
+                r.Int("RECORD_COUNT"), r.Str("STATUS"), r.StrOrNull("MESSAGE"),
+                r.IsDBNull(r.GetOrdinal("REF_ID")) ? null : (long)r.GetDecimal(r.GetOrdinal("REF_ID")))));
+        ent.Interfaces.Reverse(); // 오래된 것부터
+        return ent;
+    }
+
+    /// <summary>연계 실행 기록 1건 추가 (예: 확정한 계획을 MES로 보냄).</summary>
+    public void AddInterface(InterfaceRecord record)
+    {
+        using var c = new OracleConnection(connectionString);
+        c.Open();
+        InsertInterface(c, null, record);
+    }
+
+    /// <summary>
+    /// 기준 정보를 모두 지우고 주어진 FabModel로 바꾼다 (하나의 트랜잭션).
+    /// enterprise가 있으면 ERP 품목·수주, 계획 시작 시각, 연계 이력도 함께 바꾼다. 시뮬레이션 실행 이력과 문의는 그대로 둔다.
+    /// </summary>
+    public void ReplaceAll(FabModel fab, EnterpriseData? enterprise = null)
     {
         var errors = fab.Validate();
         if (errors.Count > 0)
@@ -57,12 +115,20 @@ public sealed class FabRepository(string connectionString)
         using var tx = c.BeginTransaction();
 
         // FK 역순으로 삭제
-        foreach (var table in new[] { "LOT", "QTIME_CONSTRAINT", "ROUTE_STEP", "ROUTE", "TOOL", "TOOL_GROUP" })
+        foreach (var table in new[] { "SALES_ORDER", "PRODUCT", "TOOL_EVENT", "LOT", "QTIME_CONSTRAINT", "ROUTE_STEP", "ROUTE", "TOOL", "TOOL_GROUP" })
             Db.Execute(c, tx, $"DELETE FROM {table}");
+        if (enterprise is not null)
+        {
+            Db.Execute(c, tx, "DELETE FROM IF_LOG");
+            Db.Execute(c, tx, "DELETE FROM APS_CONFIG");
+        }
 
-        foreach (var g in fab.ToolGroups)
-            Db.Execute(c, tx, "INSERT INTO TOOL_GROUP (TOOL_GROUP_ID, NAME, SETUP_MIN) VALUES (:p_id, :p_name, :p_setup)",
-                ("p_id", g.Id), ("p_name", g.Name), ("p_setup", Db.ToMinutes(g.SetupTime)));
+        for (var i = 0; i < fab.ToolGroups.Count; i++)
+        {
+            var g = fab.ToolGroups[i];
+            Db.Execute(c, tx, "INSERT INTO TOOL_GROUP (TOOL_GROUP_ID, NAME, SETUP_MIN, SORT_ORDER) VALUES (:p_id, :p_name, :p_setup, :p_sort)",
+                ("p_id", g.Id), ("p_name", g.Name), ("p_setup", Db.ToMinutes(g.SetupTime)), ("p_sort", i + 1));
+        }
 
         foreach (var t in fab.Tools)
             Db.Execute(c, tx, "INSERT INTO TOOL (TOOL_ID, TOOL_GROUP_ID) VALUES (:p_id, :grp)",
@@ -89,10 +155,50 @@ public sealed class FabRepository(string connectionString)
         }
 
         foreach (var lot in fab.Lots)
-            Db.Execute(c, tx, "INSERT INTO LOT (LOT_ID, ROUTE_ID, RELEASE_MIN, PRIORITY, DUE_MIN) VALUES (:p_id, :route, :rel, :pri, :due)",
+        {
+            var link = enterprise?.Lots.GetValueOrDefault(lot.Id);
+            Db.Execute(c, tx,
+                "INSERT INTO LOT (LOT_ID, ROUTE_ID, RELEASE_MIN, PRIORITY, DUE_MIN, ORDER_ID, WAFER_QTY, START_SEQ, LOT_SOURCE) " +
+                "VALUES (:p_id, :route, :rel, :pri, :due, :p_order, :p_wafer, :p_seq, :p_source)",
                 ("p_id", lot.Id), ("route", lot.Route.Id), ("rel", Db.ToMinutes(lot.ReleaseTime)), ("pri", lot.Priority),
-                ("due", lot.DueTime is { } due ? Db.ToMinutes(due) : null));
+                ("due", lot.DueTime is { } due ? Db.ToMinutes(due) : null),
+                ("p_order", link?.OrderId), ("p_wafer", link?.WaferQty ?? 25), ("p_seq", lot.StartStepIndex + 1),
+                ("p_source", lot.IsWip ? "MES" : "ERP"));
+        }
+
+        foreach (var d in fab.Downtimes)
+            Db.Execute(c, tx,
+                "INSERT INTO TOOL_EVENT (TOOL_ID, START_MIN, DURATION_MIN, EVENT_KIND, NOTE) VALUES (:tool, :p_start, :p_dur, :p_kind, :p_note)",
+                ("tool", d.ToolId), ("p_start", Db.ToMinutes(d.Start)), ("p_dur", Db.ToMinutes(d.Duration)),
+                ("p_kind", d.Kind == DowntimeKind.Unscheduled ? "DOWN" : "PM"), ("p_note", d.Note));
+
+        if (enterprise is not null)
+        {
+            foreach (var p in enterprise.Products)
+                Db.Execute(c, tx, "INSERT INTO PRODUCT (PRODUCT_ID, NAME, FAMILY, ROUTE_ID) VALUES (:p_id, :p_name, :p_family, :route)",
+                    ("p_id", p.Id), ("p_name", p.Name), ("p_family", p.Family), ("route", p.RouteId));
+
+            foreach (var o in enterprise.Orders)
+                Db.Execute(c, tx,
+                    "INSERT INTO SALES_ORDER (ORDER_ID, CUSTOMER, PRODUCT_ID, LOT_QTY, WAFER_QTY, DUE_MIN, ORDER_TYPE, RECEIVED_AT) " +
+                    "VALUES (:p_id, :p_customer, :p_product, :p_lots, :p_wafers, :due, :p_type, :p_received)",
+                    ("p_id", o.Id), ("p_customer", o.Customer), ("p_product", o.ProductId), ("p_lots", o.LotQty), ("p_wafers", o.WaferQty),
+                    ("due", Db.ToMinutes(o.Due)), ("p_type", o.Type == OrderType.Urgent ? "URGENT" : "NORMAL"), ("p_received", o.ReceivedAt));
+
+            Db.Execute(c, tx, "INSERT INTO APS_CONFIG (CONFIG_KEY, CONFIG_VALUE) VALUES (:p_key, :p_value)",
+                ("p_key", PlanStartKey), ("p_value", enterprise.PlanStart.ToString(PlanStartFormat, CultureInfo.InvariantCulture)));
+
+            foreach (var r in enterprise.Interfaces)
+                InsertInterface(c, tx, r);
+        }
 
         tx.Commit();
     }
+
+    private static void InsertInterface(OracleConnection c, OracleTransaction? tx, InterfaceRecord r) =>
+        Db.Execute(c, tx,
+            "INSERT INTO IF_LOG (RUN_AT, SYSTEM_NAME, DIRECTION, IF_NAME, RECORD_COUNT, STATUS, MESSAGE, REF_ID) " +
+            "VALUES (:p_at, :p_system, :p_dir, :p_name, :p_count, :p_status, :p_message, :p_ref)",
+            ("p_at", r.At), ("p_system", r.System), ("p_dir", r.Direction), ("p_name", r.Name), ("p_count", r.Records),
+            ("p_status", r.Status), ("p_message", r.Message), ("p_ref", r.RefId));
 }

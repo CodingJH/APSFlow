@@ -1,15 +1,17 @@
-@* 장비 / 장비 그룹별 시간을 SEMI E10 상태(생산 · 계획 정지(셋업) · 대기)로 나눠 보여주는 표 *@
+@* 장비 / 장비 그룹별 시간을 SEMI E10 상태(생산 · 계획 정지 · 비계획 정지 · 대기)로 나눠 보여주는 표 *@
 
 <p class="legend">
     <span><i class="busy"></i>생산 (Productive)</span>
-    <span><i class="setup"></i>계획 정지 · 셋업 (Scheduled Down)</span>
+    <span><i class="setup"></i>계획 정지 · 셋업·PM (Scheduled Down)</span>
+    <span><i class="bdbar"></i>비계획 정지 · 고장 (Unscheduled Down)</span>
     <span><i class="standby"></i>대기 · WIP 없음 (Standby)</span>
 </p>
 
 <table class="table e10">
     <thead>
         <tr>
-            <th>장비</th><th class="num">생산</th><th class="num">셋업 <small>(회)</small></th><th class="num">대기</th>
+            <th>장비</th><th class="num">생산 <small>(시간)</small></th><th class="num">계획 정지 <small>(시간 · 셋업 회)</small></th>
+            <th class="num">고장 <small>(시간)</small></th><th class="num">대기 <small>(시간)</small></th>
             <th class="w-bar">E10 상태</th><th class="num" title="가용률 = (생산 + 대기) / 운영 시간">가용률</th>
             <th class="num" title="가동률 = 생산 / 운영 시간">가동률</th>
         </tr>
@@ -35,7 +37,7 @@
     </tbody>
 </table>
 <p class="note">
-    관측 기간 = 0 ~ Makespan(@Fmt.Min(Result.Makespan)분), 단위: 분. 고장 · PM · 엔지니어링은 아직 모델링하지 않아 0입니다.
+    관측 기간 = 계획 시작 ~ 마지막 Lot 완료 (@Fmt.Dur(Result.Makespan)). 계획 정지 = 셋업 + PM, 고장은 MES 설비 이벤트와 What-if 입력에서 옵니다.
     가용률이 높은데 가동률이 낮으면 장비가 아니라 <b>앞 공정에서 Lot이 오지 않는 것(WIP 부족)</b>이 원인입니다.
 </p>
 
@@ -44,12 +46,13 @@
 
     private static RenderFragment Cells(E10Breakdown e, int setupCount) =>
         @<text>
-            <td class="num">@Fmt.Min(e.Productive)</td>
-            <td class="num">@Fmt.Min(e.ScheduledDown) <small class="muted">(@setupCount)</small></td>
-            <td class="num">@Fmt.Min(e.Standby)</td>
+            <td class="num">@Fmt.Hours(e.Productive)</td>
+            <td class="num">@Fmt.Hours(e.ScheduledDown) <small class="muted">(@(setupCount)회)</small></td>
+            <td class="num">@(e.UnscheduledDown > TimeSpan.Zero ? Fmt.Hours(e.UnscheduledDown) : "-")</td>
+            <td class="num">@Fmt.Hours(e.Standby)</td>
             <td>
-                <div class="stack" title="생산 @Fmt.Pct(e.Share(E10State.Productive)) · 셋업 @Fmt.Pct(e.Share(E10State.ScheduledDown)) · 대기 @Fmt.Pct(e.Share(E10State.Standby))">
-                    <i class="busy" style="width:@Fmt.N(e.Share(E10State.Productive) * 100)%"></i><i class="setup" style="width:@Fmt.N(e.Share(E10State.ScheduledDown) * 100)%"></i><i class="standby" style="width:@Fmt.N(e.Share(E10State.Standby) * 100)%"></i>
+                <div class="stack" title="생산 @Fmt.Pct(e.Share(E10State.Productive)) · 계획 정지 @Fmt.Pct(e.Share(E10State.ScheduledDown)) · 고장 @Fmt.Pct(e.Share(E10State.UnscheduledDown)) · 대기 @Fmt.Pct(e.Share(E10State.Standby))">
+                    <i class="busy" style="width:@Fmt.N(e.Share(E10State.Productive) * 100)%"></i><i class="setup" style="width:@Fmt.N(e.Share(E10State.ScheduledDown) * 100)%"></i><i class="bdbar" style="width:@Fmt.N(e.Share(E10State.UnscheduledDown) * 100)%"></i><i class="standby" style="width:@Fmt.N(e.Share(E10State.Standby) * 100)%"></i>
                 </div>
             </td>
             <td class="num">@Fmt.Pct(e.UptimeRatio)</td>

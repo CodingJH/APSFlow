@@ -1,0 +1,156 @@
+@page "/integration"
+@inject SimulationService Sim
+
+
+<div class="page-head">
+    <PageHeading Href="integration" />
+    <div class="toolbar">
+        <span class="sub">계획 시작 @Ent.PlanStart.ToString("yyyy-MM-dd HH:mm") · 출처 @Sim.DataSource</span>
+        <button class="btn" @onclick="Sim.Reload">↻ 다시 수신</button>
+    </div>
+    <p class="sub">APS는 ERP에서 <b>무엇을 언제까지</b>(수주·납기), MES에서 <b>지금 공장 상태</b>(재공 위치·설비 고장·PM)를 받아 계획을 만들고, 확정한 계획(작업 지시)을 MES로 보냅니다.</p>
+</div>
+
+@* 연계 흐름도 *@
+<section class="card">
+    <h2>데이터 흐름</h2>
+    @* 상자 사이를 넓게 두고, 화살표 설명은 상자 위·아래에 둔다 (상자와 글자가 겹치지 않게) *@
+    <svg class="chart flow-diagram" viewBox="0 0 800 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ERP, APS, MES 연계 흐름">
+        <defs>
+            <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M0,0 L10,5 L0,10 z" fill="#6b7a90" />
+            </marker>
+        </defs>
+        @Box(10, 70, "ERP", "전사 자원 관리", $"수주 {Ent.Orders.Count}건 · 품목 {Ent.Products.Count}종", "#3478c6")
+        @Box(310, 70, "APS", "계획·스케줄링 (APSFlow)", $"Lot {Sim.Fab.Lots.Count} · 장비 {Sim.Fab.Tools.Count}대", "#14213a")
+        @Box(610, 70, "MES", "제조 실행 시스템", $"재공 {Sim.Fab.Lots.Count(l => l.IsWip)} Lot · 설비 이벤트 {Sim.Fab.Downtimes.Count}", "#2ea06e")
+
+        <line x1="192" y1="112" x2="306" y2="112" stroke="#6b7a90" stroke-width="2" marker-end="url(#arr)" />
+        <text x="250" y="60" class="axis-label" text-anchor="middle">수주·납기·품목</text>
+        <line x1="250" y1="64" x2="250" y2="108" stroke="#c9d2de" stroke-width="1" />
+
+        <line x1="492" y1="96" x2="606" y2="96" stroke="#6b7a90" stroke-width="2" marker-end="url(#arr)" />
+        <text x="550" y="40" class="axis-label" text-anchor="middle">작업 지시</text>
+        <text x="550" y="56" class="axis-label" text-anchor="middle">(확정 계획)</text>
+        <line x1="550" y1="60" x2="550" y2="92" stroke="#c9d2de" stroke-width="1" />
+        <line x1="608" y1="130" x2="494" y2="130" stroke="#6b7a90" stroke-width="2" marker-end="url(#arr)" />
+        <text x="550" y="180" class="axis-label" text-anchor="middle">재공 위치 · 설비 상태</text>
+        <line x1="550" y1="134" x2="550" y2="168" stroke="#c9d2de" stroke-width="1" />
+
+        <path d="M 400 156 C 400 210, 100 210, 100 160" fill="none" stroke="#9aa7b8" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arr)" />
+        <text x="250" y="232" class="axis-label" text-anchor="middle">납기 회신 (수주별 예상 완료)</text>
+    </svg>
+</section>
+
+<div class="kpis">
+    <div class="kpi"><span>ERP 수주</span><strong>@Ent.Orders.Count <small>건 · 긴급 @Ent.Orders.Count(o => o.Type == OrderType.Urgent)</small></strong></div>
+    <div class="kpi"><span>MES 재공 (WIP)</span><strong>@Sim.Fab.Lots.Count(l => l.IsWip) <small>Lot</small></strong></div>
+    <div class="kpi"><span>투입 예정 (ERP)</span><strong>@Sim.Fab.Lots.Count(l => !l.IsWip) <small>Lot</small></strong></div>
+    <div class="kpi @(Sim.Fab.Downtimes.Any(d => d.Kind == DowntimeKind.Unscheduled && d.Start == TimeSpan.Zero) ? "bad" : "")">
+        <span>설비 이벤트</span><strong>@Sim.Fab.Downtimes.Count <small>건 · 고장 @Sim.Fab.Downtimes.Count(d => d.Kind == DowntimeKind.Unscheduled)</small></strong>
+    </div>
+    <div class="kpi @(Recent.Any(r => r.Status != "OK") ? "bad" : "good")">
+        <span>최근 24시간 연계</span><strong>@Recent.Count <small>회 · 경고 @Recent.Count(r => r.Status != "OK")</small></strong>
+    </div>
+</div>
+
+<div class="grid2">
+    <section class="card">
+        <h2>ERP 수주 <small>@Ent.Orders.Count 건</small></h2>
+        <div class="scroll-x">
+            <table class="table cards-sm">
+                <thead><tr><th>수주</th><th>고객</th><th>제품</th><th class="num">수량</th><th class="num">납기</th><th class="num hide-sm">접수</th></tr></thead>
+                <tbody>
+                    @foreach (var o in Ent.Orders.OrderBy(o => o.Due))
+                    {
+                        <tr>
+                            <td>@o.Id @if (o.Type == OrderType.Urgent) { <span class="tag hot">긴급</span> }</td>
+                            <td data-label="고객">@o.Customer</td>
+                            <td data-label="제품">@(Ent.Products.FirstOrDefault(p => p.Id == o.ProductId)?.Name ?? o.ProductId)</td>
+                            <td class="num" data-label="수량">@o.LotQty Lot <small class="muted">(@o.WaferQty 매)</small></td>
+                            <td class="num" data-label="납기">@Fmt.At(o.Due)</td>
+                            <td class="num hide-sm">@o.ReceivedAt.ToString("MM'/'dd HH:mm")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <p class="note">수주별 예상 완료와 납기 여유시간은 <a href="">생산 계획 대시보드</a>에서 볼 수 있습니다.</p>
+    </section>
+
+    <section class="card">
+        <h2>MES 재공 위치 <small>장비 그룹별 대기 Lot (계획 시작 시점)</small></h2>
+        @{ var maxWip = Math.Max(1, WipByGroup.Max(x => x.Count)); }
+        @foreach (var (group, count, lots) in WipByGroup)
+        {
+            <div class="cap-row">
+                <b>@group</b>
+                <div class="cap-bar" title="@string.Join(", ", lots)"><i class="load ok" style="width:@Fmt.N(count * 100.0 / maxWip)%"></i></div>
+                <span class="num">@count <small class="muted">Lot</small></span>
+            </div>
+        }
+        <h2 class="mt">설비 상태 <small>MES 설비 이벤트</small></h2>
+        <table class="table">
+            <thead><tr><th>장비</th><th>상태</th><th class="num">시작</th><th class="num">기간</th></tr></thead>
+            <tbody>
+                @foreach (var d in Sim.Fab.Downtimes.OrderBy(d => d.Start))
+                {
+                    <tr>
+                        <td>@d.ToolId</td>
+                        <td><span class="sev @(d.Kind == DowntimeKind.Unscheduled ? "error" : "info")">@(d.Kind == DowntimeKind.Unscheduled ? "고장" : "PM 예정")</span> <small class="muted">@d.Note</small></td>
+                        <td class="num">@Fmt.At(d.Start)</td>
+                        <td class="num">@Fmt.Dur(d.Duration)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </section>
+</div>
+
+<section class="card">
+    <h2>연계 이력 <small>최근 @Math.Min(40, Ent.Interfaces.Count)건 · 최신순</small></h2>
+    <div class="scroll-x">
+        <table class="table cards-sm">
+            <thead><tr><th>시각</th><th>시스템</th><th>방향</th><th>인터페이스</th><th class="num">건수</th><th>상태</th><th>내용</th></tr></thead>
+            <tbody>
+                @foreach (var r in Ent.Interfaces.AsEnumerable().Reverse().Take(40))
+                {
+                    <tr>
+                        <td>@r.At.ToString("MM'/'dd HH:mm")</td>
+                        <td data-label="시스템">@r.System</td>
+                        <td data-label="방향">@(r.Direction == "IN" ? $"{r.System} → APS" : $"APS → {r.System}")</td>
+                        <td data-label="인터페이스">@r.Name</td>
+                        <td class="num" data-label="건수">@r.Records</td>
+                        <td data-label="상태"><span class="sev @(r.Status switch { "OK" => "ok", "WARN" => "warning", _ => "error" })">@r.Status</span></td>
+                        <td class="muted" data-label="내용">@(r.RefId is { } id ? $"계획 #{id} · " : "")@r.Message</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <p class="note">작업 계획 화면에서 <b>계획 확정 · MES 전송</b>을 누르면 "APS → MES 작업 지시" 기록이 추가됩니다.</p>
+</section>
+
+@code {
+    private EnterpriseData Ent => Sim.Enterprise;
+
+    private List<InterfaceRecord> Recent => Ent.Interfaces.Where(r => r.At >= Ent.PlanStart.AddHours(-24)).ToList();
+
+    /// <summary>재공 Lot이 지금 기다리는 Step의 장비 그룹별 개수 (공정 흐름 순).</summary>
+    private List<(string Group, int Count, List<string> Lots)> WipByGroup =>
+        Sim.Fab.ToolGroups.Select(g =>
+        {
+            var lots = Sim.Fab.Lots.Where(l => l.IsWip && l.Route.Steps[l.StartStepIndex].ToolGroupId == g.Id).Select(l => l.Id).ToList();
+            return (g.Id, lots.Count, lots);
+        }).ToList();
+
+    private static RenderFragment Box(double x, double y, string title, string subtitle, string detail, string color) => __builder =>
+    {
+        <g>
+            <rect x="@x" y="@y" width="180" height="84" rx="10" fill="@color" />
+            <text x="@(x + 90)" y="@(y + 30)" fill="#fff" font-size="20" font-weight="700" text-anchor="middle">@title</text>
+            <text x="@(x + 90)" y="@(y + 50)" fill="#dfe8f5" font-size="11.5" text-anchor="middle">@subtitle</text>
+            <text x="@(x + 90)" y="@(y + 70)" fill="#fff" font-size="11.5" text-anchor="middle">@detail</text>
+        </g>
+    };
+}

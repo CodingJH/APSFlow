@@ -23,7 +23,7 @@
     var top = _analysis.LateWaitByGroup.FirstOrDefault();
     <div class="kpis">
         <div class="kpi @(late.Count > 0 ? "bad" : "good")"><span>지연 Lot</span><strong>@late.Count <small>/ @_result.Lots.Count Lot</small></strong></div>
-        <div class="kpi"><span>납기 지연 합계</span><strong>@Fmt.Min(_result.TotalTardiness) <small>분</small></strong></div>
+        <div class="kpi"><span>납기 지연 합계</span><strong>@Fmt.Hours(_result.TotalTardiness) <small>시간</small></strong></div>
         <div class="kpi"><span>주요 원인</span><strong>@(top.Wait > TimeSpan.Zero ? top.Group : "-") <small>@(top.Wait > TimeSpan.Zero ? $"지연 Lot 대기의 {top.Share:P0}" : "")</small></strong></div>
         <div class="kpi"><span>지연 Lot 평균 대기 비중</span><strong>@(late.Count == 0 ? "-" : late.Average(l => l.WaitShare).ToString("P0")) <small>of CT</small></strong></div>
     </div>
@@ -43,7 +43,7 @@
                     <div class="cap-row">
                         <b>@group</b>
                         <div class="cap-bar"><i class="load short" style="width:@Fmt.N(wait.TotalMinutes / maxWait * 100)%"></i></div>
-                        <span class="num">@Fmt.Min(wait)분 <small class="muted">@share.ToString("P0")</small></span>
+                        <span class="num">@Fmt.Dur(wait) <small class="muted">@share.ToString("P0")</small></span>
                     </div>
                 }
                 <p class="note">대기가 한 그룹에 몰려 있으면 그 그룹이 병목입니다. <a href="whatif">What-if</a>에서 장비 증설이나 셋업 단축 효과를 확인하세요.</p>
@@ -77,10 +77,10 @@
                     <tr class="@(_selected == l ? "sel" : "")" @onclick="() => _selected = l">
                         <td>@l.Lot.LotId @if (SimulationService.IsHot(_result, l.Lot)) { <span class="tag hot">HOT</span> }</td>
                         <td class="hide-sm" data-label="제품"><i class="dot" style="background:@Sim.ColorOfRoute(l.Lot.RouteId)"></i>@l.Lot.RouteId</td>
-                        <td class="num @(l.Lot.OnTime == false ? "bad-text" : "")" data-label="지연">@(l.Lot.OnTime == false ? $"+{Fmt.Min(l.Lot.Tardiness)}" : "-")</td>
-                        <td class="num hide-sm" data-label="CT">@Fmt.Min(l.Lot.CycleTime)</td>
+                        <td class="num @(l.Lot.OnTime == false ? "bad-text" : "")" data-label="지연">@(l.Lot.OnTime == false ? $"+{Fmt.Dur(l.Lot.Tardiness)}" : "-")</td>
+                        <td class="num hide-sm" data-label="CT">@Fmt.Dur(l.Lot.CycleTime)</td>
                         <td data-label="CT 구성">
-                            <div class="stack" title="공정 @Fmt.Min(l.Process) · 셋업 @Fmt.Min(l.Setup) · 대기 @Fmt.Min(l.Wait) · 고장 @Fmt.Min(l.Interrupted) (분)">
+                            <div class="stack" title="공정 @Fmt.Dur(l.Process) · 셋업 @Fmt.Dur(l.Setup) · 대기 @Fmt.Dur(l.Wait) · 고장 @Fmt.Dur(l.Interrupted)">
                                 <i class="busy" style="width:@Fmt.N(l.Process.TotalMinutes / ct * 100)%"></i><i class="setup" style="width:@Fmt.N(l.Setup.TotalMinutes / ct * 100)%"></i><i class="waitbar" style="width:@Fmt.N(l.Wait.TotalMinutes / ct * 100)%"></i><i class="bdbar" style="width:@Fmt.N(l.Interrupted.TotalMinutes / ct * 100)%"></i>
                             </div>
                         </td>
@@ -95,10 +95,10 @@
 @if (_step is { } st)
 {
     <DetailModal Title="@($"{st.LotId} · {st.StepId} @ {st.ToolId}")" OnClose="() => _step = null"
-                 Rows="@([("대기열 진입", Fmt.Clock(st.QueueEntered)), ("대기", $"{Fmt.Min(st.WaitTime)}분"),
-                          ("셋업", st.SetupTime > TimeSpan.Zero ? $"{Fmt.Min(st.SetupTime)}분" : "없음"),
-                          ("공정", $"{Fmt.Clock(st.ProcessStart)} ~ {Fmt.Clock(st.End)} ({Fmt.Min(st.ProcessTime)}분)"),
-                          ("고장 정지", st.Interrupted > TimeSpan.Zero ? $"{Fmt.Min(st.Interrupted)}분" : "없음")])" />
+                 Rows="@([("대기열 진입", Fmt.At(st.QueueEntered)), ("대기", Fmt.Dur(st.WaitTime)),
+                          ("셋업", st.SetupTime > TimeSpan.Zero ? Fmt.Dur(st.SetupTime) : "없음"),
+                          ("공정", $"{Fmt.At(st.ProcessStart)} ~ {Fmt.At(st.End)} ({Fmt.Dur(st.ProcessTime)})"),
+                          ("고장 정지", st.Interrupted > TimeSpan.Zero ? Fmt.Dur(st.Interrupted) : "없음")])" />
 }
 
 @code {
@@ -135,15 +135,15 @@
                     <rect width="6" height="6" fill="#e3e3e3" /><line x1="0" y1="0" x2="0" y2="6" stroke="#9a9a9a" stroke-width="2" />
                 </pattern>
             </defs>
-            <text x="@Label" y="11" class="axis-label">@Fmt.Clock(lot.Lot.ReleaseTime) 투입</text>
-            <text x="@(W - 10)" y="11" class="axis-label" text-anchor="end">@Fmt.Clock(lot.Lot.CompletionTime) 완료</text>
+            <text x="@Label" y="11" class="axis-label">@(lot.Lot.IsWip ? $"{Fmt.At(lot.Lot.ReleaseTime)} 계획 시작 (재공)" : $"{Fmt.At(lot.Lot.ReleaseTime)} 투입")</text>
+            <text x="@(W - 10)" y="11" class="axis-label" text-anchor="end">@Fmt.At(lot.Lot.CompletionTime) 완료</text>
             @for (var i = 0; i < lot.History.Count; i++)
             {
                 var o = lot.History[i];
                 var y = Top + i * RowH;
                 <g class="tap" @onclick="() => _step = o">
                     <rect x="0" y="@Fmt.N(y)" width="@W" height="@RowH" class="hit" />
-                    <title>@o.StepId @@ @o.ToolId · 대기 @Fmt.Min(o.WaitTime)분 · 셋업 @Fmt.Min(o.SetupTime)분 · 공정 @Fmt.Min(o.ProcessTime)분@(o.Interrupted > TimeSpan.Zero ? $" · 고장 정지 {Fmt.Min(o.Interrupted)}분" : "")</title>
+                    <title>@o.StepId @@ @o.ToolId · 대기 @Fmt.Dur(o.WaitTime) · 셋업 @Fmt.Dur(o.SetupTime) · 공정 @Fmt.Dur(o.ProcessTime)@(o.Interrupted > TimeSpan.Zero ? $" · 고장 정지 {Fmt.Dur(o.Interrupted)}" : "")</title>
                     <text x="4" y="@Fmt.N(y + 15)" class="axis-label">@o.StepId · @o.ToolGroupId</text>
                     <rect x="@Fmt.N(X(o.QueueEntered))" y="@Fmt.N(y + 8)" width="@Fmt.N(X(o.Start) - X(o.QueueEntered))" height="4" fill="#f2b8bf" />
                     @if (o.SetupTime > TimeSpan.Zero)
@@ -157,7 +157,7 @@
             {
                 <g>
                     <line x1="@Fmt.N(X(due))" y1="@Top" x2="@Fmt.N(X(due))" y2="@Fmt.N(h - 4)" stroke="var(--hot)" stroke-width="2" stroke-dasharray="4 3" />
-                    <text x="@Fmt.N(X(due) + 4)" y="@Fmt.N(h - 6)" class="axis-label">납기 @Fmt.Clock(due)</text>
+                    <text x="@Fmt.N(X(due) + 4)" y="@Fmt.N(h - 6)" class="axis-label">납기 @Fmt.At(due)</text>
                 </g>
             }
         </svg>

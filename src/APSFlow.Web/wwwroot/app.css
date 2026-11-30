@@ -723,3 +723,59 @@ input.ime-masked { color: transparent !important; caret-color: transparent; }
     animation: mask-caret-blink 1.06s step-end infinite;
 }
 @keyframes mask-caret-blink { 50% { opacity: 0; } }
+
+/* ───────── 공통 보조 ───────── */
+/* 체크박스 + 글자: 표·카드 안에서 체크박스와 글자가 같은 높이에 오고, 위 요소와 간격을 둔다 */
+.check { display: inline-flex; align-items: center; gap: 8px; min-height: var(--control-h); font-size: var(--fs-sm); cursor: pointer; }
+.check input[type="checkbox"] { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--accent); }
+.check.mt { margin-top: 12px; }
+.toolbar > label:has(input[type="checkbox"]) input[type="checkbox"] { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+
+/* 실행 결과 안내 (작업 계획 화면) */
+.run-msg { margin: 0; padding: 8px 12px; border-radius: 8px; background: #eef3fb; color: #2a4b7c; font-size: var(--fs-sm); line-height: 1.5; }
+.run-msg.ok { background: var(--good-bg); color: var(--good); }
+.run-msg.bad { background: #fde4e7; color: var(--bad); }
+.plan-stamp { margin: 0; font-size: var(--fs-xs); color: var(--muted); }
+
+.legend .bdbar { background: #d0313f; }
+.gantt .grid.day { stroke: #9aa7b8; stroke-width: 1.5; }
+.table tr.best-row td { background: var(--good-bg); }
+.table.form small.at { display: block; margin-top: 2px; font-size: 11px; }
+label.inline { display: inline-flex; align-items: center; gap: 4px; margin-right: 10px; font-size: var(--fs-sm); white-space: nowrap; }
+input.short { width: 72px; }
+
+/* 실험 설계: 요인 행 (요인 선택 + 요인 종류에 맞는 수준 입력) */
+.factor-rows { display: flex; flex-direction: column; gap: 10px; }
+.factor-row { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+.factor-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.factor-head select { min-width: 220px; }
+.factor-head .muted { font-size: var(--fs-xs); }
+.factor-levels { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.range-input { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.range-input label { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); }
+.range-input input { width: 90px; }
+.level-summary { font-size: var(--fs-xs); color: var(--muted); }
+
+.flow-diagram { max-width: 760px; }
+
+/* 개발 명세 (/dev/spec) — SVG 도면 글자 (인쇄용은 dev-spec-print.css) */
+.spec .d-svg svg { display: block; width: 100%; height: auto; }
+.spec .d-t { font-size: 11px; fill: #4b5563; }
+.spec .d-h { font-size: 13px; font-weight: 700; fill: #4b5563; }
+.spec .d-th { font-size: 12px; font-weight: 700; fill: #fff; }
+.spec .d-col { font-size: 11px; fill: #2a2f36; }
+.spec .d-key { font-size: 9.5px; font-weight: 700; fill: #c0466b; }
+.spec code { font-family: Consolas, "Courier New", monospace; font-size: .92em; background: #f2f4f7; padding: 0 4px; border-radius: 3px; }
+.spec pre.g-code { white-space: pre; line-height: 1.6; }
+.spec .g-table.tables td:nth-child(2) { white-space: nowrap; }
+
+/* What-if ④ 돌발 상황: 종류·대상 선택이 잘리지 않게, 내용 칸은 줄바꿈 허용 */
+.table.events select { width: auto; max-width: none; }
+.table.events td:nth-child(1) select { min-width: 120px; }
+.table.events td:nth-child(2) select { min-width: 200px; }
+.table.events td:nth-child(3) input { width: 80px; }
+.table.events td:nth-child(4) { min-width: 300px; }
+.table.events small.hint { display: block; margin-top: 4px; }
+.table.events label.inline input { width: 70px; }
+.table.responses td:first-child { min-width: 230px; }

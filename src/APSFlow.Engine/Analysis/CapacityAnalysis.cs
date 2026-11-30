@@ -69,7 +69,8 @@ public static class CapacityAnalysis
         if (horizon <= TimeSpan.Zero)
             throw new ArgumentOutOfRangeException(nameof(horizon));
 
-        var steps = model.Lots.SelectMany(l => l.Route.Steps).ToList();
+        // 계획 기간 안에 투입되는 Lot의 남은 Step (재공 Lot은 지금 기다리는 Step부터)
+        var steps = model.Lots.Where(l => l.ReleaseTime < horizon).SelectMany(l => l.Route.Steps.Skip(l.StartStepIndex)).ToList();
 
         return model.ToolGroups.Select(g =>
         {

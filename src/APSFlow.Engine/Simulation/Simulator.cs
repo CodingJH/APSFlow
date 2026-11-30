@@ -36,7 +36,7 @@ public sealed class Simulator
             throw new InvalidOperationException("모델 오류:" + Environment.NewLine + string.Join(Environment.NewLine, errors));
 
         // 원본 모델의 Lot 상태를 바꾸지 않도록 시뮬레이션용 복사본을 쓴다 (여러 번 실행 가능).
-        var lots = _model.Lots.Select(l => new Lot(l.Id, l.Route, l.ReleaseTime, l.Priority, l.DueTime)).ToList();
+        var lots = _model.Lots.Select(l => l.Clone()).ToList();
 
         var groups = _model.ToolGroups.ToDictionary(g => g.Id);
         var queues = _model.ToolGroups.ToDictionary(g => g.Id, _ => new List<QueuedLot>());
@@ -109,7 +109,7 @@ public sealed class Simulator
 
                         lot.CompleteStep();
                         if (lot.Status == LotStatus.Completed)
-                            lotResults.Add(new LotResult(lot.Id, lot.Priority, lot.ReleaseTime, now, waitTotals[lot.Id], lot.DueTime, lot.Route.Id));
+                            lotResults.Add(new LotResult(lot.Id, lot.Priority, lot.ReleaseTime, now, waitTotals[lot.Id], lot.DueTime, lot.Route.Id, lot.StartStepIndex));
                         else
                             Schedule(now, new LotArrived(lot)); // 같은 시각에 다음 Step 대기열로 이동
                         break;
@@ -186,10 +186,11 @@ public sealed class Simulator
         }
 
         // Step을 시작하는 순간, 이 Step에서 끝나는 Q-time 제약을 지켰는지 확인
+        // (재공 Lot이 계획 시작 전에 끝낸 Step에서 시작하는 Q-time은 끝난 시각을 모르므로 확인하지 않는다)
         void RecordQTimeViolations(Lot lot, TimeSpan start)
         {
             var ends = stepEndTimes[lot.Id];
-            foreach (var q in lot.Route.QTimes.Where(q => q.ToStepId == lot.CurrentStep!.Id))
+            foreach (var q in lot.Route.QTimes.Where(q => q.ToStepId == lot.CurrentStep!.Id && ends.ContainsKey(q.FromStepId)))
             {
                 var actual = start - ends[q.FromStepId];
                 if (actual > q.Limit)

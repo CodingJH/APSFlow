@@ -25,7 +25,8 @@
             </select>
         </label>
     </div>
-    <p class="sub">한 번의 시뮬레이션에서 <b>작업 계획</b>(설비별 Lot 순서)과 <b>생산 계획</b>(구간별 투입·산출·재공), <b>납기 약속</b>(Lot별 예상 완료)을 함께 만듭니다. 계획과 작업 일정이 같은 모델에서 나오므로 서로 어긋나지 않습니다.</p>
+    <p class="sub">ERP 수주와 MES 재공·설비 상태를 받아, 한 번의 시뮬레이션으로 <b>작업 계획</b>(설비별 Lot 순서)과 <b>생산 계획</b>(구간별 투입·산출·재공), <b>납기 약속</b>(수주·Lot별 예상 완료)을 함께 만듭니다. 계획과 작업 일정이 같은 모델에서 나오므로 서로 어긋나지 않습니다.</p>
+    <p class="plan-stamp">계획 시작 <b>@Sim.Enterprise.PlanStart.ToString("yyyy-MM-dd HH:mm")</b> · 데이터 @Sim.DataSource (@Sim.LoadedAt.ToString("HH:mm") 읽음)@if (Sim.LastReleased is { } rel) { <text> · 최근 확정 계획 <b>#@rel.RefId</b> (@rel.At.ToString("MM'/'dd HH:mm"))</text> }</p>
 </div>
 
 @if (_result is not null && _plan is not null)
@@ -35,8 +36,8 @@
         <div class="kpi @(_result.OnTimeRate >= 0.9 ? "good" : _result.OnTimeRate < 0.5 ? "bad" : "")">
             <span>납기 준수율</span><strong>@_result.OnTimeRate.ToString("P0") <small>@(_result.Lots.Count - _result.LateLotCount)/@_result.Lots.Count Lot</small></strong>
         </div>
-        <div class="kpi"><span>생산량 (완료 Lot)</span><strong>@_result.Lots.Count <small>Lot / @Fmt.Min(_result.Makespan)분</small></strong></div>
-        <div class="kpi"><span>평균 Cycle Time</span><strong>@Fmt.Min(_result.AverageCycleTime) <small>분</small></strong></div>
+        <div class="kpi"><span>계획 물량</span><strong>@_result.Lots.Count <small>Lot (재공 @_plan.InitialWip · 신규 @(_result.Lots.Count - _plan.InitialWip)) / @Fmt.Dur(_result.Makespan)</small></strong></div>
+        <div class="kpi"><span>평균 Cycle Time</span><strong>@Fmt.Hours(_result.AverageCycleTime) <small>시간</small></strong></div>
         <div class="kpi"><span>최대 재공 (WIP)</span><strong>@_plan.Buckets.Max(b => b.WipAtEnd) <small>Lot</small></strong></div>
         <div class="kpi">
             <span>병목 그룹 (생산 + 셋업)</span>
@@ -81,7 +82,7 @@
             <div class="scroll-x">
                 <table class="table heat">
                     <thead>
-                        <tr><th>그룹</th>@foreach (var b in _plan.Buckets) { <th class="num">@Fmt.Clock(b.Start)</th> }</tr>
+                        <tr><th>그룹</th>@foreach (var b in _plan.Buckets) { <th class="num">@Fmt.At(b.Start)</th> }</tr>
                     </thead>
                     <tbody>
                         @{ var maxMove = Math.Max(1, _plan.Buckets.SelectMany(b => b.MovesByGroup.Values).Max()); }
@@ -103,8 +104,32 @@
     </div>
 
     <section class="card">
-        <h2>납기 약속 (Commit) <small>예상 완료 vs 납기</small></h2>
-        <p class="card-desc">여유가 음수면 지연입니다. 카드를 누르면 상세 내용을 볼 수 있습니다.</p>
+        <h2>수주별 납기 약속 <small>ERP 수주 @(_orders.Count)건 · 주문의 마지막 Lot 예상 완료 vs 납기</small></h2>
+        <div class="scroll-x">
+            <table class="table cards-sm">
+                <thead><tr><th>수주</th><th>고객</th><th>제품</th><th class="num">Lot <small>(재공)</small></th><th class="num">납기</th><th class="num">예상 완료</th><th class="num">여유시간</th></tr></thead>
+                <tbody>
+                    @foreach (var o in _orders)
+                    {
+                        <tr>
+                            <td>@o.Order.Id @if (o.Order.Type == APSFlow.Engine.Enterprise.OrderType.Urgent) { <span class="tag hot">긴급</span> }</td>
+                            <td data-label="고객">@o.Order.Customer</td>
+                            <td data-label="제품">@o.ProductName</td>
+                            <td class="num" data-label="Lot">@o.Lots <small class="muted">(@o.WipLots)</small></td>
+                            <td class="num" data-label="납기">@Fmt.At(o.Order.Due)</td>
+                            <td class="num" data-label="예상 완료">@Fmt.At(o.ExpectedCompletion)</td>
+                            <td class="num @(o.OnTime ? "good-text" : "bad-text")" data-label="여유시간">@(o.OnTime ? "+" : "−")@Fmt.Dur(o.Margin)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <p class="note">수주는 ERP에서, 재공 Lot의 현재 위치는 MES에서 받습니다. 지연 예상 주문은 <a href="whatif">What-if › 돌발 상황 대응</a>에서 대응안을 비교해 보세요.</p>
+    </section>
+
+    <section class="card">
+        <h2>Lot별 납기 약속 (Commit) <small>예상 완료 vs 납기</small></h2>
+        <p class="card-desc">여유시간이 음수면 지연되고 있는 것 입니다. 카드를 누르면 상세 내용을 볼 수 있습니다.</p>
         <div class="commit-grid">
             @foreach (var c in _plan.Commits.OrderBy(c => c.Margin ?? TimeSpan.MaxValue))
             {
@@ -112,7 +137,7 @@
                 <div class="commit tap @(late ? "late" : "ok")" @onclick="() => _commit = c">
                     <b><i class="dot" style="background:@Sim.ColorOfRoute(c.RouteId)"></i>@c.LotId</b>
                     @if (c.Priority > 0) { <span class="tag hot">HOT</span> }
-                    <span class="margin">@(c.Margin is { } mg ? (mg >= TimeSpan.Zero ? "+" : "") + Fmt.Min(mg) + "분" : "납기 없음")</span>
+                    <span class="margin">@(c.Margin is { } mg ? (mg >= TimeSpan.Zero ? "+" : "−") + Fmt.Dur(mg) : "납기 없음")</span>
                 </div>
             }
         </div>
@@ -121,7 +146,7 @@
 
 @if (_bucket is { } bk)
 {
-    <DetailModal Title="@($"{Fmt.Clock(bk.Start)} ~ {Fmt.Clock(bk.End)} 구간")" Rows="BucketRows(bk)" OnClose="() => _bucket = null" />
+    <DetailModal Title="@($"{Fmt.At(bk.Start)} ~ {Fmt.At(bk.End)} 구간")" Rows="BucketRows(bk)" OnClose="() => _bucket = null" />
 }
 @if (_commit is { } cm)
 {
@@ -140,12 +165,17 @@
     private ProductionPlan? _plan;
     private PlanBucket? _bucket;
     private LotCommit? _commit;
+    private IReadOnlyList<OrderCommit> _orders = [];
 
     protected override void OnInitialized() => Run();
+
+    /// <summary>축 라벨을 몇 개마다 하나씩 쓸지 (라벨이 8개 정도만 보이게).</summary>
+    private static int LabelEvery(int buckets) => Math.Max(1, (int)Math.Ceiling(buckets / 8.0));
 
     private void Run()
     {
         _result = Sim.Run(_ruleName);
+        _orders = OrderPlan.From(_result, Sim.Enterprise);
         _plan = ProductionPlan.From(_result, TimeSpan.FromHours(_bucketHours));
     }
 
@@ -161,10 +191,10 @@
     private static IReadOnlyList<(string, string)> CommitRows(LotCommit c) =>
     [
         ("제품", c.RouteId + (c.Priority > 0 ? " · Hot Lot" : "")),
-        ("투입", Fmt.Clock(c.Release)),
-        ("예상 완료", Fmt.Clock(c.ExpectedCompletion)),
-        ("납기", c.Due is { } d ? Fmt.Clock(d) : "없음"),
-        ("여유", c.Margin is { } m ? (m >= TimeSpan.Zero ? $"{Fmt.Min(m)}분 여유 (준수)" : $"{Fmt.Min(-m)}분 지연") : "-"),
+        ("투입", c.Release == TimeSpan.Zero ? "계획 시작 전 투입 (재공)" : Fmt.At(c.Release)),
+        ("예상 완료", Fmt.At(c.ExpectedCompletion)),
+        ("납기", c.Due is { } d ? Fmt.At(d) : "없음"),
+        ("여유시간", c.Margin is { } m ? (m >= TimeSpan.Zero ? $"{Fmt.Dur(m)} 여유 (준수 예상)" : $"{Fmt.Dur(m)} 지연 예상") : "-"),
     ];
 
     /// <summary>
@@ -175,11 +205,11 @@
     {
         const double W = 580, H = 230, Left = 34, Right = 18, Bottom = 26, Top = 12;
         var n = plan.Buckets.Count;
-        var maxY = Math.Max(1, plan.Buckets.Max(b => Math.Max(Math.Max(b.In, b.Out), b.WipAtEnd)));
+        var maxY = Math.Max(Math.Max(1, plan.InitialWip), plan.Buckets.Max(b => Math.Max(Math.Max(b.In, b.Out), b.WipAtEnd)));
         var slot = (W - Left - Right) / n;
         double Y(double v) => Top + (H - Top - Bottom) * (1 - v / maxY);
         double Bx(int i) => Left + slot * i; // i번째 구간 경계
-        var wipPoints = string.Join(" ", new[] { $"{Fmt.N(Bx(0))},{Fmt.N(Y(0))}" }
+        var wipPoints = string.Join(" ", new[] { $"{Fmt.N(Bx(0))},{Fmt.N(Y(plan.InitialWip))}" }
             .Concat(plan.Buckets.Select((b, i) => $"{Fmt.N(Bx(i + 1))},{Fmt.N(Y(b.WipAtEnd))}")));
         var step = Math.Max(1, (int)Math.Ceiling(maxY / 5.0));
 
@@ -195,7 +225,7 @@
             {
                 <g>
                     <line x1="@Fmt.N(Bx(i))" y1="@Fmt.N(Y(0))" x2="@Fmt.N(Bx(i))" y2="@Fmt.N(Y(0) + 4)" class="tick" />
-                    <text x="@Fmt.N(Bx(i))" y="@Fmt.N(H - 6)" class="axis-label" text-anchor="middle">@Fmt.Clock(plan.BucketSize * i)</text>
+                    <text x="@Fmt.N(Bx(i))" y="@Fmt.N(H - 6)" class="axis-label" text-anchor="middle">@(i % LabelEvery(n) == 0 ? Fmt.Tick(plan.BucketSize * i) : "")</text>
                 </g>
             }
             @for (var i = 0; i < n; i++)
@@ -204,14 +234,14 @@
                 var x = Bx(i);
                 var bw = slot * 0.3;
                 <g class="tap" @onclick="() => _bucket = b">
-                    <title>@Fmt.Clock(b.Start)~@Fmt.Clock(b.End) · 투입 @b.In · 산출 @b.Out · 종료 시점 재공 @b.WipAtEnd</title>
+                    <title>@Fmt.At(b.Start)~@Fmt.At(b.End) · 투입 @b.In · 산출 @b.Out · 종료 시점 재공 @b.WipAtEnd (Lot)</title>
                     <rect x="@Fmt.N(x)" y="@Top" width="@Fmt.N(slot)" height="@Fmt.N(Y(0) - Top)" class="hit" />
                     <rect x="@Fmt.N(x + slot * 0.18)" y="@Fmt.N(Y(b.In))" width="@Fmt.N(bw)" height="@Fmt.N(Y(0) - Y(b.In))" fill="#b9cde6" />
                     <rect x="@Fmt.N(x + slot * 0.52)" y="@Fmt.N(Y(b.Out))" width="@Fmt.N(bw)" height="@Fmt.N(Y(0) - Y(b.Out))" fill="var(--accent)" />
                 </g>
             }
             <polyline points="@wipPoints" fill="none" stroke="var(--hot)" stroke-width="2" pointer-events="none" />
-            <circle cx="@Fmt.N(Bx(0))" cy="@Fmt.N(Y(0))" r="3" fill="var(--hot)" pointer-events="none" />
+            <circle cx="@Fmt.N(Bx(0))" cy="@Fmt.N(Y(plan.InitialWip))" r="3.5" fill="var(--hot)" pointer-events="none"><title>계획 시작 재공 @plan.InitialWip Lot (MES)</title></circle>
             @for (var i = 0; i < n; i++)
             {
                 <circle cx="@Fmt.N(Bx(i + 1))" cy="@Fmt.N(Y(plan.Buckets[i].WipAtEnd))" r="3.5" fill="var(--hot)" pointer-events="none" />

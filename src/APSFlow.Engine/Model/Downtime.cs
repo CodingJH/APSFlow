@@ -15,8 +15,10 @@ public enum DowntimeKind
 /// </summary>
 public sealed record Downtime
 {
-    public Downtime(string toolId, TimeSpan start, TimeSpan duration, DowntimeKind kind = DowntimeKind.Scheduled)
+    /// <param name="note">정지 사유 (예: "반납", "MES 고장 보고"). 화면 표시용이며 계산에는 쓰지 않는다.</param>
+    public Downtime(string toolId, TimeSpan start, TimeSpan duration, DowntimeKind kind = DowntimeKind.Scheduled, string? note = null)
     {
+        Note = string.IsNullOrWhiteSpace(note) ? null : note;
         ArgumentException.ThrowIfNullOrWhiteSpace(toolId);
         if (start < TimeSpan.Zero)
             throw new ArgumentOutOfRangeException(nameof(start), "정지 시작은 0 이상이어야 합니다.");
@@ -34,6 +36,10 @@ public sealed record Downtime
     public TimeSpan Duration { get; }
     public DowntimeKind Kind { get; }
     public TimeSpan End => Start + Duration;
+    public string? Note { get; }
 
-    public string Label => Kind == DowntimeKind.Scheduled ? "PM (계획 정지)" : "고장 (비계획 정지)";
+    /// <summary>짧은 표시 이름 (Gantt 막대 글자).</summary>
+    public string ShortLabel => Note ?? (Kind == DowntimeKind.Scheduled ? "PM" : "고장");
+
+    public string Label => (Kind == DowntimeKind.Scheduled ? "PM (계획 정지)" : "고장 (비계획 정지)") + (Note is null ? "" : $" · {Note}");
 }

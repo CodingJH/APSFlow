@@ -5,27 +5,63 @@ using APSFlow.Engine.Simulation;
 
 namespace APSFlow.Engine.WhatIf;
 
+/// <summary>요인 값의 종류. 화면은 종류에 맞는 입력 방식을 쓰고, 계산 전에 종류별 규칙으로 검사한다.</summary>
+public enum FactorKind
+{
+    /// <summary>정수 개수 (장비 대수, Lot 수).</summary>
+    Count,
+
+    /// <summary>시간(분).</summary>
+    Minutes,
+
+    /// <summary>디스패칭 가중치 (0 ~ 5).</summary>
+    Weight,
+}
+
 /// <summary>
 /// 실험 요인(Factor): 시나리오의 한 항목을 숫자 수준(Level)으로 바꾼다.
 /// 예: "ETCH 장비 수" 요인의 수준 1, 2, 3.
+/// Min~Max는 허용 범위, Step은 기본 간격, BaseValue는 기준 정보의 현재 값.
 /// </summary>
-public sealed record WhatIfFactor(string Id, string Name, string Unit, Func<Scenario, double, Scenario> Apply)
+public sealed record WhatIfFactor(
+    string Id, string Name, string Unit, FactorKind Kind, double Min, double Max, double Step, double BaseValue,
+    Func<Scenario, double, Scenario> Apply)
 {
+    /// <summary>수준 값이 이 요인에 쓸 수 있는지 검사. 문제가 있으면 이유를, 없으면 null.</summary>
+    public string? Check(double level)
+    {
+        if (!double.IsFinite(level) || level < Min || level > Max)
+            return $"{Name}: {level:0.##}{Unit}은(는) 범위({Min:0.##}~{Max:0.##}{Unit})를 벗어났습니다.";
+        if (Kind == FactorKind.Count && level != Math.Floor(level))
+            return $"{Name}: 개수는 정수여야 합니다 ({level:0.##}).";
+        return null;
+    }
+
     /// <summary>기준 모델에서 바꿔 볼 수 있는 요인 목록.</summary>
     public static IReadOnlyList<WhatIfFactor> Catalog(FabModel model)
     {
         var list = new List<WhatIfFactor>();
+        var setupGroups = model.Routes.SelectMany(r => r.Steps).Where(s => s.SetupKey is not null).Select(s => s.ToolGroupId).ToHashSet();
         foreach (var g in model.ToolGroups)
         {
-            list.Add(new($"TOOLS:{g.Id}", $"{g.Id} 장비 수", "대",
-                (s, v) => s with { ToolCounts = With(s.ToolCounts, g.Id, (int)Math.Round(v)) }));
-            list.Add(new($"SETUP:{g.Id}", $"{g.Id} 셋업 시간", "분",
-                (s, v) => s with { SetupMinutes = With(s.SetupMinutes, g.Id, v) }));
+            list.Add(new($"TOOLS:{g.Id}", $"{g.Id} 장비 수", "대", FactorKind.Count, 1, Scenario.MaxToolsPerGroup, 1,
+                model.Tools.Count(t => t.ToolGroupId == g.Id),
+                (s, v) => s with { ToolCounts = With(s.ToolCounts, g.Id, (int)v) }));
+            if (setupGroups.Contains(g.Id)) // 셋업 키가 없는 그룹은 셋업 시간을 바꿔도 결과가 같다
+                list.Add(new($"SETUP:{g.Id}", $"{g.Id} 셋업 시간", "분", FactorKind.Minutes, 0, Scenario.MaxSetupMinutes, 5,
+                    g.SetupTime.TotalMinutes,
+                    (s, v) => s with { SetupMinutes = With(s.SetupMinutes, g.Id, v) }));
         }
-        list.Add(new("LOTS", "투입 Lot 수", "개", (s, v) => s with { LotCount = (int)Math.Round(v) }));
-        list.Add(new("INTERVAL", "투입 간격", "분", (s, v) => s with { ReleaseIntervalMinutes = v }));
+
+        var planned = model.Lots.Where(l => !l.IsWip).OrderBy(l => l.ReleaseTime).ToList();
+        var avgGap = planned.Count > 1 ? (planned[^1].ReleaseTime - planned[0].ReleaseTime).TotalMinutes / (planned.Count - 1) : 15;
+        list.Add(new("LOTS", "투입 Lot 수", "개", FactorKind.Count, 1, Scenario.MaxLots, 1, model.Lots.Count,
+            (s, v) => s with { LotCount = (int)v }));
+        list.Add(new("INTERVAL", "투입 간격", "분", FactorKind.Minutes, 0, Scenario.MaxReleaseIntervalMinutes, 5, Math.Round(avgGap),
+            (s, v) => s with { ReleaseIntervalMinutes = v }));
         foreach (var f in DispatchFactors.All)
-            list.Add(new($"W:{f.Id}", $"가중치 {f.Id} ({f.Name})", "",
+            list.Add(new($"W:{f.Id}", $"가중치 {f.Id} ({f.Name})", "", FactorKind.Weight, 0, WeightOptimizer.MaxWeight, 0.5,
+                WeightedRule.DefaultWeights.GetValueOrDefault(f.Id),
                 (s, v) => s with
                 {
                     RuleName = "WEIGHTED",
@@ -128,6 +164,8 @@ public static class ExperimentRunner
     {
         if (design.RunCount > ExperimentDesign.MaxRuns)
             throw new InvalidOperationException($"조합이 {design.RunCount}개로 너무 많습니다 (최대 {ExperimentDesign.MaxRuns}개).");
+        if (design.Factors.SelectMany(f => f.Levels.Values.Select(f.Factor.Check)).FirstOrDefault(e => e is not null) is { } error)
+            throw new InvalidOperationException(error);
 
         var baseline = Evaluate(baseModel, design.Base);
         var combos = design.Combinations().ToArray();

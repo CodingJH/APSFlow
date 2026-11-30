@@ -18,7 +18,11 @@ public enum LotStatus
 /// </summary>
 public sealed class Lot
 {
-    public Lot(string id, Route route, TimeSpan releaseTime, int priority = 0, TimeSpan? dueTime = null)
+    /// <param name="startStepIndex">
+    /// 이미 공장 안에서 진행 중인 Lot(MES 재공, WIP)이면 지금 기다리고 있는 Step의 순번(0부터).
+    /// 새로 투입하는 Lot은 0. 시뮬레이션은 이 Step부터 남은 공정만 진행한다.
+    /// </param>
+    public Lot(string id, Route route, TimeSpan releaseTime, int priority = 0, TimeSpan? dueTime = null, int startStepIndex = 0)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
         ArgumentNullException.ThrowIfNull(route);
@@ -26,18 +30,31 @@ public sealed class Lot
             throw new ArgumentOutOfRangeException(nameof(releaseTime), "투입 시간은 0 이상이어야 합니다.");
         if (dueTime < releaseTime)
             throw new ArgumentOutOfRangeException(nameof(dueTime), "납기는 투입 시간 이후여야 합니다.");
+        if (startStepIndex < 0 || startStepIndex >= route.Steps.Count)
+            throw new ArgumentOutOfRangeException(nameof(startStepIndex), "시작 Step 순번이 Route 범위를 벗어났습니다.");
 
         Id = id;
         Route = route;
         ReleaseTime = releaseTime;
         Priority = priority;
         DueTime = dueTime;
+        StartStepIndex = startStepIndex;
+        CurrentStepIndex = startStepIndex;
     }
 
     public string Id { get; }
     public Route Route { get; }
 
-    /// <summary>Lot이 공장에 투입되는 시각.</summary>
+    /// <summary>계획 시작 시점에 Lot이 기다리고 있는 Step 순번 (새 Lot은 0).</summary>
+    public int StartStepIndex { get; }
+
+    /// <summary>계획 시작 전에 이미 공장 안에서 진행 중이던 Lot(재공)인지.</summary>
+    public bool IsWip => StartStepIndex > 0;
+
+    /// <summary>시뮬레이션용 새 복사본 (처음 상태: 시작 Step에서 대기).</summary>
+    public Lot Clone() => new(Id, Route, ReleaseTime, Priority, DueTime, StartStepIndex);
+
+    /// <summary>Lot이 공장에 투입되는 시각 (재공 Lot은 계획 시작 시각 0).</summary>
     public TimeSpan ReleaseTime { get; }
 
     /// <summary>값이 클수록 우선순위가 높다.</summary>

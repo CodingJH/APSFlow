@@ -25,7 +25,12 @@ public sealed class SchemaManager(string connectionString)
         // (테이블, 컬럼, 추가할 정의) — 나중에 추가된 컬럼만 적는다
         (string Table, string Column, string Definition)[] added =
         [
+            ("TOOL_GROUP", "SORT_ORDER", "NUMBER(3) DEFAULT 0 NOT NULL"),
             ("LOT", "DUE_MIN", "NUMBER(10,2)"),
+            ("LOT", "ORDER_ID", "VARCHAR2(30)"),
+            ("LOT", "WAFER_QTY", "NUMBER(3) DEFAULT 25 NOT NULL"),
+            ("LOT", "START_SEQ", "NUMBER(5) DEFAULT 1 NOT NULL"),
+            ("LOT", "LOT_SOURCE", "VARCHAR2(10) DEFAULT 'ERP' NOT NULL"),
             ("SUPPORT_INQUIRY", "PHONE_REGION", "CHAR(2) DEFAULT 'KR' NOT NULL"),
             ("SUPPORT_INQUIRY", "PHONE_COUNTRY_CODE", "VARCHAR2(6) DEFAULT '+82' NOT NULL"),
         ];

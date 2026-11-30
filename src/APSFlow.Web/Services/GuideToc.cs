@@ -21,5 +21,26 @@ public static class GuidePdf
 {
     public const string FileName = "APSFlow-User-Guide.pdf";
     public const string Path = "guide/" + FileName;
+    public const string Version = "1.1";
+}
+
+/// <summary>개발 명세 목차 (DevSpecContent의 장 id와 제목).</summary>
+public static class DevSpecToc
+{
+    public static IReadOnlyList<(string Id, string Title)> Chapters { get; } =
+    [
+        ("d1", "1. APS Flow Architecture"),
+        ("d2", "2. APS Flow DB ERD"),
+        ("d3", "3. Front-End Logic / UI Component"),
+        ("d4", "4. Back-End Logic"),
+        ("d5", "5. 품질 · 빌드 · 운영"),
+    ];
+}
+
+/// <summary>배포되는 개발 명세 PDF (tools/build-guide-pdf.ps1로 생성).</summary>
+public static class DevSpecPdf
+{
+    public const string FileName = "APSFlow-Dev-Spec.pdf";
+    public const string Path = "dev/" + FileName;
     public const string Version = "1.0";
 }

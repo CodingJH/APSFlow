@@ -22,13 +22,31 @@ public static class Kpis
     {
         KpiId.AvgCycleTime => "평균 CT",
         KpiId.HotCycleTime => "Hot Lot CT",
-        KpiId.Tardiness => "납기 지연(분)",
+        KpiId.Tardiness => "납기 지연 합계",
         KpiId.LateLots => "지연 Lot",
         KpiId.QTimeViolations => "Q-time 위반",
         KpiId.SetupCount => "셋업 횟수",
         KpiId.Makespan => "Makespan",
         _ => id.ToString(),
     };
+
+    /// <summary>시간 지표인지 (값은 분 단위로 저장, 화면에는 시간 단위로 표시).</summary>
+    public static bool IsTime(KpiId id) => id is KpiId.AvgCycleTime or KpiId.HotCycleTime or KpiId.Tardiness or KpiId.Makespan;
+
+    /// <summary>화면 표시 단위.</summary>
+    public static string DisplayUnit(KpiId id) => id switch
+    {
+        _ when IsTime(id) => "시간",
+        KpiId.LateLots => "Lot",
+        KpiId.SetupCount => "회",
+        _ => "건",
+    };
+
+    /// <summary>화면 표시 값 (시간 지표는 분 → 시간, 소수 1자리).</summary>
+    public static double Display(KpiId id, double value) => IsTime(id) ? Math.Round(value / 60, 1) : Math.Round(value);
+
+    /// <summary>"평균 CT (시간)"처럼 단위를 붙인 이름.</summary>
+    public static string LabelWithUnit(KpiId id) => $"{Label(id)} ({DisplayUnit(id)})";
 
     /// <summary>지표 값을 비율로 비교할 때 0 나눗셈을 피하기 위한 최소 단위 (분 지표 10분, 건수 지표 1건).</summary>
     internal static double Unit(KpiId id) => id is KpiId.LateLots or KpiId.QTimeViolations or KpiId.SetupCount ? 1 : 10;

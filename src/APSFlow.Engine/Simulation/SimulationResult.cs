@@ -32,12 +32,15 @@ public sealed record QTimeViolation(string LotId, string FromStepId, string ToSt
     public TimeSpan Excess => Actual - Limit;
 }
 
-/// <summary>Lot 하나의 최종 결과. DueTime이 null이면 납기 없음.</summary>
+/// <summary>Lot 하나의 최종 결과. DueTime이 null이면 납기 없음. StartStepIndex > 0이면 계획 시작 때 이미 공정 중이던 재공 Lot.</summary>
 public sealed record LotResult(
     string LotId, int Priority, TimeSpan ReleaseTime, TimeSpan CompletionTime, TimeSpan TotalWaitTime,
-    TimeSpan? DueTime = null, string RouteId = "")
+    TimeSpan? DueTime = null, string RouteId = "", int StartStepIndex = 0)
 {
-    /// <summary>투입부터 완료까지 걸린 시간 (Cycle Time, TAT).</summary>
+    /// <summary>계획 시작 전에 이미 공장 안에 있던 재공(WIP) Lot인지.</summary>
+    public bool IsWip => StartStepIndex > 0;
+
+    /// <summary>투입(재공 Lot은 계획 시작)부터 완료까지 걸린 시간 (Cycle Time, TAT).</summary>
     public TimeSpan CycleTime => CompletionTime - ReleaseTime;
 
     /// <summary>납기 지연 시간 (납기 전에 끝났거나 납기가 없으면 0).</summary>
@@ -77,7 +80,7 @@ public sealed class SimulationResult
         // 관측 기간(0 ~ Makespan)으로 자른 정지 구간
         Downtimes = (downtimes ?? [])
             .Where(d => d.Start < Makespan)
-            .Select(d => d.End <= Makespan ? d : new Model.Downtime(d.ToolId, d.Start, Makespan - d.Start, d.Kind))
+            .Select(d => d.End <= Makespan ? d : new Model.Downtime(d.ToolId, d.Start, Makespan - d.Start, d.Kind, d.Note))
             .ToList();
 
         Tools = tools.Select(t =>
