@@ -202,6 +202,8 @@ select:focus, input:focus { outline: 2px solid rgba(47, 111, 208, .35); outline-
 .grid2 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 var(--gap); }
 .grid2 > .card { margin-bottom: var(--gap); }
 .mt { margin-top: 14px; }
+/* 표 바로 아래에 오는 버튼·도구 모음은 표의 아래 테두리와 붙지 않게 띄운다 */
+:is(.table, .scroll-x) + :is(.btn, .toolbar) { margin-top: 12px; }
 
 /* ───────── KPI ───────── */
 .kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: var(--gap); }

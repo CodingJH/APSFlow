@@ -171,10 +171,12 @@ tests/
 ```powershell
 dotnet build
 dotnet test                                     # DB 없이도 실행 (DB 테스트는 자동으로 건너뜀)
-dotnet run --project src/APSFlow.Web            # 웹 실행 (개발 모드) → http://localhost:5023
+./tools/run-web.ps1                             # 웹 빌드 + 실행 → http://localhost:5013
 dotnet run --project src/APSFlow.WinForms       # 데스크톱 화면 실행
 dotnet run --project src/APSFlow.ConsoleRunner  # 샘플 데이터로 규칙 비교
 ```
+
+`run-web.ps1`은 실행 중인 웹을 끄고, 빌드 결과(실행에 필요한 파일)만 `artifacts/web` 한 폴더에 모은 뒤 그 폴더에서 웹을 실행합니다. 소스를 고친 뒤 다시 실행하면 바로 반영되며, 이 PC를 외부에 공개할 때는 Cloudflare Tunnel이 `localhost:5013`을 도메인에 연결합니다.
 
 DB 연결 정보가 없으면 내장 샘플 데이터로 동작합니다.
 

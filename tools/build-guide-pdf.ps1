@@ -3,7 +3,7 @@
     사용자 가이드 PDF를 만든다 (웹의 /guide/print 화면을 Edge로 인쇄).
 
 .DESCRIPTION
-    1) 웹을 먼저 실행해 둔다:  dotnet run --project src/APSFlow.Web
+    1) 웹을 먼저 실행해 둔다:  ./tools/run-web.ps1
     2) 이 스크립트를 실행한다: ./tools/build-guide-pdf.ps1
     결과: src/APSFlow.Web/wwwroot/guide/APSFlow-User-Guide.pdf (웹의 'PDF 내려받기'가 이 파일을 제공)
 
@@ -11,7 +11,7 @@
     쪽 번호는 CSS @page 여백 상자로 넣으므로 Chromium 131 이상(Edge 최신)이 필요하다.
 #>
 param(
-    [string]$Url = "http://localhost:5023/guide/print",
+    [string]$Url = "http://localhost:5013/guide/print",
     [string]$Out = (Join-Path $PSScriptRoot "..\src\APSFlow.Web\wwwroot\guide\APSFlow-User-Guide.pdf")
 )
 
@@ -24,7 +24,7 @@ $edge = @(
 if (-not $edge) { throw "Microsoft Edge를 찾을 수 없습니다." }
 
 try { Invoke-WebRequest $Url -UseBasicParsing -TimeoutSec 10 | Out-Null }
-catch { throw "웹이 실행 중이 아닙니다 ($Url). 먼저 dotnet run --project src/APSFlow.Web 를 실행하세요." }
+catch { throw "웹이 실행 중이 아닙니다 ($Url). 먼저 ./tools/run-web.ps1 를 실행하세요." }
 
 $Out = [System.IO.Path]::GetFullPath($Out)
 New-Item -ItemType Directory -Force (Split-Path $Out) | Out-Null

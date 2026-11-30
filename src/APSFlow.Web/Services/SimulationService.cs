@@ -26,7 +26,6 @@ public sealed class SimulationService
 
     public SimulationService(IConfiguration config)
     {
-        IsPublic = PublicMode.IsOn(config);
         _conn = Db.ConnectionStringFromEnvironment() ?? config.GetConnectionString("Oracle");
         Reload();
     }
@@ -34,8 +33,6 @@ public sealed class SimulationService
     public FabModel Fab => _snapshot.Fab;
     public string DataSource => _snapshot.Source;
     public bool HasDatabase => _conn is not null;
-    public bool IsPublic { get; }
-    public bool CanSave => HasDatabase && !IsPublic;
     public IReadOnlyDictionary<string, string> RouteColors => _snapshot.RouteColors;
 
     /// <summary>기준 정보를 다시 읽는다.</summary>
@@ -57,7 +54,7 @@ public sealed class SimulationService
         }
         catch (Exception ex)
         {
-            return (SampleFab.Create(), IsPublic ? "내장 샘플 (DB 연결 실패)" : $"내장 샘플 (DB 연결 실패: {ex.Message})");
+            return (SampleFab.Create(), $"내장 샘플 (DB 연결 실패: {ex.Message})");
         }
     }
 
@@ -67,9 +64,7 @@ public sealed class SimulationService
     public List<SimulationResult> RunAll() => DispatchRules.CreateAll().Select(r => new Simulator(Fab, r).Run()).ToList();
 
     public long Save(SimulationResult result) =>
-        IsPublic
-            ? throw new InvalidOperationException("공개 모드에서는 결과를 저장하지 않습니다.")
-            : new ResultRepository(_conn ?? throw new InvalidOperationException("DB 연결 정보가 없습니다.")).Save(result);
+        new ResultRepository(_conn ?? throw new InvalidOperationException("DB 연결 정보가 없습니다.")).Save(result);
 
     public List<RunSummary> ListRuns() => _conn is null ? [] : new ResultRepository(_conn).ListRuns();
 

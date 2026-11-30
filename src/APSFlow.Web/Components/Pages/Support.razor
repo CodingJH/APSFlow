@@ -185,10 +185,6 @@ else
                 f.PrivacyAgreed, f.CollectAgreed, SupportPolicy.Version));
             _doneEmail = f.Email!.Trim();
         }
-        catch (SupportLimitException ex)
-        {
-            _error = ex.Message;
-        }
         catch (Exception)
         {
             _error = $"지금은 문의를 저장할 수 없습니다. 잠시 후 다시 시도하시거나 {SupportSvc.SupportEmail}(으)로 메일을 보내 주세요.";
