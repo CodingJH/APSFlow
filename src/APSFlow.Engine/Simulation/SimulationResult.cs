@@ -16,11 +16,13 @@ public sealed record OperationRecord(
     TimeSpan Start,
     TimeSpan End,
     TimeSpan SetupTime = default,
-    DispatchReason? Reason = null)
+    DispatchReason? Reason = null,
+    TimeSpan Interrupted = default)
 {
     public TimeSpan WaitTime => Start - QueueEntered;
     public TimeSpan ProcessStart => Start + SetupTime;
-    public TimeSpan ProcessTime => End - ProcessStart;
+    /// <summary>실제 공정 시간 (고장으로 멈춘 시간 Interrupted는 제외).</summary>
+    public TimeSpan ProcessTime => End - ProcessStart - Interrupted;
 }
 
 /// <summary>Q-time 제약을 어긴 기록.</summary>
@@ -64,13 +66,19 @@ public sealed class SimulationResult
 {
     public SimulationResult(string ruleName, IReadOnlyList<OperationRecord> operations,
         IReadOnlyList<LotResult> lots, IEnumerable<(string ToolId, string ToolGroupId)> tools,
-        IReadOnlyList<QTimeViolation>? qTimeViolations = null)
+        IReadOnlyList<QTimeViolation>? qTimeViolations = null, IReadOnlyList<Model.Downtime>? downtimes = null)
     {
         RuleName = ruleName;
         QTimeViolations = qTimeViolations ?? [];
         Operations = operations;
         Lots = lots;
         Makespan = lots.Count == 0 ? TimeSpan.Zero : lots.Max(l => l.CompletionTime);
+
+        // 관측 기간(0 ~ Makespan)으로 자른 정지 구간
+        Downtimes = (downtimes ?? [])
+            .Where(d => d.Start < Makespan)
+            .Select(d => d.End <= Makespan ? d : new Model.Downtime(d.ToolId, d.Start, Makespan - d.Start, d.Kind))
+            .ToList();
 
         Tools = tools.Select(t =>
         {
@@ -82,11 +90,19 @@ public sealed class SimulationResult
 
             // 장비는 한 번에 Lot 1개를 처리하므로 공정 / 셋업 / 대기 중 하나 → 남는 시간은 모두 대기(Standby).
             // E10에서 셋업은 계획 정지(Scheduled Downtime)로 분류한다.
+            // 관측 기간(0 ~ Makespan) 안의 정지 시간만 집계
+            TimeSpan Down(Model.DowntimeKind kind) => Downtimes
+                .Where(d => d.ToolId == t.ToolId && d.Kind == kind)
+                .Aggregate(TimeSpan.Zero, (sum, d) => sum + d.Duration);
+            var pm = Down(Model.DowntimeKind.Scheduled);
+            var breakdown = Down(Model.DowntimeKind.Unscheduled);
+
             var e10 = E10Breakdown.Zero with
             {
                 Productive = busy,
-                ScheduledDown = setup,
-                Standby = Makespan - busy - setup,
+                ScheduledDown = setup + pm,
+                UnscheduledDown = breakdown,
+                Standby = Makespan - busy - setup - pm - breakdown,
             };
             return new ToolResult(t.ToolId, t.ToolGroupId, busy, setup, setupCount, Ratio(busy), Ratio(setup), e10);
         }).ToList();
@@ -105,6 +121,9 @@ public sealed class SimulationResult
     /// <summary>장비 그룹별 E10 결과 (장비 등록 순서대로).</summary>
     public IReadOnlyList<ToolGroupResult> ToolGroups { get; }
     public IReadOnlyList<QTimeViolation> QTimeViolations { get; }
+
+    /// <summary>관측 기간(0 ~ Makespan) 안의 장비 정지 구간.</summary>
+    public IReadOnlyList<Model.Downtime> Downtimes { get; }
 
     /// <summary>시뮬레이션 시작부터 마지막 Lot 완료까지 걸린 시간.</summary>
     public TimeSpan Makespan { get; }

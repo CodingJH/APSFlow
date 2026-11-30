@@ -29,6 +29,9 @@ public sealed record Scenario
     /// <summary>Lot 투입 간격(분). 지정하면 모든 Lot을 이 간격으로 투입.</summary>
     public double? ReleaseIntervalMinutes { get; init; }
 
+    /// <summary>추가할 장비 정지 구간 (PM, 고장). 설비 유지보수 계획이 생산에 주는 영향을 볼 때 사용.</summary>
+    public IReadOnlyList<Downtime> Downtimes { get; init; } = [];
+
     public IDispatchRule CreateRule() => DispatchRules.Create(RuleName, Weights);
 
     /// <summary>기준 모델에 이 시나리오를 적용한 새 모델.</summary>
@@ -64,6 +67,10 @@ public sealed record Scenario
 
         fab.Routes.AddRange(baseModel.Routes);
         fab.Lots.AddRange(BuildLots(baseModel.Lots));
+
+        // 기준 정지 구간 중 남아 있는 장비의 것 + 시나리오 정지 구간
+        var toolIds = fab.Tools.Select(t => t.Id).ToHashSet();
+        fab.Downtimes.AddRange(baseModel.Downtimes.Concat(Downtimes).Where(d => toolIds.Contains(d.ToolId)));
         return fab;
     }
 

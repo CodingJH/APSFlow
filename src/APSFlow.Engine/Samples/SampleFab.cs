@@ -71,5 +71,31 @@ public static class SampleFab
         return fab;
     }
 
+    /// <summary>
+    /// 기준 정보 점검(Health Check) 데모용: 샘플 공장에 흔한 입력 실수를 몇 가지 넣은 모델.
+    /// (지킬 수 없는 Q-time, 순수 공정 시간보다 짧은 납기, 자릿수 실수로 보이는 공정 시간, 셋업 시간 누락)
+    /// </summary>
+    public static FabModel CreateWithDataIssues()
+    {
+        var fab = Create();
+        fab.ToolGroups.Add(new ToolGroup("CMP", "Chemical Mechanical Polishing")); // 장비가 없는 그룹
+
+        var route = new Route("LOGIC-B",
+        [
+            new Step("S10", "DEPO", Min(30)),
+            new Step("S20", "PHOTO", Min(30), "RET-C1"),
+            new Step("S30", "ETCH", Min(500)),            // 50분을 500분으로 잘못 입력
+            new Step("S40", "DEPO", Min(30)),
+            new Step("S50", "ETCH", Min(50), "ETCH-RCP"), // ETCH는 셋업 시간이 0인데 셋업 키 지정
+        ],
+        [
+            new QTimeConstraint("S20", "S50", Min(60)), // 사이 공정만 530분 → 지킬 수 없음
+        ]);
+        fab.Routes.Add(route);
+        fab.Lots.Add(new Lot("LOT901", route, Min(0), 0, Min(300)));   // 순수 공정 640분인데 납기 300분
+        fab.Lots.Add(new Lot("LOT902", route, Min(30), 0, Min(1000))); // 여유 1.5배 미만
+        return fab;
+    }
+
     private static TimeSpan Min(double minutes) => TimeSpan.FromMinutes(minutes);
 }

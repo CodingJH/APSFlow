@@ -11,6 +11,9 @@ public sealed class FabModel
     public List<Route> Routes { get; } = [];
     public List<Lot> Lots { get; } = [];
 
+    /// <summary>장비 정지 구간 (PM, 고장). 비어 있으면 장비는 항상 가동 가능.</summary>
+    public List<Downtime> Downtimes { get; } = [];
+
     /// <summary>문제 목록을 돌려준다. 비어 있으면 정상.</summary>
     public IReadOnlyList<string> Validate()
     {
@@ -35,6 +38,18 @@ public sealed class FabModel
 
         foreach (var lot in Lots.Where(l => !Routes.Contains(l.Route)))
             errors.Add($"Lot '{lot.Id}'의 Route '{lot.Route.Id}'이(가) 모델에 등록되지 않았습니다.");
+
+        var toolIds = Tools.Select(t => t.Id).ToHashSet();
+        foreach (var d in Downtimes.Where(d => !toolIds.Contains(d.ToolId)))
+            errors.Add($"정지 구간의 장비 '{d.ToolId}'이(가) 없습니다.");
+
+        foreach (var tool in Downtimes.GroupBy(d => d.ToolId))
+        {
+            var sorted = tool.OrderBy(d => d.Start).ToList();
+            for (var i = 1; i < sorted.Count; i++)
+                if (sorted[i].Start < sorted[i - 1].End)
+                    errors.Add($"장비 '{tool.Key}'의 정지 구간이 겹칩니다 ({sorted[i - 1].Start.TotalMinutes:0}분, {sorted[i].Start.TotalMinutes:0}분).");
+        }
 
         return errors;
     }
