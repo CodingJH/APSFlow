@@ -2,10 +2,9 @@
 @using APSFlow.Engine.Analysis
 @inject SimulationService Sim
 
-<PageTitle>Capacity 점검 · APSFlow</PageTitle>
 
 <div class="page-head">
-    <h1>Capacity 점검</h1>
+    <PageHeading Href="capacity" />
     <div class="toolbar">
         <label>계획 기간 <select @bind="_hours" @bind:after="Analyze"><option value="12">12시간</option><option value="24">24시간 (1일)</option><option value="48">48시간 (2일)</option></select></label>
         <label>목표 가동률 <select @bind="_target" @bind:after="Analyze"><option value="0.75">75%</option><option value="0.85">85%</option><option value="0.95">95%</option></select></label>
@@ -15,7 +14,8 @@
 
 <div class="grid2">
     <section class="card">
-        <h2>그룹별 부하율 <small>막대 = 예상 부하율 (셋업은 최소~최대의 중간), 선 = 목표 가동률 @_target.ToString("P0")</small></h2>
+        <h2>그룹별 부하율</h2>
+        <p class="card-desc">막대는 예상 부하율(셋업은 최소~최대의 중간)이고, 회색 선은 목표 가동률 @_target.ToString("P0"), 검은 선은 100%입니다.</p>
         @foreach (var c in _groups)
         {
             var max = Math.Max(1.2, _groups.Max(x => x.LoadRatioMax));

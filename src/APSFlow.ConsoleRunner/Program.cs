@@ -6,7 +6,8 @@ using APSFlow.Engine.Simulation;
 
 // 사용법
 //   APSFlow.ConsoleRunner            : 샘플 데이터로 규칙 비교 (DB 사용 안 함)
-//   APSFlow.ConsoleRunner(sample | init-db | seed | db-run | runs)   : 테이블을 새로 만들고 샘플 기준 정보를 DB에 넣음 (기존 데이터 삭제)
+//   APSFlow.ConsoleRunner(sample | init-db | migrate | seed | db-run | runs)   : 테이블을 새로 만들고 샘플 기준 정보를 DB에 넣음 (기존 데이터 삭제)
+//   APSFlow.ConsoleRunner migrate    : 테이블·컬럼을 최신 스키마로 맞춤 (데이터 유지)
 //   APSFlow.ConsoleRunner seed       : 스키마를 최신으로 맞추고 기준 정보만 샘플로 교체 (실행 이력 유지)
 //   APSFlow.ConsoleRunner db-run     : DB 기준 정보로 규칙 비교 후 결과를 DB에 저장
 //   APSFlow.ConsoleRunner runs       : DB에 저장된 실행 이력 보기
@@ -30,6 +31,11 @@ switch (command)
         new SchemaManager(conn!).Recreate();
         new FabRepository(conn!).ReplaceAll(SampleFab.Create());
         Console.WriteLine("테이블을 새로 만들고 샘플 기준 정보를 넣었습니다.");
+        break;
+
+    case "migrate":
+        new SchemaManager(conn!).EnsureCreated();
+        Console.WriteLine("스키마를 최신으로 맞췄습니다 (데이터는 그대로).");
         break;
 
     case "seed":

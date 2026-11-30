@@ -1,10 +1,9 @@
 @page "/history"
 @inject SimulationService Sim
 
-<PageTitle>실행 이력 · APSFlow</PageTitle>
 
 <div class="page-head">
-    <h1>실행 이력</h1>
+    <PageHeading Href="history" />
     <div class="toolbar">
         <span class="sub">Oracle SIM_RUN 테이블에 저장된 결과</span>
         <button class="btn" @onclick="Load">↻ 새로고침</button>

@@ -3,10 +3,9 @@
 @using APSFlow.Engine.Planning
 @inject SimulationService Sim
 
-<PageTitle>대시보드 · APSFlow</PageTitle>
 
 <div class="page-head">
-    <h1>생산 계획 대시보드</h1>
+    <PageHeading Href="" />
     <div class="toolbar">
         <label>
             디스패칭 규칙
@@ -54,7 +53,7 @@
                 <span><i style="background:var(--hot)"></i>재공 (WIP, 각 시점)</span>
             </p>
             @PlanChart(_plan)
-            <p class="note">막대 = 구간 동안 투입·산출된 Lot 수, 선 = 구간 경계 시점의 재공. 구간을 누르면 상세를 봅니다.</p>
+            <p class="note">막대 = 구간 동안 투입·산출된 Lot 수, 선 = 구간 경계 시점의 재공. 구간을 누르면 상세 내용을 볼 수 있습니다.</p>
         </section>
 
         <section class="card">
@@ -104,7 +103,8 @@
     </div>
 
     <section class="card">
-        <h2>납기 약속 (Commit) <small>Lot별 예상 완료 시각과 납기 비교 · 여유가 음수면 지연 · 카드를 누르면 상세</small></h2>
+        <h2>납기 약속 (Commit) <small>예상 완료 vs 납기</small></h2>
+        <p class="card-desc">여유가 음수면 지연입니다. 카드를 누르면 상세 내용을 볼 수 있습니다.</p>
         <div class="commit-grid">
             @foreach (var c in _plan.Commits.OrderBy(c => c.Margin ?? TimeSpan.MaxValue))
             {

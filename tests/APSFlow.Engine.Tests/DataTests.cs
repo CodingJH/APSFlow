@@ -78,3 +78,37 @@ public class OracleIntegrationTests
         Assert.Equal(result.Operations.Count, results.CountOperations(runId));
     }
 }
+
+[Collection("Oracle")]
+public class SupportRepositoryTests
+{
+    private static string Conn => Db.ConnectionStringFromEnvironment()!;
+
+    private static SupportInquiry Sample(bool agreed = true) =>
+        new("테스트", "APSFlow QA", "010-0000-0000", "qa@example.com", "통합 테스트용 문의입니다.", agreed, agreed, "test");
+
+    [OracleFact]
+    public void Save_StoresInquiry_AndMailStatusCanBeUpdated()
+    {
+        var repo = new SupportRepository(Conn);
+        var id = repo.Save(Sample());
+        try
+        {
+            Assert.Equal("PENDING", repo.GetMailStatus(id));
+            repo.UpdateMailStatus(id, MailStatus.Skipped);
+            Assert.Equal("SKIPPED", repo.GetMailStatus(id));
+        }
+        finally
+        {
+            repo.Delete(id);
+        }
+        Assert.Null(repo.GetMailStatus(id));
+    }
+
+    [Fact]
+    public void Save_WithoutConsent_IsRejectedBeforeTouchingDb()
+    {
+        var repo = new SupportRepository("Data Source=unused"); // DB에 가기 전에 거절되어야 한다
+        Assert.Throws<InvalidOperationException>(() => repo.Save(Sample(agreed: false)));
+    }
+}

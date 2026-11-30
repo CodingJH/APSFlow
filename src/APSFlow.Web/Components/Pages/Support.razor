@@ -1,0 +1,191 @@
+@page "/support"
+@using System.ComponentModel.DataAnnotations
+@inject SupportService SupportSvc
+
+<div class="page-head">
+    <PageHeading Href="support" />
+    <p class="sub">사용 중 궁금한 점이나 개선 의견을 남겨 주세요. 등록된 문의는 담당자(<a href="mailto:@SupportSvc.SupportEmail">@SupportSvc.SupportEmail</a>)에게 전달되며, 입력하신 이메일로 답변드립니다.</p>
+</div>
+
+@if (_doneId is { } id)
+{
+    <section class="card done-card">
+        <div class="done-icon">✓</div>
+        <h2>문의가 접수되었습니다</h2>
+        <p>문의 번호 <b>#@id</b> · 답변은 <b>@_doneEmail</b>(으)로 보내 드립니다.</p>
+        <button class="btn" @onclick="Reset">새 문의 작성</button>
+    </section>
+}
+else
+{
+    <EditForm Model="_form" OnValidSubmit="Submit" FormName="support" class="support-form">
+        <DataAnnotationsValidator />
+
+        <section class="card">
+            <h2>문의 내용</h2>
+            <p class="card-desc"><span class="req">*</span> 표시는 필수 항목입니다.</p>
+
+            <div class="form-grid">
+                <label class="field">
+                    <span>성함 <span class="req">*</span></span>
+                    <InputText @bind-Value="_form.Name" maxlength="50" autocomplete="name" placeholder="홍길동" />
+                    <ValidationMessage For="() => _form.Name" />
+                </label>
+                <label class="field">
+                    <span>소속 <small class="muted">(선택)</small></span>
+                    <InputText @bind-Value="_form.Organization" maxlength="100" autocomplete="organization" placeholder="회사 / 학교 / 부서" />
+                    <ValidationMessage For="() => _form.Organization" />
+                </label>
+                <label class="field">
+                    <span>연락처 <span class="req">*</span></span>
+                    <InputText @bind-Value="_form.Phone" maxlength="20" type="tel" inputmode="tel" autocomplete="tel" placeholder="010-1234-5678" />
+                    <ValidationMessage For="() => _form.Phone" />
+                </label>
+                <label class="field">
+                    <span>이메일 <span class="req">*</span></span>
+                    <InputText @bind-Value="_form.Email" maxlength="200" type="email" inputmode="email" autocomplete="email" placeholder="name@example.com" />
+                    <ValidationMessage For="() => _form.Email" />
+                </label>
+                <label class="field wide">
+                    <span>문의 내용 <span class="req">*</span> <small class="muted">@_contentLength / 2000자</small></span>
+                    <InputTextArea @bind-Value="_form.Content" oninput="@((ChangeEventArgs e) => _contentLength = e.Value?.ToString()?.Length ?? 0)" maxlength="2000" rows="7"
+                                   placeholder="문의하실 내용을 자세히 적어 주세요. (10자 이상)" />
+                    <ValidationMessage For="() => _form.Content" />
+                </label>
+            </div>
+        </section>
+
+        <section class="card">
+            <h2>개인정보 동의 <small>모두 동의해야 문의를 등록할 수 있습니다</small></h2>
+
+            <label class="consent all">
+                <input type="checkbox" checked="@(_form.PrivacyAgreed && _form.CollectAgreed)" @onchange="ToggleAll" />
+                <b>전체 동의</b>
+            </label>
+
+            <div class="consent-box">
+                <label class="consent">
+                    <InputCheckbox @bind-Value="_form.CollectAgreed" />
+                    <span><span class="req">[필수]</span> 개인정보 수집·이용에 동의합니다.</span>
+                </label>
+                <details>
+                    <summary>내용 보기</summary>
+                    @Clauses(SupportPolicy.Collection)
+                </details>
+                <ValidationMessage For="() => _form.CollectAgreed" />
+            </div>
+
+            <div class="consent-box">
+                <label class="consent">
+                    <InputCheckbox @bind-Value="_form.PrivacyAgreed" />
+                    <span><span class="req">[필수]</span> 개인정보 처리방침에 동의합니다.</span>
+                </label>
+                <details>
+                    <summary>내용 보기</summary>
+                    @Clauses(SupportPolicy.Privacy)
+                </details>
+                <ValidationMessage For="() => _form.PrivacyAgreed" />
+            </div>
+
+            @if (_error is not null)
+            {
+                <p class="form-error">⚠ @_error</p>
+            }
+
+            <div class="form-actions">
+                <button type="submit" class="btn primary" disabled="@(_busy || !(_form.PrivacyAgreed && _form.CollectAgreed))">
+                    @(_busy ? "등록 중..." : "문의 등록")
+                </button>
+                <span class="note">약관 버전 @SupportPolicy.Version</span>
+            </div>
+        </section>
+    </EditForm>
+}
+
+@code {
+    /// <summary>입력 양식 (검증 규칙 포함).</summary>
+    private sealed class SupportForm
+    {
+        [Required(ErrorMessage = "성함을 입력해 주세요.")]
+        [StringLength(50, ErrorMessage = "성함은 50자 이하로 입력해 주세요.")]
+        public string? Name { get; set; }
+
+        [StringLength(100, ErrorMessage = "소속은 100자 이하로 입력해 주세요.")]
+        public string? Organization { get; set; }
+
+        [Required(ErrorMessage = "연락처를 입력해 주세요.")]
+        [RegularExpression(@"^[0-9+\-() ]{9,20}$", ErrorMessage = "연락처는 숫자와 -만 사용해 9~20자로 입력해 주세요.")]
+        public string? Phone { get; set; }
+
+        [Required(ErrorMessage = "이메일을 입력해 주세요.")]
+        [EmailAddress(ErrorMessage = "이메일 형식이 올바르지 않습니다.")]
+        [StringLength(200, ErrorMessage = "이메일은 200자 이하로 입력해 주세요.")]
+        public string? Email { get; set; }
+
+        [Required(ErrorMessage = "문의 내용을 입력해 주세요.")]
+        [StringLength(2000, MinimumLength = 10, ErrorMessage = "문의 내용은 10자 이상 2000자 이하로 입력해 주세요.")]
+        public string? Content { get; set; }
+
+        [Range(typeof(bool), "true", "true", ErrorMessage = "개인정보 수집·이용에 동의해야 합니다.")]
+        public bool CollectAgreed { get; set; }
+
+        [Range(typeof(bool), "true", "true", ErrorMessage = "개인정보 처리방침에 동의해야 합니다.")]
+        public bool PrivacyAgreed { get; set; }
+    }
+
+    private SupportForm _form = new();
+    private int _contentLength;
+    private bool _busy;
+    private string? _error;
+    private long? _doneId;
+    private string? _doneEmail;
+
+    private void ToggleAll(ChangeEventArgs e)
+    {
+        var on = e.Value is true;
+        _form.CollectAgreed = on;
+        _form.PrivacyAgreed = on;
+    }
+
+    private async Task Submit()
+    {
+        if (_busy) return;
+        _busy = true;
+        _error = null;
+        try
+        {
+            var f = _form;
+            _doneId = await SupportSvc.SubmitAsync(new APSFlow.Data.SupportInquiry(
+                f.Name!.Trim(), f.Organization?.Trim(), f.Phone!.Trim(), f.Email!.Trim(), f.Content!.Trim(),
+                f.PrivacyAgreed, f.CollectAgreed, SupportPolicy.Version));
+            _doneEmail = f.Email!.Trim();
+        }
+        catch (Exception)
+        {
+            _error = $"지금은 문의를 저장할 수 없습니다. 잠시 후 다시 시도하시거나 {SupportSvc.SupportEmail}(으)로 메일을 보내 주세요.";
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private void Reset()
+    {
+        _form = new();
+        _contentLength = 0;
+        _doneId = null;
+        _doneEmail = null;
+    }
+
+    private static RenderFragment Clauses(IReadOnlyList<SupportPolicy.Clause> clauses) => __builder =>
+    {
+        <dl class="policy">
+            @foreach (var c in clauses)
+            {
+                <dt>@c.Title</dt>
+                <dd>@foreach (var line in c.Lines) { <div>@line</div> }</dd>
+            }
+        </dl>
+    };
+}

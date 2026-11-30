@@ -2,10 +2,9 @@
 @using APSFlow.Engine.Analysis
 @inject SimulationService Sim
 
-<PageTitle>납기 지연 원인 · APSFlow</PageTitle>
 
 <div class="page-head">
-    <h1>납기 지연 원인 분석</h1>
+    <PageHeading Href="delay" />
     <div class="toolbar">
         <label>
             디스패칭 규칙
@@ -57,7 +56,7 @@
             {
                 <p class="cause">@_selected.Cause</p>
                 @LotTimeline(_selected)
-                <p class="note">Step 줄을 누르면 상세를 봅니다.</p>
+                <p class="note">Step 줄을 누르면 상세 내용을 볼 수 있습니다.</p>
                 <p class="legend">
                     <span><i class="wait"></i>대기</span><span><i class="hatch"></i>셋업</span><span><i style="background:@Sim.ColorOfRoute(_selected.Lot.RouteId)"></i>공정</span>
                     <span><i class="bd"></i>고장 정지</span><span><i class="due"></i>납기</span>
@@ -67,7 +66,8 @@
     </div>
 
     <section class="card">
-        <h2>@(_allLots ? "전체 Lot" : "지연 Lot") <small>Cycle Time 구성 · 지연이 큰 순서 · 행을 누르면 Lot 이력</small></h2>
+        <h2>@(_allLots ? "전체 Lot" : "지연 Lot") <small>Cycle Time 구성</small></h2>
+        <p class="card-desc">지연이 큰 순서입니다. 행을 누르면 Lot 이력을 볼 수 있습니다.</p>
         <table class="table clickable cards-sm">
             <thead><tr><th>Lot</th><th class="hide-sm">제품</th><th class="num">지연</th><th class="num hide-sm">CT</th><th class="w-bar">CT 구성 (공정 / 셋업 / 대기 / 고장)</th><th>원인</th></tr></thead>
             <tbody>

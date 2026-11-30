@@ -1,0 +1,11 @@
+@* 화면 제목(h1)과 브라우저 탭 제목. 메뉴 정의(AppMenu)의 제목을 그대로 써서 메뉴와 항상 같게 유지한다. *@
+
+<PageTitle>@Title · APSFlow</PageTitle>
+<h1>@Title</h1>
+
+@code {
+    /// <summary>이 화면의 메뉴 Href (예: "compare", 기본 화면은 "").</summary>
+    [Parameter, EditorRequired] public string Href { get; set; } = "";
+
+    private string Title => AppMenu.ByHref(Href)?.Title ?? "APSFlow";
+}

@@ -1,10 +1,9 @@
 @page "/master"
 @inject SimulationService Sim
 
-<PageTitle>기준 정보 · APSFlow</PageTitle>
 
 <div class="page-head">
-    <h1>기준 정보</h1>
+    <PageHeading Href="master" />
     <div class="toolbar">
         <span class="sub">출처: @Sim.DataSource</span>
         <button class="btn" @onclick="Reload">↻ 다시 읽기</button>

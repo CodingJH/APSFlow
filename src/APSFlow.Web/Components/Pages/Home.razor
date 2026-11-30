@@ -1,10 +1,9 @@
 @page "/simulation"
 @inject SimulationService Sim
 
-<PageTitle>시뮬레이션 · APSFlow</PageTitle>
 
 <div class="page-head">
-    <h1>시뮬레이션</h1>
+    <PageHeading Href="simulation" />
     <div class="toolbar">
         <label>
             디스패칭 규칙
@@ -30,7 +29,8 @@
 @if (_ruleName == "WEIGHTED")
 {
     <section class="card">
-        <h2>가중합 규칙 가중치 <small>요인 점수(0~1) × 가중치의 합이 가장 큰 Lot을 먼저 처리 · 값을 바꾸면 바로 다시 실행 · Gantt 막대를 누르면 선택 사유</small></h2>
+        <h2>가중합 규칙 가중치</h2>
+        <p class="card-desc">요인 점수(0~1) × 가중치의 합이 가장 큰 Lot을 먼저 처리합니다. 값을 바꾸면 바로 다시 실행됩니다.</p>
         <WeightEditor Weights="_weights" OnChanged="Run" />
     </section>
 }
@@ -40,7 +40,8 @@
     <KpiCards Result="_result" />
 
     <section class="card">
-        <h2>Gantt <small>장비별 작업 · 막대를 누르면 상세 정보</small></h2>
+        <h2>Gantt <small>장비별 작업</small></h2>
+        <p class="card-desc">막대를 누르면 대기·셋업·공정 시간과 선택 사유를 볼 수 있습니다.</p>
         <GanttChart Result="_result" />
     </section>
 
