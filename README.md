@@ -1,79 +1,142 @@
 # APSFlow
 
-반도체 Fab의 공정 흐름을 이산 사건 시뮬레이션(DES)으로 재현하고, **디스패칭 규칙에 따라 Cycle Time · 장비 가동률 · 셋업 · Q-time 위반이 어떻게 달라지는지** 비교하는 C# 스케줄링 시뮬레이터입니다.
+반도체 Fab의 공정 흐름을 **이산 사건 시뮬레이션(DES)** 으로 재현하는 C# 스케줄링 시뮬레이터입니다.
+한 번의 시뮬레이션으로 **설비별 작업 계획(Gantt)** 과 **구간별 투입·산출 계획, 납기 예측**을 함께 만들고,
+**What-if 시나리오 · 실험 설계 · 가중치 최적화**로 "무엇을 바꾸면 얼마나 좋아지는가"를 분석합니다.
 
-| 웹 (Blazor Server) | 데스크톱 (WinForms) |
+| 생산 계획 대시보드 | 시뮬레이션 (Gantt + 선택 사유) |
 |---|---|
-| ![APSFlow 웹 화면](docs/web.jpg) | ![APSFlow WinForms 화면](docs/screenshot.png) |
+| ![대시보드](docs/dashboard.jpg) | ![시뮬레이션](docs/web.jpg) |
+| **What-if 실험 설계** | **가중치 최적화** |
+| ![실험 설계](docs/whatif.jpg) | ![가중치 최적화](docs/optimize.jpg) |
 
 ## 주요 기능
 
-- **재진입(re-entrant) 공정 흐름**: 같은 장비 그룹을 여러 번 방문하는 반도체 Route 모델
-- **이산 사건 시뮬레이션 엔진**: 이벤트 시각으로만 건너뛰며 Lot을 장비에 배정 (가장 오래 쉰 장비부터 배정, 같은 입력이면 항상 같은 결과)
-- **디스패칭 규칙 5종**: 빈 장비가 규칙에게 다음 Lot을 묻는 tool-driven 방식
-  | 규칙 | 기준 |
-  |---|---|
-  | FIFO | 먼저 도착한 Lot |
-  | PRIORITY | 우선순위(Hot Lot) |
-  | SPT | 이번 공정 처리시간이 짧은 Lot |
-  | QTIME | Q-time 마감이 임박한 Lot |
-  | SETUP | 장비의 현재 셋업과 같은 Lot (셋업 교체 최소화) |
-- **셋업(Sequence-dependent setup)**: 레시피/레티클이 바뀌면 셋업 시간 발생
-- **Q-time 제약**: 공정 간 최대 대기 시간 초과 시 위반 기록
-- **KPI**: Makespan, Cycle Time, 대기 시간, 병목 장비
-- **SEMI E10 장비 상태 분해**: 생산(Productive) / 계획 정지(셋업) / 대기(Standby)로 나눠 가용률과 가동률을 구분
-- **웹 UI (Blazor Server)**: SVG Gantt, KPI, 규칙 비교 + 자동 해석, 기준 정보(Route 흐름), 실행 이력
-- **WinForms UI**: 직접 그린 Gantt 차트, KPI 카드, 규칙 비교표, 가동률 막대
-- **Oracle 연동**: 기준 정보를 DB에서 읽고 시뮬레이션 결과·이력을 DB에 저장
+### 1. Fab 스케줄링 엔진
+- **재진입(re-entrant) Route**: 같은 장비 그룹을 여러 번 방문하는 반도체 공정 흐름
+- **이산 사건 시뮬레이션**: 이벤트 시각으로만 건너뛰며 진행. 같은 시각 이벤트를 모두 처리한 뒤 디스패칭하고, 같은 입력이면 항상 같은 결과
+- **Tool-driven 디스패칭**: 장비가 비면 규칙에게 다음 Lot을 묻는다 (가장 오래 쉰 장비부터 → 장비 간 부하 균등)
+- **제약**: 순서 의존 셋업(레시피/레티클), 공정 간 Q-time, Hot Lot 우선순위, **납기**
+- **KPI**: 납기 준수율 · 지연, Cycle Time, Hot Lot CT, 셋업, Q-time 위반, Makespan, **SEMI E10 장비 상태 분해**(생산 / 셋업 = 계획 정지 / 대기)
 
-## 규칙 비교 결과 (샘플 공장: 장비 4대, 제품 2종, Lot 16개 중 Hot Lot 4개)
+### 2. 가중합(Weighted Sum) 디스패칭 + 선택 사유
+단일 기준 규칙(FIFO, SPT 등)은 한두 지표만 좋아집니다. WEIGHTED 규칙은 여러 요인을 **0~1 점수로 정규화한 뒤 가중치로 합산**해 가장 높은 Lot을 고릅니다.
 
-| 규칙 | Makespan | 평균 CT | Hot Lot CT | 셋업 횟수 | Q-time 위반 |
-|---|---:|---:|---:|---:|---:|
-| FIFO | 1480 | 1009 | 1038 | 32 | 16 |
-| PRIORITY | 1340 | 833 | **308** | 24 | 13 |
-| SPT | **1300** | **806** | 793 | **19** | 11 |
-| QTIME | 1480 | 808 | 825 | 32 | **1** |
-| SETUP | 1330 | 908 | 950 | 23 | 16 |
+| 요인 | 점수가 높은 Lot |
+|---|---|
+| WAIT | 오래 기다린 Lot (FIFO 성향) |
+| PRIORITY | 우선순위가 높은 Lot (Hot Lot) |
+| SETUP | 장비의 현재 셋업 그대로 처리할 수 있는 Lot |
+| QTIME | Q-time 마감이 임박한 Lot |
+| SPT | 이번 공정 처리 시간이 짧은 Lot |
+| DUE | 납기 여유(납기 − 현재 − 남은 처리 시간)가 적은 Lot |
 
-(단위: 분) 하나의 규칙이 모든 지표를 만족하지 못합니다.
+모든 디스패칭 결정에 **선택 사유**(요인별 점수 × 가중치, 총점, 경쟁 후보 수)를 기록합니다. Gantt 막대에 마우스를 올리면 "왜 이 Lot이 먼저 처리됐는지" 확인할 수 있습니다.
 
-- **PRIORITY**: Hot Lot CT를 1038 → 308분으로 줄이지만, 일반 Lot은 FIFO와 비슷하게 기다립니다.
-- **SPT**: Makespan과 평균 CT는 가장 좋지만 **제품 간 불공평**이 숨어 있습니다. 병목인 증착(DEPO)에서 공정이 짧은 LOGIC만 계속 먼저 처리돼서, 제품별 평균 CT가 LOGIC 588분, MEM 1025분으로 벌어집니다.
-- **QTIME**: Q-time 위반을 16 → 1건으로 줄이면서도 평균 CT는 SPT와 거의 같습니다 (808 vs 806).
-- **SETUP**: 셋업 횟수를 줄이지만, 같은 레티클 Lot을 몰아 처리하느라 Q-time 위반은 줄지 않습니다.
+```
+선택 사유: PRIORITY 1.00×3 + SETUP 1.00×1 + DUE 0.54×2 = 5.08 (후보 2)
+```
 
-실제 Fab이 여러 기준을 조합한 규칙을 쓰는 이유입니다.
+### 3. 동기화된 계획 (Synchronized Plan)
+같은 모델 · 같은 실행에서 세 가지 계획을 동시에 만들어, 계획끼리 어긋나지 않습니다.
+- **작업 계획**: 설비별 Lot 처리 순서와 시각 (Gantt)
+- **생산 계획**: 구간(2/4/8시간)별 투입 · 산출 · 재공(WIP), 장비 그룹별 진행량(Move)
+- **납기 약속**: Lot별 예상 완료 시각 vs 납기 (여유 / 지연)
+
+### 4. What-if 플랫폼
+기준 정보는 그대로 두고, 바꾼 내용을 적용한 새 모델로 시뮬레이션합니다.
+- **시나리오 비교**: 장비 수, 셋업 시간, 투입량(수요), 투입 간격, 규칙과 가중치를 바꾸고 기준과 KPI 비교
+- **실험 설계**: 요인과 수준(목록 `1, 2` 또는 범위 `10~30:10`)을 정하면 **모든 조합을 병렬 실행** → 종합 지수 순위, 요인별 **주효과(Main Effect)**
+- **가중치 최적화**: 시뮬레이션을 평가 함수로 삼아 WEIGHTED 규칙의 가중치를 자동 탐색 (최선값 주변 탐색 + 무작위 탐색, Seed 고정 시 재현 가능)
+- **종합 지수**: KPI별 가중치로 여러 지표를 하나의 점수로 (기준 = 100, 낮을수록 좋음)
+
+## 결과 (샘플 공장: 장비 4대, 제품 2종, Lot 16개 중 Hot Lot 4개)
+
+### 규칙 비교
+
+| 규칙 | 납기 준수 | 납기 지연 | 평균 CT | Hot Lot CT | 셋업 | Q-time 위반 | Makespan |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| FIFO | 12% | 5805 | 1009 | 1038 | 32 | 16 | 1480 |
+| PRIORITY | 31% | 2960 | 833 | 308 | 24 | 13 | 1340 |
+| SPT | 38% | 3880 | 806 | 793 | **19** | 11 | **1300** |
+| QTIME | **44%** | 3960 | 808 | 825 | 32 | **1** | 1480 |
+| SETUP | 12% | 4235 | 908 | 950 | 23 | 16 | 1330 |
+| **WEIGHTED** | **44%** | **1960** | **740** | **293** | 21 | 5 | 1440 |
+
+(단위: 분) 단일 규칙은 각자 한 지표만 좋습니다. PRIORITY는 Hot Lot만, QTIME은 Q-time만, SPT는 Makespan만 좋고, SPT는 병목(DEPO)에서 공정이 짧은 제품만 먼저 처리해 제품 간 불공평(LOGIC 588분 vs MEM 1025분)까지 생깁니다.
+WEIGHTED는 **납기 지연을 FIFO 대비 66% 줄이면서** 평균 CT와 Hot Lot CT도 가장 좋습니다.
+
+### What-if: 병목 장비 1대 추가
+
+| 지표 | 기준 | DEPO 2대 | 변화 |
+|---|---:|---:|---:|
+| 납기 지연 (분) | 1960 | 630 | −68% |
+| 납기 준수율 | 44% | 62% | +19%p |
+| 평균 CT | 740 | 636 | −14% |
+| 셋업 횟수 | 21 | 12 | −43% |
+
+실험 설계(DEPO 장비 수 × PHOTO 셋업 시간 × 투입량, 12개 조합)에서는 투입량 > PHOTO 셋업 시간 > DEPO 장비 수 순으로 영향이 컸습니다.
+**셋업 시간을 20분 → 10분으로 줄이는 것만으로도** 장비 추가 없이 종합 지수가 100 → 86.9로 좋아집니다.
 
 ### 장비 가동률 (SEMI E10, FIFO 기준)
 
 | 장비 | 가용률 (Uptime) | 가동률 (생산) | 해석 |
 |---|---:|---:|---|
 | DP01 (DEPO) | 100% | **86%** | 생산만으로 86%를 점유하는 병목 후보 |
-| PH01 (PHOTO) | **57%** | 54% | 생산 54% + 셋업 43% = 97% 점유. **셋업 때문에 병목이 된 장비** → 셋업만 줄여도 처리 능력이 늘어남 |
+| PH01 (PHOTO) | **57%** | 54% | 생산 54% + 셋업 43% = 97% 점유. **셋업 때문에 병목이 된 장비** |
 | ET01 / ET02 (ETCH) | 100% | 35% / 32% | 장비는 남는데 앞 공정에서 Lot이 오지 않음 (WIP 부족) |
 
-가동률만 보면 PHOTO와 ETCH가 비슷하게 "낮아" 보이지만, E10으로 나누면 원인이 다릅니다. PHOTO는 **장비가 못 쓰는 시간(셋업)** 때문이고, ETCH는 **물량이 없는 시간(Standby)** 때문입니다.
+가동률만 보면 PHOTO와 ETCH가 비슷하게 "낮아" 보이지만, E10으로 나누면 원인이 다릅니다. PHOTO는 **장비가 못 쓰는 시간(셋업)**, ETCH는 **물량이 없는 시간(Standby)** 때문입니다.
 
+## 시스템 구성
+
+```mermaid
+flowchart TB
+    subgraph UI["UI 계층"]
+        Web["웹 (Blazor Server)<br/>대시보드 · 시뮬레이션 · 규칙 비교 · What-if · 기준 정보 · 이력"]
+        Win["데스크톱 (WinForms)<br/>Gantt · KPI · 규칙 비교"]
+        Cli["콘솔<br/>DB 초기화 · 일괄 실행"]
+    end
+    subgraph Engine["엔진 (APSFlow.Engine · DB/UI 의존 없음)"]
+        Core["Core Engine<br/>DES Simulator · Model"]
+        Rules["Dispatching<br/>규칙 등록부 · 가중합 요인"]
+        Plan["Planning<br/>동기화 계획 · 납기 약속"]
+        WhatIf["What-if<br/>시나리오 · 실험 설계 · 최적화"]
+    end
+    subgraph Data["데이터 계층 (APSFlow.Data)"]
+        Repo["Repository (ADO.NET)"]
+        DB[("Oracle<br/>기준 정보 · 실행 결과")]
+    end
+    Web & Win & Cli --> Engine
+    Web & Win & Cli --> Repo
+    Repo --> DB
+    Rules --> Core
+    Core --> Plan
+    WhatIf --> Core
+```
+
+- 엔진은 DB와 UI를 모르도록 분리해서, 같은 엔진을 웹 · WinForms · 콘솔에서 재사용합니다.
+- 새 디스패칭 기준은 `IDispatchFactor`(요인) 또는 `IDispatchRule`(규칙)만 구현하면 엔진 수정 없이 추가됩니다.
+- What-if 시나리오는 기준 모델을 바꾸지 않고 **변경을 적용한 새 모델**을 만들어 실행합니다 (기준 정보와 시나리오 분리).
 
 ## 구조
 
 ```
 src/
-├─ APSFlow.Engine        # 도메인 모델 + 시뮬레이션 엔진 + 디스패칭 규칙 (DB/UI 의존 없음)
-│  ├─ Model              # ToolGroup, Tool, Step, Route, QTimeConstraint, Lot, FabModel
-│  ├─ Dispatching        # IDispatchRule 및 규칙 구현
-│  ├─ Simulation         # Simulator(DES), SimulationResult(KPI)
+├─ APSFlow.Engine
+│  ├─ Model              # ToolGroup, Tool, Step, Route, QTimeConstraint, Lot(납기), FabModel
+│  ├─ Dispatching        # IDispatchRule, 단일 규칙 5종, WeightedRule + DispatchFactors(요인), 규칙 등록부
+│  ├─ Simulation         # Simulator(DES), SimulationResult(KPI), E10 상태 분해
+│  ├─ Planning           # ProductionPlan (구간별 투입/산출/WIP, 납기 약속)
+│  ├─ WhatIf             # Scenario, KPI/종합 지수, 실험 설계(Full Factorial, 병렬), 가중치 최적화
 │  └─ Samples            # 데모용 샘플 공장
-├─ APSFlow.Data          # Oracle 스키마, 기준 정보 / 결과 Repository (ADO.NET)
-├─ APSFlow.Web           # 웹 UI (Blazor Server: 시뮬레이션, 규칙 비교, 기준 정보, 실행 이력)
-├─ APSFlow.WinForms      # 데스크톱 UI (Gantt, KPI, 비교표, 실행 이력)
+├─ APSFlow.Data          # Oracle 스키마(+마이그레이션), 기준 정보 / 결과 Repository
+├─ APSFlow.Web           # Blazor Server (대시보드, 시뮬레이션, 규칙 비교, What-if, 기준 정보, 실행 이력)
+├─ APSFlow.WinForms      # 데스크톱 UI
 └─ APSFlow.ConsoleRunner # 콘솔 실행기
 tests/
-└─ APSFlow.Engine.Tests  # xUnit (엔진 단위 테스트 + Oracle 통합 테스트)
+└─ APSFlow.Engine.Tests  # xUnit 65개 (엔진, 가중합 규칙, What-if, Oracle 통합)
 ```
-
-엔진은 DB와 UI를 전혀 모르도록 분리해서, 같은 엔진을 웹 · WinForms · 콘솔에서 재사용합니다.
 
 ## 실행 방법
 
@@ -99,7 +162,8 @@ DB 연결 정보가 없으면 내장 샘플 데이터로 동작합니다.
    웹은 환경 변수 대신 설정값 `ConnectionStrings:Oracle`도 읽습니다 (개발: `dotnet user-secrets`, 서버: 환경 변수 `ConnectionStrings__Oracle`).
 3. 테이블 생성과 샘플 데이터 입력, 실행
    ```powershell
-   dotnet run --project src/APSFlow.ConsoleRunner -- init-db   # 테이블 재생성 + 샘플 기준 정보
+   dotnet run --project src/APSFlow.ConsoleRunner -- init-db   # 테이블 재생성 + 샘플 기준 정보 (이력 삭제)
+   dotnet run --project src/APSFlow.ConsoleRunner -- seed      # 스키마 최신화 + 기준 정보만 교체 (이력 유지)
    dotnet run --project src/APSFlow.ConsoleRunner -- db-run    # DB 데이터로 실행 후 결과 저장
    dotnet run --project src/APSFlow.ConsoleRunner -- runs      # 실행 이력 조회
    ```
@@ -123,4 +187,7 @@ C# · .NET 10 · ASP.NET Core Blazor Server · WinForms · Oracle AI Database 26
 - [x] WinForms UI (Gantt, KPI, 규칙 비교)
 - [x] Oracle 연동 (기준 정보, 결과 이력)
 - [x] ASP.NET Core 웹 UI (Blazor Server)
+- [x] SEMI E10 가동률 분해, 납기 KPI
+- [x] 가중합 디스패칭 + 선택 사유, 동기화 계획 대시보드
+- [x] What-if (시나리오 비교, 실험 설계, 가중치 최적화)
 - [ ] 클라우드 VM 배포
