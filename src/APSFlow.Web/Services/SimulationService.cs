@@ -13,14 +13,16 @@ namespace APSFlow.Web.Services;
 /// </summary>
 public sealed class SimulationService
 {
-    public static readonly IDispatchRule[] Rules =
-        [new FifoRule(), new PriorityRule(), new SptRule(), new QTimeRule(), new SetupRule()];
+    public static IReadOnlyList<string> RuleNames => DispatchRules.Names;
 
     private static readonly string[] Palette = ["#3478c6", "#2ea06e", "#d68928", "#885cc4", "#c0466b"];
 
     private readonly string? _conn;
-    private Dictionary<string, Lot> _lots = [];
-    private Dictionary<string, string> _routeColors = [];
+
+    /// <summary>기준 정보 스냅샷. Reload 시 통째로 교체해서, 읽는 쪽이 항상 일관된 묶음을 보게 한다.</summary>
+    private sealed record Snapshot(FabModel Fab, string Source, IReadOnlyDictionary<string, string> RouteColors);
+
+    private volatile Snapshot _snapshot = null!;
 
     public SimulationService(IConfiguration config)
     {
@@ -28,17 +30,17 @@ public sealed class SimulationService
         Reload();
     }
 
-    public FabModel Fab { get; private set; } = null!;
-    public string DataSource { get; private set; } = "";
+    public FabModel Fab => _snapshot.Fab;
+    public string DataSource => _snapshot.Source;
     public bool HasDatabase => _conn is not null;
-    public IReadOnlyDictionary<string, string> RouteColors => _routeColors;
+    public IReadOnlyDictionary<string, string> RouteColors => _snapshot.RouteColors;
 
     /// <summary>기준 정보를 다시 읽는다.</summary>
     public void Reload()
     {
-        (Fab, DataSource) = LoadFab();
-        _lots = Fab.Lots.ToDictionary(l => l.Id);
-        _routeColors = Fab.Routes.Select((r, i) => (r.Id, Palette[i % Palette.Length])).ToDictionary(x => x.Id, x => x.Item2);
+        var (fab, source) = LoadFab();
+        var colors = fab.Routes.Select((r, i) => (r.Id, Palette[i % Palette.Length])).ToDictionary(x => x.Id, x => x.Item2);
+        _snapshot = new Snapshot(fab, source, colors);
     }
 
     private (FabModel, string) LoadFab()
@@ -56,10 +58,10 @@ public sealed class SimulationService
         }
     }
 
-    public SimulationResult Run(string ruleName) =>
-        new Simulator(Fab, Rules.FirstOrDefault(r => r.Name == ruleName) ?? Rules[0]).Run();
+    public SimulationResult Run(string ruleName, IReadOnlyDictionary<string, double>? weights = null) =>
+        new Simulator(Fab, DispatchRules.Create(RuleNames.Contains(ruleName) ? ruleName : RuleNames[0], weights)).Run();
 
-    public List<SimulationResult> RunAll() => Rules.Select(r => new Simulator(Fab, r).Run()).ToList();
+    public List<SimulationResult> RunAll() => DispatchRules.CreateAll().Select(r => new Simulator(Fab, r).Run()).ToList();
 
     public long Save(SimulationResult result) =>
         new ResultRepository(_conn ?? throw new InvalidOperationException("DB 연결 정보가 없습니다.")).Save(result);
@@ -67,12 +69,15 @@ public sealed class SimulationService
     public List<RunSummary> ListRuns() => _conn is null ? [] : new ResultRepository(_conn).ListRuns();
 
     // 화면 표시용 도우미
-    public string ProductOf(string lotId) => _lots.TryGetValue(lotId, out var l) ? l.Route.Id : "?";
-    public bool IsHot(string lotId) => _lots.TryGetValue(lotId, out var l) && l.Priority >= SampleFab.HotPriority;
-    public string ColorOf(string lotId) => _routeColors.GetValueOrDefault(ProductOf(lotId), "#888");
+    public string ColorOfRoute(string routeId) => RouteColors.GetValueOrDefault(routeId, "#888");
+
+    /// <summary>Hot Lot = 결과 안에서 우선순위가 가장 높은(> 0) Lot.</summary>
+    public static bool IsHot(SimulationResult r, LotResult lot) => lot.Priority > 0 && lot.Priority == MaxPriority(r);
 
     public static TimeSpan HotLotCycleTime(SimulationResult r) =>
-        SimulationResult.Average(r.Lots.Where(l => l.Priority >= SampleFab.HotPriority));
+        SimulationResult.Average(r.Lots.Where(l => IsHot(r, l)));
+
+    private static int MaxPriority(SimulationResult r) => r.Lots.Count == 0 ? 0 : r.Lots.Max(l => l.Priority);
 }
 
 public static class Fmt

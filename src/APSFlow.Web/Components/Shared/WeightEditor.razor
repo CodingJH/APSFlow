@@ -1,0 +1,38 @@
+@* 가중합 규칙의 요인별 가중치 입력 (0~5) *@
+@using APSFlow.Engine.Dispatching
+
+<div class="weights">
+    @foreach (var f in DispatchFactors.All)
+    {
+        <label title="@f.Name">
+            <span>@f.Id <small>@f.Name</small></span>
+            <input type="number" min="0" max="5" step="0.5" value="@Fmt.N(Weights.GetValueOrDefault(f.Id))"
+                   @onchange="e => Set(f.Id, e.Value)" />
+        </label>
+    }
+    @if (ShowReset)
+    {
+        <button class="btn small" @onclick="Reset">기본값</button>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Dictionary<string, double> Weights { get; set; } = [];
+    [Parameter] public EventCallback OnChanged { get; set; }
+    [Parameter] public bool ShowReset { get; set; } = true;
+
+    private async Task Set(string id, object? value)
+    {
+        if (double.TryParse(value?.ToString(), System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture, out var w))
+            Weights[id] = Math.Clamp(w, 0, 5);
+        await OnChanged.InvokeAsync();
+    }
+
+    private async Task Reset()
+    {
+        foreach (var (id, w) in WeightedRule.DefaultWeights)
+            Weights[id] = w;
+        await OnChanged.InvokeAsync();
+    }
+}

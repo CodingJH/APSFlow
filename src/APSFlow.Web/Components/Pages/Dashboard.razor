@@ -1,0 +1,172 @@
+@page "/dashboard"
+@using APSFlow.Engine.Planning
+@inject SimulationService Sim
+
+<PageTitle>대시보드 · APSFlow</PageTitle>
+
+<div class="page-head">
+    <h1>생산 계획 대시보드</h1>
+    <div class="toolbar">
+        <label>
+            디스패칭 규칙
+            <select @bind="_ruleName" @bind:after="Run">
+                @foreach (var r in SimulationService.RuleNames)
+                {
+                    <option value="@r">@r</option>
+                }
+            </select>
+        </label>
+        <label>
+            계획 구간
+            <select @bind="_bucketHours" @bind:after="Run">
+                <option value="2">2시간</option>
+                <option value="4">4시간 (반 Shift)</option>
+                <option value="8">8시간 (Shift)</option>
+            </select>
+        </label>
+    </div>
+    <p class="sub">한 번의 시뮬레이션에서 <b>작업 계획</b>(설비별 Lot 순서)과 <b>생산 계획</b>(구간별 투입·산출·재공), <b>납기 약속</b>(Lot별 예상 완료)을 함께 만듭니다. 계획과 작업 일정이 같은 모델에서 나오므로 서로 어긋나지 않습니다.</p>
+</div>
+
+@if (_result is not null && _plan is not null)
+{
+    var bottleneck = _result.ToolGroups.MaxBy(g => g.E10.Productive + g.E10.ScheduledDown)!;
+    <div class="kpis">
+        <div class="kpi @(_result.OnTimeRate >= 0.9 ? "good" : _result.OnTimeRate < 0.5 ? "bad" : "")">
+            <span>납기 준수율</span><strong>@_result.OnTimeRate.ToString("P0") <small>@(_result.Lots.Count - _result.LateLotCount)/@_result.Lots.Count Lot</small></strong>
+        </div>
+        <div class="kpi"><span>생산량 (완료 Lot)</span><strong>@_result.Lots.Count <small>Lot / @Fmt.Min(_result.Makespan)분</small></strong></div>
+        <div class="kpi"><span>평균 Cycle Time</span><strong>@Fmt.Min(_result.AverageCycleTime) <small>분</small></strong></div>
+        <div class="kpi"><span>최대 재공 (WIP)</span><strong>@_plan.Buckets.Max(b => b.WipAtEnd) <small>Lot</small></strong></div>
+        <div class="kpi">
+            <span>병목 그룹 (생산 + 셋업)</span>
+            <strong>@bottleneck.ToolGroupId <small>@Fmt.Pct((bottleneck.E10.Productive + bottleneck.E10.ScheduledDown) / bottleneck.E10.Total)</small></strong>
+        </div>
+    </div>
+
+    <div class="grid2">
+        <section class="card">
+            <h2>투입 · 산출 계획과 재공 추이 <small>구간 @(_bucketHours)시간</small></h2>
+            <p class="legend">
+                <span><i style="background:#b9cde6"></i>투입 (In)</span>
+                <span><i style="background:var(--accent)"></i>산출 (Out)</span>
+                <span><i style="background:var(--hot)"></i>구간 종료 시점 재공 (WIP)</span>
+            </p>
+            @PlanChart(_plan)
+        </section>
+
+        <section class="card">
+            <h2>장비 그룹 상태 <small>SEMI E10 · 생산 / 셋업 / 대기</small></h2>
+            <table class="table e10">
+                <thead><tr><th>그룹</th><th class="w-bar">상태 비율</th><th class="num">가용률</th><th class="num">가동률</th></tr></thead>
+                <tbody>
+                    @foreach (var g in _result.ToolGroups)
+                    {
+                        <tr>
+                            <td>@g.ToolGroupId <small class="muted">@(g.ToolCount)대</small></td>
+                            <td>
+                                <div class="stack">
+                                    <i class="busy" style="width:@Fmt.N(g.E10.Share(E10State.Productive) * 100)%"></i><i class="setup" style="width:@Fmt.N(g.E10.Share(E10State.ScheduledDown) * 100)%"></i><i class="standby" style="width:@Fmt.N(g.E10.Share(E10State.Standby) * 100)%"></i>
+                                </div>
+                            </td>
+                            <td class="num">@Fmt.Pct(g.E10.UptimeRatio)</td>
+                            <td class="num"><b>@Fmt.Pct(g.E10.OperationalUtilization)</b></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+
+            <h2 class="mt">그룹별 진행량 (Move) <small>구간별 완료된 Step 수</small></h2>
+            <div class="scroll-x">
+                <table class="table heat">
+                    <thead>
+                        <tr><th>그룹</th>@foreach (var b in _plan.Buckets) { <th class="num">@Fmt.Clock(b.Start)</th> }</tr>
+                    </thead>
+                    <tbody>
+                        @{ var maxMove = Math.Max(1, _plan.Buckets.SelectMany(b => b.MovesByGroup.Values).Max()); }
+                        @foreach (var g in _result.ToolGroups)
+                        {
+                            <tr>
+                                <td>@g.ToolGroupId</td>
+                                @foreach (var b in _plan.Buckets)
+                                {
+                                    var m = b.MovesByGroup[g.ToolGroupId];
+                                    <td class="num" style="background:rgba(47,111,208,@Fmt.N(0.08 + 0.5 * m / maxMove))">@m</td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <section class="card">
+        <h2>납기 약속 (Commit) <small>Lot별 예상 완료 시각과 납기 비교 · 여유가 음수면 지연</small></h2>
+        <div class="commit-grid">
+            @foreach (var c in _plan.Commits.OrderBy(c => c.Margin ?? TimeSpan.MaxValue))
+            {
+                var late = c.Margin < TimeSpan.Zero;
+                <div class="commit @(late ? "late" : "ok")" title="투입 @Fmt.Min(c.Release) · 예상 완료 @Fmt.Min(c.ExpectedCompletion) · 납기 @(c.Due is { } d ? Fmt.Min(d) : "-") (분)">
+                    <b><i class="dot" style="background:@Sim.ColorOfRoute(c.RouteId)"></i>@c.LotId</b>
+                    @if (c.Priority > 0) { <span class="tag hot">HOT</span> }
+                    <span class="margin">@(c.Margin is { } mg ? (mg >= TimeSpan.Zero ? "+" : "") + Fmt.Min(mg) + "분" : "납기 없음")</span>
+                </div>
+            }
+        </div>
+    </section>
+}
+
+@code {
+    private string _ruleName = "WEIGHTED";
+    private int _bucketHours = 4;
+    private SimulationResult? _result;
+    private ProductionPlan? _plan;
+
+    protected override void OnInitialized() => Run();
+
+    private void Run()
+    {
+        _result = Sim.Run(_ruleName);
+        _plan = ProductionPlan.From(_result, TimeSpan.FromHours(_bucketHours));
+    }
+
+    /// <summary>구간별 투입/산출 막대 + 재공 꺾은선 (SVG).</summary>
+    private static RenderFragment PlanChart(ProductionPlan plan) => __builder =>
+    {
+        const double W = 560, H = 220, Left = 34, Bottom = 24, Top = 10;
+        var n = plan.Buckets.Count;
+        var maxY = Math.Max(1, plan.Buckets.Max(b => Math.Max(Math.Max(b.In, b.Out), b.WipAtEnd)));
+        var slot = (W - Left) / n;
+        double Y(double v) => Top + (H - Top - Bottom) * (1 - v / maxY);
+        var wipPoints = string.Join(" ", plan.Buckets.Select((b, i) => $"{Fmt.N(Left + slot * (i + 0.5))},{Fmt.N(Y(b.WipAtEnd))}"));
+        var step = Math.Max(1, (int)Math.Ceiling(maxY / 5.0));
+
+        <svg class="chart" viewBox="0 0 @W @H" xmlns="http://www.w3.org/2000/svg">
+            @for (var v = 0; v <= maxY; v += step)
+            {
+                <g>
+                    <line x1="@Left" y1="@Fmt.N(Y(v))" x2="@W" y2="@Fmt.N(Y(v))" class="grid" />
+                    <text x="@(Left - 6)" y="@Fmt.N(Y(v) + 4)" class="axis-label" text-anchor="end">@v</text>
+                </g>
+            }
+            @for (var i = 0; i < n; i++)
+            {
+                var b = plan.Buckets[i];
+                var x = Left + slot * i;
+                var bw = slot * 0.32;
+                <g>
+                    <title>@Fmt.Clock(b.Start)~@Fmt.Clock(b.End) · 투입 @b.In · 산출 @b.Out · 재공 @b.WipAtEnd · Move @b.Moves</title>
+                    <rect x="@Fmt.N(x + slot * 0.16)" y="@Fmt.N(Y(b.In))" width="@Fmt.N(bw)" height="@Fmt.N(Y(0) - Y(b.In))" fill="#b9cde6" />
+                    <rect x="@Fmt.N(x + slot * 0.52)" y="@Fmt.N(Y(b.Out))" width="@Fmt.N(bw)" height="@Fmt.N(Y(0) - Y(b.Out))" fill="var(--accent)" />
+                    <text x="@Fmt.N(x + slot / 2)" y="@Fmt.N(H - 6)" class="axis-label" text-anchor="middle">@Fmt.Clock(b.Start)</text>
+                </g>
+            }
+            <polyline points="@wipPoints" fill="none" stroke="var(--hot)" stroke-width="2" />
+            @foreach (var (b, i) in plan.Buckets.Select((b, i) => (b, i)))
+            {
+                <circle cx="@Fmt.N(Left + slot * (i + 0.5))" cy="@Fmt.N(Y(b.WipAtEnd))" r="3" fill="var(--hot)" />
+            }
+        </svg>
+    };
+}

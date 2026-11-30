@@ -9,9 +9,9 @@
         <label>
             디스패칭 규칙
             <select @bind="_ruleName" @bind:after="Run">
-                @foreach (var r in SimulationService.Rules)
+                @foreach (var r in SimulationService.RuleNames)
                 {
-                    <option value="@r.Name">@r.Name</option>
+                    <option value="@r">@r</option>
                 }
             </select>
         </label>
@@ -26,6 +26,14 @@
         }
     </div>
 </div>
+
+@if (_ruleName == "WEIGHTED")
+{
+    <section class="card">
+        <h2>가중합 규칙 가중치 <small>요인 점수(0~1) × 가중치의 합이 가장 큰 Lot을 먼저 처리 · 값을 바꾸면 바로 다시 실행 · Gantt 막대에 마우스를 올리면 선택 사유</small></h2>
+        <WeightEditor Weights="_weights" OnChanged="Run" />
+    </section>
+}
 
 @if (_result is not null)
 {
@@ -73,17 +81,19 @@
         <h2>Lot 결과</h2>
         <table class="table">
             <thead>
-                <tr><th>Lot</th><th>제품</th><th></th><th class="num">투입</th><th class="num">완료</th><th class="num">Cycle Time</th><th class="num">총 대기</th></tr>
+                <tr><th>Lot</th><th>제품</th><th></th><th class="num">투입</th><th class="num">완료</th><th class="num">납기</th><th class="num">지연</th><th class="num">Cycle Time</th><th class="num">총 대기</th></tr>
             </thead>
             <tbody>
                 @foreach (var l in _result.Lots.OrderBy(l => l.LotId))
                 {
                     <tr>
                         <td>@l.LotId</td>
-                        <td><i class="dot" style="background:@Sim.ColorOf(l.LotId)"></i>@Sim.ProductOf(l.LotId)</td>
-                        <td>@if (Sim.IsHot(l.LotId)) { <span class="tag hot">HOT</span> }</td>
+                        <td><i class="dot" style="background:@Sim.ColorOfRoute(l.RouteId)"></i>@l.RouteId</td>
+                        <td>@if (SimulationService.IsHot(_result, l)) { <span class="tag hot">HOT</span> }</td>
                         <td class="num">@Fmt.Min(l.ReleaseTime)</td>
                         <td class="num">@Fmt.Min(l.CompletionTime)</td>
+                        <td class="num">@(l.DueTime is { } due ? Fmt.Min(due).ToString() : "-")</td>
+                        <td class="num @(l.OnTime == false ? "bad-text" : "")">@(l.OnTime == false ? $"+{Fmt.Min(l.Tardiness)}" : "-")</td>
                         <td class="num">@Fmt.Min(l.CycleTime)</td>
                         <td class="num">@Fmt.Min(l.TotalWaitTime)</td>
                     </tr>
@@ -98,20 +108,31 @@
     /// <summary>규칙 비교 페이지에서 ?rule=SETUP 처럼 넘어올 수 있다.</summary>
     [SupplyParameterFromQuery(Name = "rule")] public string? RuleFromQuery { get; set; }
 
-    private string _ruleName = SimulationService.Rules[0].Name;
+    /// <summary>What-if 최적화 결과에서 ?w=WAIT:1,PRIORITY:3 형태로 가중치가 넘어올 수 있다.</summary>
+    [SupplyParameterFromQuery(Name = "w")] public string? WeightsFromQuery { get; set; }
+
+    private string _ruleName = "WEIGHTED";
+    private readonly Dictionary<string, double> _weights = new(APSFlow.Engine.Dispatching.WeightedRule.DefaultWeights);
     private SimulationResult? _result;
     private string? _message;
 
     protected override void OnInitialized()
     {
-        if (SimulationService.Rules.Any(r => r.Name == RuleFromQuery))
+        if (SimulationService.RuleNames.Contains(RuleFromQuery))
             _ruleName = RuleFromQuery!;
+        foreach (var pair in (WeightsFromQuery ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var kv = pair.Split(':');
+            if (kv.Length == 2 && _weights.ContainsKey(kv[0]) &&
+                double.TryParse(kv[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var w))
+                _weights[kv[0]] = Math.Clamp(w, 0, 5);
+        }
         Run();
     }
 
     private void Run()
     {
-        _result = Sim.Run(_ruleName);
+        _result = Sim.Run(_ruleName, _weights);
         _message = null;
     }
 

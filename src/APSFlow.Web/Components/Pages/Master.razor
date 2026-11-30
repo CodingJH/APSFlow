@@ -33,15 +33,16 @@
     <section class="card">
         <h2>Lot <small>@Sim.Fab.Lots.Count 개</small></h2>
         <table class="table">
-            <thead><tr><th>Lot</th><th>제품(Route)</th><th class="num">투입(분)</th><th class="num">우선순위</th></tr></thead>
+            <thead><tr><th>Lot</th><th>제품(Route)</th><th class="num">투입(분)</th><th class="num">납기(분)</th><th class="num">우선순위</th></tr></thead>
             <tbody>
                 @foreach (var l in Sim.Fab.Lots)
                 {
                     <tr>
                         <td>@l.Id</td>
-                        <td><i class="dot" style="background:@Sim.ColorOf(l.Id)"></i>@l.Route.Id</td>
+                        <td><i class="dot" style="background:@Sim.ColorOfRoute(l.Route.Id)"></i>@l.Route.Id</td>
                         <td class="num">@Fmt.Min(l.ReleaseTime)</td>
-                        <td class="num">@l.Priority @if (Sim.IsHot(l.Id)) { <span class="tag hot">HOT</span> }</td>
+                        <td class="num">@(l.DueTime is { } due ? Fmt.Min(due).ToString() : "-")</td>
+                        <td class="num">@l.Priority @if (l.Priority > 0 && l.Priority == Sim.Fab.Lots.Max(x => x.Priority)) { <span class="tag hot">HOT</span> }</td>
                     </tr>
                 }
             </tbody>

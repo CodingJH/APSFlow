@@ -56,14 +56,15 @@
             var x0 = X(op.Start.TotalMinutes);
             var xp = X(op.ProcessStart.TotalMinutes);
             var x1 = X(op.End.TotalMinutes);
-            var hot = Sim.IsHot(op.LotId);
+            var lot = _lots[op.LotId];
+            var hot = SimulationService.IsHot(Result, lot);
             <g class="op">
                 <title>@Tooltip(op)</title>
                 @if (op.SetupTime > TimeSpan.Zero)
                 {
                     <rect x="@Fmt.N(x0)" y="@Fmt.N(top)" width="@Fmt.N(xp - x0)" height="@Fmt.N(h)" fill="url(#hatch)" />
                 }
-                <rect x="@Fmt.N(xp)" y="@Fmt.N(top)" width="@Fmt.N(x1 - xp)" height="@Fmt.N(h)" fill="@Sim.ColorOf(op.LotId)" class="process" />
+                <rect x="@Fmt.N(xp)" y="@Fmt.N(top)" width="@Fmt.N(x1 - xp)" height="@Fmt.N(h)" fill="@Sim.ColorOfRoute(lot.RouteId)" class="process" />
                 <rect x="@Fmt.N(x0)" y="@Fmt.N(top)" width="@Fmt.N(x1 - x0)" height="@Fmt.N(h)" class="@(hot ? "frame hot" : "frame")" />
                 @if (x1 - xp > op.LotId.Length * 7 + 6)
                 {
@@ -83,9 +84,13 @@
 
     private double _pixelsPerMinute = 2;
     private List<string> _tools = [];
+    private Dictionary<string, LotResult> _lots = [];
 
-    protected override void OnParametersSet() =>
-        _tools = Sim.Fab.Tools.Select(t => t.Id).ToList();
+    protected override void OnParametersSet()
+    {
+        _tools = Result.Tools.Select(t => t.ToolId).ToList();
+        _lots = Result.Lots.ToDictionary(l => l.LotId);
+    }
 
     private double X(double minutes) => LabelWidth + minutes * _pixelsPerMinute;
     private double Width => X(Result.Makespan.TotalMinutes) + 40;
@@ -95,8 +100,9 @@
     private void Zoom(double factor) => _pixelsPerMinute = Math.Clamp(_pixelsPerMinute * factor, 0.25, 16);
 
     private string Tooltip(OperationRecord op) =>
-        $"{op.LotId} ({Sim.ProductOf(op.LotId)}) {op.StepId} @ {op.ToolId}\n" +
+        $"{op.LotId} ({_lots[op.LotId].RouteId}) {op.StepId} @ {op.ToolId}\n" +
         $"대기 {Fmt.Min(op.WaitTime)}분 (대기열 진입 {Fmt.Clock(op.QueueEntered)})\n" +
         (op.SetupTime > TimeSpan.Zero ? $"셋업 {Fmt.Min(op.SetupTime)}분\n" : "") +
-        $"공정 {Fmt.Clock(op.ProcessStart)} ~ {Fmt.Clock(op.End)} ({Fmt.Min(op.ProcessTime)}분)";
+        $"공정 {Fmt.Clock(op.ProcessStart)} ~ {Fmt.Clock(op.End)} ({Fmt.Min(op.ProcessTime)}분)" +
+        (op.Reason is { } r ? $"\n선택 사유: {r}" : "");
 }

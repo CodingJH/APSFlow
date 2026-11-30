@@ -43,11 +43,12 @@
 <section class="card">
     <h2>해석</h2>
     <ul class="insights">
+        <li><b>@Best(m => Fmt.Min(m.TotalTardiness))</b> 규칙이 납기 지연이 가장 적습니다.</li>
         <li><b>@Best(m => Fmt.Min(m.Makespan))</b> 규칙이 Makespan(전체 완료 시간)이 가장 짧습니다.</li>
         <li><b>@Best(m => Fmt.Min(m.AverageCycleTime))</b> 규칙이 평균 Cycle Time이 가장 짧습니다.</li>
         <li><b>@Best(m => Fmt.Min(SimulationService.HotLotCycleTime(m)))</b> 규칙이 Hot Lot을 가장 빨리 처리합니다.</li>
         <li><b>@Best(m => m.QTimeViolations.Count)</b> 규칙이 Q-time 위반이 가장 적습니다.</li>
-        <li>하나의 규칙이 모든 지표에서 최선이 되지는 않습니다. 실제 Fab은 목표(납기, 품질, 생산량)에 따라 여러 기준을 조합한 규칙을 씁니다.</li>
+        <li>단일 기준 규칙은 한두 지표만 좋아집니다. WEIGHTED는 여러 요인(대기·우선순위·셋업·Q-time·납기)을 가중합으로 조합해 지표 사이 균형을 맞춥니다. 가중치는 <a href="whatif">What-if</a>에서 자동으로 최적화할 수 있습니다.</li>
     </ul>
 </section>
 
@@ -58,6 +59,8 @@
 
     private static readonly Metric[] Metrics =
     [
+        new("납기 지연", r => Fmt.Min(r.TotalTardiness)),
+        new("지연 Lot", r => r.LateLotCount),
         new("Makespan", r => Fmt.Min(r.Makespan)),
         new("평균 CT", r => Fmt.Min(r.AverageCycleTime)),
         new("Hot Lot CT", r => Fmt.Min(SimulationService.HotLotCycleTime(r))),

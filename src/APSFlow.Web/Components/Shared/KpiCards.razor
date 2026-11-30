@@ -2,9 +2,13 @@
 
 <div class="kpis">
     <div class="kpi"><span>규칙</span><strong>@Result.RuleName</strong></div>
-    <div class="kpi"><span>Makespan</span><strong>@Fmt.Min(Result.Makespan) <small>분</small></strong></div>
+    <div class="kpi @(Result.OnTimeRate >= 0.9 ? "good" : Result.OnTimeRate < 0.5 ? "bad" : "")">
+        <span>납기 준수율</span><strong>@Result.OnTimeRate.ToString("P0") <small>지연 @Result.LateLotCount</small></strong>
+    </div>
+    <div class="kpi"><span>납기 지연 합계</span><strong>@Fmt.Min(Result.TotalTardiness) <small>분</small></strong></div>
     <div class="kpi"><span>평균 Cycle Time</span><strong>@Fmt.Min(Result.AverageCycleTime) <small>분</small></strong></div>
     <div class="kpi"><span>Hot Lot CT</span><strong>@Fmt.Min(SimulationService.HotLotCycleTime(Result)) <small>분</small></strong></div>
+    <div class="kpi"><span>Makespan</span><strong>@Fmt.Min(Result.Makespan) <small>분</small></strong></div>
     <div class="kpi"><span>셋업 횟수</span><strong>@Result.TotalSetupCount <small>회</small></strong></div>
     <div class="kpi @(Result.QTimeViolations.Count > 0 ? "bad" : "good")">
         <span>Q-time 위반</span><strong>@Result.QTimeViolations.Count <small>건</small></strong>
