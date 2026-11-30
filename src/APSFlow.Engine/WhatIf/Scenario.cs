@@ -32,11 +32,33 @@ public sealed record Scenario
     /// <summary>추가할 장비 정지 구간 (PM, 고장). 설비 유지보수 계획이 생산에 주는 영향을 볼 때 사용.</summary>
     public IReadOnlyList<Downtime> Downtimes { get; init; } = [];
 
+    // 입력 상한: 지나치게 큰 값으로 메모리·CPU를 다 쓰지 않게 한다.
+    public const int MaxToolsPerGroup = 20;
+    public const int MaxLots = 200;
+    public const double MaxSetupMinutes = 1440;
+    public const double MaxReleaseIntervalMinutes = 10_000;
+    public const int MaxDowntimes = 20;
+
+    private void CheckLimits()
+    {
+        if (ToolCounts.Values.Any(c => c > MaxToolsPerGroup))
+            throw new ArgumentOutOfRangeException(nameof(ToolCounts), $"장비 수는 {MaxToolsPerGroup}대 이하여야 합니다.");
+        if (SetupMinutes.Values.Any(m => !(m >= 0 && m <= MaxSetupMinutes)))
+            throw new ArgumentOutOfRangeException(nameof(SetupMinutes), $"셋업 시간은 0~{MaxSetupMinutes}분이어야 합니다.");
+        if (LotCount > MaxLots)
+            throw new ArgumentOutOfRangeException(nameof(LotCount), $"Lot 수는 {MaxLots}개 이하여야 합니다.");
+        if (ReleaseIntervalMinutes is { } i && !(i >= 0 && i <= MaxReleaseIntervalMinutes))
+            throw new ArgumentOutOfRangeException(nameof(ReleaseIntervalMinutes), $"투입 간격은 0~{MaxReleaseIntervalMinutes}분이어야 합니다.");
+        if (Downtimes.Count > MaxDowntimes)
+            throw new ArgumentOutOfRangeException(nameof(Downtimes), $"설비 정지는 {MaxDowntimes}건 이하여야 합니다.");
+    }
+
     public IDispatchRule CreateRule() => DispatchRules.Create(RuleName, Weights);
 
     /// <summary>기준 모델에 이 시나리오를 적용한 새 모델.</summary>
     public FabModel Build(FabModel baseModel)
     {
+        CheckLimits();
         var fab = new FabModel();
 
         foreach (var g in baseModel.ToolGroups)

@@ -3,6 +3,7 @@
 @using APSFlow.Engine.WhatIf
 @using APSFlow.Engine.Model
 @inject SimulationService Sim
+@inject HeavyRunGate Heavy
 @inject NavigationManager Nav
 
 
@@ -433,7 +434,7 @@
         var design = BuildDesign();
         var objective = new Objective(new Dictionary<KpiId, double>(_objective));
         var sw = System.Diagnostics.Stopwatch.StartNew();
-        _experiment = await Task.Run(() => ExperimentRunner.Run(Sim.Fab, design, objective));
+        _experiment = await Heavy.RunAsync(() => ExperimentRunner.Run(Sim.Fab, design, objective));
         _elapsedMs = sw.ElapsedMilliseconds;
     });
 
@@ -445,7 +446,7 @@
     {
         var objective = new Objective(new Dictionary<KpiId, double>(_objective));
         int rounds = Math.Clamp(_rounds, 1, 50), batch = Math.Clamp(_batch, 2, 32), seed = _seed;
-        _optimization = await Task.Run(() => WeightOptimizer.Optimize(Sim.Fab, BaseScenario(), objective, rounds, batch, seed));
+        _optimization = await Heavy.RunAsync(() => WeightOptimizer.Optimize(Sim.Fab, BaseScenario(), objective, rounds, batch, seed));
     });
 
     private void OpenOptimized() =>

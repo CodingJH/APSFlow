@@ -25,6 +25,13 @@ services:
     environment:
       ConnectionStrings__Oracle: "User Id=apsflow;Password=${APP_USER_PASSWORD};Data Source=db:1521/FREEPDB1"
       Database__InitializeOnStartup: "true"  # 테이블 생성 + 비어 있으면 샘플 데이터
+      # 문의 메일 전달 (.env의 SMTP_HOST가 비어 있으면 DB에만 저장)
+      Smtp__Host: ${SMTP_HOST:-}
+      Smtp__Port: ${SMTP_PORT:-587}
+      Smtp__User: ${SMTP_USER:-}
+      Smtp__Password: ${SMTP_PASSWORD:-}
+      Smtp__From: ${SMTP_FROM:-noreply@apsflow.com}
+      Support__Email: ${SUPPORT_EMAIL:-cs@apsflow.com}
     depends_on:
       db:
         condition: service_healthy

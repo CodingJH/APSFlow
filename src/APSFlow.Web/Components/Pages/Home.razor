@@ -15,7 +15,7 @@
             </select>
         </label>
         <button class="btn primary" @onclick="Run"><Icon Name="play" Size="14" />실행</button>
-        @if (Sim.HasDatabase)
+        @if (Sim.CanSave)
         {
             <button class="btn" @onclick="Save" disabled="@(_result is null)"><Icon Name="save" Size="16" />결과 DB 저장</button>
         }

@@ -8,6 +8,15 @@ builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 builder.Services.AddSingleton<SimulationService>();
 builder.Services.AddSingleton<SupportService>();
+builder.Services.AddSingleton<HeavyRunGate>();
+
+// 공개 모드는 이 PC에서 운영 모드로 실행하므로, DB·메일 설정을 user-secrets에서도 읽는다.
+// (환경 변수가 user-secrets보다 우선하도록 환경 변수를 다시 추가)
+if (PublicMode.IsOn(builder.Configuration))
+{
+    builder.Configuration.AddUserSecrets<Program>(optional: true);
+    builder.Configuration.AddEnvironmentVariables();
+}
 
 // 서버에서는 Caddy(리버스 프록시) 뒤에서 실행되므로, 원래 요청의 https/IP 정보를 헤더로 전달받는다.
 builder.Services.Configure<ForwardedHeadersOptions>(options =>

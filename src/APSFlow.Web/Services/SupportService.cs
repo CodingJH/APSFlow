@@ -4,6 +4,9 @@ using APSFlow.Data;
 
 namespace APSFlow.Web.Services;
 
+/// <summary>문의 등록 한도 초과.</summary>
+public sealed class SupportLimitException() : Exception("지금은 문의가 많아 등록을 잠시 제한하고 있습니다. 잠시 후 다시 시도해 주세요.");
+
 /// <summary>
 /// 고객지원 문의 처리: DB에 저장한 뒤 담당자 메일(Support:Email, 기본 cs@apsflow.com)로 전달한다.
 /// 메일 서버(Smtp:Host)가 설정되지 않았으면 메일은 건너뛰고(SKIPPED) DB에만 저장한다.
@@ -15,6 +18,11 @@ public sealed class SupportService(IConfiguration config, ILogger<SupportService
 
     private readonly string? _conn = Db.ConnectionStringFromEnvironment() ?? config.GetConnectionString("Oracle");
 
+    private readonly bool _isPublic = PublicMode.IsOn(config);
+
+    // 공개 모드의 문의 등록 한도 (방문자 전체 합산, 앱을 다시 시작하면 초기화)
+    private readonly SlidingWindowLimit _limit = new((5, TimeSpan.FromMinutes(10)), (30, TimeSpan.FromDays(1)));
+
     public string SupportEmail => config["Support:Email"] is { Length: > 0 } e ? e : DefaultSupportEmail;
     public bool CanSave => _conn is not null;
 
@@ -23,6 +31,8 @@ public sealed class SupportService(IConfiguration config, ILogger<SupportService
     {
         if (_conn is null)
             throw new InvalidOperationException("DB 연결 정보가 없어 문의를 저장할 수 없습니다.");
+        if (_isPublic && !_limit.TryAcquire(DateTime.UtcNow))
+            throw new SupportLimitException();
 
         var repo = new SupportRepository(_conn);
         var id = await Task.Run(() => repo.Save(inquiry));

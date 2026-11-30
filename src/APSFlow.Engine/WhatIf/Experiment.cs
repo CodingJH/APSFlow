@@ -56,7 +56,11 @@ public abstract record LevelSpec
             {
                 if (Step <= 0 || Max < Min)
                     throw new ArgumentException("Range는 Min ≤ Max, Step > 0 이어야 합니다.");
-                var n = (int)Math.Floor((Max - Min) / Step + 1e-9);
+                // 목록을 만들기 전에 개수를 검사한다 (아주 작은 간격이면 메모리를 다 쓸 수 있다)
+                var steps = Math.Floor((Max - Min) / Step + 1e-9);
+                if (!(steps < ExperimentDesign.MaxRuns))
+                    throw new ArgumentException($"수준이 너무 많습니다 (최대 {ExperimentDesign.MaxRuns}개).");
+                var n = (int)steps;
                 return Enumerable.Range(0, n + 1).Select(i => Math.Round(Min + i * Step, 6)).ToList();
             }
         }
@@ -87,7 +91,8 @@ public sealed record ExperimentDesign(Scenario Base, IReadOnlyList<(WhatIfFactor
 {
     public const int MaxRuns = 500;
 
-    public int RunCount => Factors.Aggregate(1, (n, f) => n * f.Levels.Values.Count);
+    /// <summary>조합 수. 정수 범위를 넘으면 int.MaxValue (넘침으로 상한 검사를 통과하지 않게).</summary>
+    public int RunCount => Factors.Aggregate(1, (n, f) => (int)Math.Min(int.MaxValue, (long)n * f.Levels.Values.Count));
 
     /// <summary>모든 수준 조합 (요인 순서대로의 수준 값 배열).</summary>
     public IEnumerable<double[]> Combinations()
