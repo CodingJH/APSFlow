@@ -6,8 +6,10 @@
     {
         <label title="@f.Name">
             <span>@f.Id <small>@f.Name</small></span>
-            <input type="number" min="0" max="5" step="0.5" value="@Fmt.N(Weights.GetValueOrDefault(f.Id))"
-                   @onchange="e => Set(f.Id, e.Value)" />
+            <span class="stepper" data-step="0.5">
+                <input type="number" min="0" max="5" step="0.5" value="@Fmt.N(Weights.GetValueOrDefault(f.Id))"
+                       @onchange="e => Set(f.Id, e.Value)" /><StepButtons />
+            </span>
         </label>
     }
     @if (ShowReset)

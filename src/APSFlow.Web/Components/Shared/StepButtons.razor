@@ -1,0 +1,7 @@
+@* 숫자 입력칸 오른쪽의 ▲▼ 버튼. <span class="stepper" data-step="증감량"><input type="number" ... /><StepButtons /></span> 처럼 쓴다.
+   누르면 js/stepper.js가 증감량만큼 바꾸고 change 이벤트를 보내 Blazor 바인딩이 그대로 동작한다.
+   키보드는 입력칸의 ↑↓ 키를 쓰므로 버튼은 탭 순서에서 뺀다. *@
+<span class="stepper-btns">
+    <button type="button" data-dir="up" tabindex="-1" aria-label="증가"><svg viewBox="0 0 10 6" aria-hidden="true"><path d="M1 5 5 1l4 4" /></svg></button>
+    <button type="button" data-dir="down" tabindex="-1" aria-label="감소"><svg viewBox="0 0 10 6" aria-hidden="true"><path d="m1 1 4 4 4-4" /></svg></button>
+</span>

@@ -6,8 +6,16 @@
 <div class="page-head">
     <PageHeading Href="capacity" />
     <div class="toolbar">
-        <label>계획 기간 <select @bind="_hours" @bind:after="Analyze"><option value="12">12시간</option><option value="24">24시간 (1일)</option><option value="48">48시간 (2일)</option><option value="72">72시간 (3일)</option></select></label>
-        <label>목표 가동률 <select @bind="_target" @bind:after="Analyze"><option value="0.75">75%</option><option value="0.85">85%</option><option value="0.95">95%</option></select></label>
+        <div class="field">
+            <span>계획 기간</span>
+            <Dropdown TValue="int" AriaLabel="계획 기간" @bind-Value="_hours" @bind-Value:after="Analyze"
+                      Options="@([(12, "12시간"), (24, "24시간 (1일)"), (48, "48시간 (2일)"), (72, "72시간 (3일)")])" />
+        </div>
+        <div class="field">
+            <span>목표 가동률</span>
+            <Dropdown TValue="double" AriaLabel="목표 가동률" @bind-Value="_target" @bind-Value:after="Analyze"
+                      Options="@([(0.75, "75%"), (0.85, "85%"), (0.95, "95%")])" />
+        </div>
     </div>
     <p class="sub">수요(투입 Lot × 공정 시간)와 능력(장비 수 × 기간 − 정지)을 비교하는 개략 능력 계획(RCCP)입니다. 계산이 빨라 1차 점검에 쓰고, 대기 · 순서까지 반영한 상세 검증은 시뮬레이션으로 합니다.</p>
 </div>

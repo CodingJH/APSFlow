@@ -41,6 +41,27 @@ public sealed class SimulationService
     public bool HasDatabase => _conn is not null;
     public IReadOnlyDictionary<string, string> RouteColors => _snapshot.RouteColors;
 
+    /// <summary>규칙 선택 상자(Dropdown)용 (값, 표시) 목록.</summary>
+    public static IReadOnlyList<(string, string)> RuleOptions { get; } = RuleNames.Select(r => (r, r)).ToList();
+
+    /// <summary>지금 읽어 둔 데이터 요약 (알림 문구용).</summary>
+    public string DataSummary =>
+        $"수주 {Enterprise.Orders.Count}건 · Lot {Fab.Lots.Count}개(재공 {Fab.Lots.Count(l => l.IsWip)}) · 설비 이벤트 {Fab.Downtimes.Count}건";
+
+    /// <summary>다시 읽고 결과를 알림 문구로 돌려준다. 실패하면 이전 데이터를 그대로 쓴다.</summary>
+    public (bool Ok, string Message) ReloadWithSummary()
+    {
+        try
+        {
+            Reload();
+            return (true, $"{DataSource}에서 다시 읽었습니다 ({LoadedAt:HH:mm:ss}) · {DataSummary}");
+        }
+        catch (Exception ex)
+        {
+            return (false, $"다시 읽지 못했습니다 (이전 데이터 유지): {ex.Message}");
+        }
+    }
+
     /// <summary>기준 정보와 연계 데이터(ERP 수주, MES 재공·설비 상태)를 다시 읽는다.</summary>
     public void Reload()
     {

@@ -1,0 +1,88 @@
+@* 화면 안에서 펼쳐지는 선택 상자. 휴대폰 기본 <select>는 전체 화면 선택 창으로 떠서 번거로워 대신 쓴다.
+   목록은 화면 기준(fixed)으로 그려 표·가로 스크롤 영역 안에서도 잘리지 않고, 아래 공간이 모자라면 위로 펼친다. *@
+@typeparam TValue
+@inject IJSRuntime JS
+
+<div class="dropdown @(_open ? "open" : "") @Class" @onkeydown="OnKey">
+    <button type="button" class="dropdown-btn" aria-haspopup="listbox" aria-expanded="@(_open ? "true" : "false")"
+            aria-label="@AriaLabel" @ref="_button" @onclick="Toggle">
+        <span>@CurrentLabel</span><Icon Name="chevron-down" Size="16" />
+    </button>
+    @if (_open)
+    {
+        @* 바깥을 누르거나 화면을 스크롤하면 닫는다 (목록이 버튼에서 떨어져 보이지 않게) *@
+        <div class="dropdown-backdrop" @onclick="Close" @onwheel="Close" @ontouchmove="Close"></div>
+        <ul class="dropdown-list" role="listbox" aria-label="@AriaLabel" style="@_listStyle">
+            @foreach (var (value, label) in Options)
+            {
+                var selected = EqualityComparer<TValue>.Default.Equals(value, Value);
+                <li role="option" aria-selected="@(selected ? "true" : "false")" class="@(selected ? "on" : "")"
+                    tabindex="0" @onclick="() => Pick(value)" @onkeydown="e => PickByKey(e, value)">@label</li>
+            }
+        </ul>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<(TValue Value, string Label)> Options { get; set; } = [];
+    [Parameter] public TValue Value { get; set; } = default!;
+    [Parameter] public EventCallback<TValue> ValueChanged { get; set; }
+    [Parameter] public string? AriaLabel { get; set; }
+    [Parameter] public string? Class { get; set; }
+
+    private const double ItemH = 40, Pad = 8, MaxListH = 300, MinListW = 180, Margin = 8;
+
+    private ElementReference _button;
+    private bool _open;
+    private string _listStyle = "";
+
+    private sealed record Rect(double Left, double Top, double Bottom, double Width, double ViewportWidth, double ViewportHeight);
+
+    private string CurrentLabel =>
+        Options.FirstOrDefault(o => EqualityComparer<TValue>.Default.Equals(o.Value, Value)).Label ?? Value?.ToString() ?? "";
+
+    private async Task Toggle()
+    {
+        if (_open)
+        {
+            _open = false;
+            return;
+        }
+        var r = await JS.InvokeAsync<Rect?>("apsDropdownRect", _button);
+        _listStyle = r is null ? "" : Place(r);
+        _open = true;
+    }
+
+    /// <summary>버튼 아래(공간이 모자라면 위)에 목록을 둔다. 폭은 버튼 이상, 화면을 넘지 않게.</summary>
+    private string Place(Rect r)
+    {
+        var wanted = Math.Min(MaxListH, Options.Count * ItemH + Pad);
+        var below = r.ViewportHeight - r.Bottom - Margin;
+        var above = r.Top - Margin;
+        var width = Math.Min(Math.Max(r.Width, MinListW), r.ViewportWidth - Margin * 2);
+        var left = Math.Clamp(r.Left, Margin, r.ViewportWidth - width - Margin);
+        static string N(double v) => v.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+
+        return below >= wanted || below >= above
+            ? $"top:{N(r.Bottom + 4)}px;left:{N(left)}px;width:{N(width)}px;max-height:{N(Math.Min(wanted, below))}px"
+            : $"bottom:{N(r.ViewportHeight - r.Top + 4)}px;left:{N(left)}px;width:{N(width)}px;max-height:{N(Math.Min(wanted, above))}px";
+    }
+
+    private void Close() => _open = false;
+
+    private async Task Pick(TValue value)
+    {
+        _open = false;
+        if (!EqualityComparer<TValue>.Default.Equals(value, Value))
+            await ValueChanged.InvokeAsync(value);
+    }
+
+    private Task PickByKey(KeyboardEventArgs e, TValue value) =>
+        e.Key is "Enter" or " " ? Pick(value) : Task.CompletedTask;
+
+    private void OnKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+            _open = false;
+    }
+}

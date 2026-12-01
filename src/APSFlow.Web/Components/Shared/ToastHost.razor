@@ -1,0 +1,34 @@
+@* 화면 아래 알림. 새 알림이 오면 바꿔 보여 주고 몇 초 뒤 스스로 닫힌다. *@
+@implements IDisposable
+@inject ToastService Toast
+
+<div class="toast-area" role="status" aria-live="polite">
+    @if (Toast.Current is { } t)
+    {
+        <div class="toast @t.Kind.ToString().ToLowerInvariant()" @key="t.Id">
+            <span>@t.Text</span>
+            <button type="button" class="toast-close" aria-label="알림 닫기" @onclick="() => Toast.Hide(t.Id)">✕</button>
+        </div>
+    }
+</div>
+
+@code {
+    private const int ShowMs = 5000;
+
+    protected override void OnInitialized() => Toast.Changed += OnChanged;
+
+    private void OnChanged()
+    {
+        _ = InvokeAsync(StateHasChanged);
+        if (Toast.Current is { } t)
+            _ = HideLater(t.Id);
+    }
+
+    private async Task HideLater(int id)
+    {
+        await Task.Delay(ShowMs);
+        Toast.Hide(id);
+    }
+
+    public void Dispose() => Toast.Changed -= OnChanged;
+}

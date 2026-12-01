@@ -1,12 +1,13 @@
 @page "/history"
 @inject SimulationService Sim
+@inject ToastService Toast
 
 
 <div class="page-head">
     <PageHeading Href="history" />
     <div class="toolbar">
         <span class="sub">확정한 계획 (Oracle SIM_RUN) · 작업 지시는 MES로 전송</span>
-        <button class="btn" @onclick="Load">↻ 새로고침</button>
+        <ActionButton OnClick="Refresh" BusyText="읽는 중…" DoneText="새로고침 완료">↻ 새로고침</ActionButton>
     </div>
 </div>
 
@@ -57,6 +58,17 @@
     private string? _error;
 
     protected override void OnInitialized() => Load();
+
+    private void Refresh()
+    {
+        var before = _runs.Count;
+        Load();
+        if (_error is not null)
+            Toast.Show($"이력을 읽지 못했습니다: {_error}", ToastKind.Bad);
+        else
+            Toast.Show($"실행 이력을 다시 읽었습니다 ({DateTime.Now:HH:mm:ss}) · 확정 계획 {_runs.Count}건" +
+                       (_runs.Count > before ? $" (새로 {_runs.Count - before}건)" : " (변경 없음)"), ToastKind.Ok);
+    }
 
     private void Load()
     {

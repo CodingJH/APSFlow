@@ -1,27 +1,26 @@
 @page "/simulation"
 @inject SimulationService Sim
+@inject ToastService Toast
 
 
 <div class="page-head">
     <PageHeading Href="simulation" />
     <div class="toolbar">
-        <label>
-            디스패칭 규칙
-            <select @bind="_ruleName" @bind:after="Run">
-                @foreach (var r in SimulationService.RuleNames)
-                {
-                    <option value="@r">@r</option>
-                }
-            </select>
-        </label>
-        <button class="btn primary" @onclick="Replan" title="ERP 수주·MES 재공·설비 상태를 DB에서 다시 읽어 계획을 새로 만듭니다">
+        <div class="field">
+            <span>디스패칭 규칙</span>
+            <Dropdown TValue="string" Options="SimulationService.RuleOptions" AriaLabel="디스패칭 규칙" @bind-Value="_ruleName" @bind-Value:after="RunAndNotify" />
+        </div>
+        <ActionButton Class="primary" OnClick="Replan" BusyText="데이터 읽는 중…" DoneText="재계획 완료"
+                      Title="ERP 수주·MES 재공·설비 상태를 DB에서 다시 읽어 계획을 새로 만듭니다">
             <Icon Name="play" Size="14" />최신 데이터로 재계획
-        </button>
+        </ActionButton>
         @if (Sim.HasDatabase)
         {
-            <button class="btn" @onclick="Release" disabled="@(_result is null)" title="이 계획을 실행 이력에 저장하고 작업 지시를 MES로 보냅니다">
-                <Icon Name="save" Size="16" />계획 확정 · MES 전송
-            </button>
+            var released = _releasedResult is not null && ReferenceEquals(_releasedResult, _result);
+            <ActionButton OnClick="Release" Disabled="@(_result is null || released)" BusyText="저장·전송 중…" DoneText="확정 완료"
+                          Title="@(released ? "이 계획은 이미 확정했습니다. 규칙·가중치를 바꾸거나 재계획하면 다시 확정할 수 있습니다." : "이 계획을 실행 이력에 저장하고 작업 지시를 MES로 보냅니다")">
+                <Icon Name="save" Size="16" />@(released ? "확정됨 · MES 전송 완료" : "계획 확정 · MES 전송")
+            </ActionButton>
         }
     </div>
     <p class="sub">
@@ -157,9 +156,11 @@
     }
 
     /// <summary>규칙·가중치로 다시 계산하고, 이전 결과와 무엇이 달라졌는지 알려 준다.</summary>
+    private SimulationResult? _previous;
+
     private void Run()
     {
-        var before = _result;
+        var before = _previous = _result;
         var sw = System.Diagnostics.Stopwatch.StartNew();
         _result = Sim.Run(_ruleName, _weights);
         var ms = sw.ElapsedMilliseconds;
@@ -167,11 +168,30 @@
         _message = $"{DateTime.Now:HH:mm:ss} 계산 완료 ({ms}ms) · " + Change(before, _result);
     }
 
+    private SimulationResult? _releasedResult;
+
+    /// <summary>규칙을 바꿨을 때: 다시 계산하고 결과 변화를 알림으로도 보여 준다.</summary>
+    private void RunAndNotify()
+    {
+        Run();
+        Toast.Show($"{_ruleName} 규칙으로 다시 계산했습니다 · " + Change(_previous, _result!));
+    }
+
     private void Replan()
     {
-        Sim.Reload();
-        Run();
-        _message = $"{Sim.DataSource}에서 수주 {Sim.Enterprise.Orders.Count}건 · Lot {Sim.Fab.Lots.Count}개(재공 {Sim.Fab.Lots.Count(l => l.IsWip)}) · 설비 이벤트 {Sim.Fab.Downtimes.Count}건을 다시 읽어 재계획했습니다. " + _message;
+        try
+        {
+            Sim.Reload();
+            Run();
+            _message = $"{Sim.DataSource}에서 {Sim.DataSummary}을 다시 읽어 재계획했습니다. " + _message;
+            Toast.Show($"최신 데이터로 재계획했습니다 ({DateTime.Now:HH:mm:ss}) · " + Change(_previous, _result!), ToastKind.Ok);
+        }
+        catch (Exception ex)
+        {
+            _messageKind = "bad";
+            _message = $"재계획 실패: {ex.Message}";
+            Toast.Show(_message, ToastKind.Bad);
+        }
     }
 
     private static string Change(SimulationResult? before, SimulationResult after)
@@ -190,13 +210,16 @@
         try
         {
             var runId = Sim.ReleasePlan(_result!);
+            _releasedResult = _result;
             _messageKind = "ok";
             _message = $"계획 #{runId}을(를) 확정했습니다. 실행 이력에 저장하고 작업 지시 {_result!.Operations.Count}건을 MES로 보낸 기록을 남겼습니다.";
+            Toast.Show(_message, ToastKind.Ok);
         }
         catch (Exception ex)
         {
             _messageKind = "bad";
             _message = $"계획 확정 실패: {ex.Message}";
+            Toast.Show(_message, ToastKind.Bad);
         }
     }
 }

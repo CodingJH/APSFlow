@@ -1,0 +1,63 @@
+@* 누르면 "처리 중" → "완료"를 보여 주고, 잠시(Cooldown) 비활성화되는 버튼. 연달아 눌러 같은 작업이 겹치지 않게 한다.
+   결과 설명은 페이지가 ToastService로 띄운다. *@
+@implements IDisposable
+
+<button type="button" class="btn @Class" title="@Title" disabled="@(Disabled || _state != State.Idle)"
+        aria-busy="@(_state == State.Busy ? "true" : "false")" @onclick="Click">
+    @switch (_state)
+    {
+        case State.Busy:
+            <span class="spinner" aria-hidden="true"></span>@BusyText
+            break;
+        case State.Done:
+            <Icon Name="check" Size="15" />@DoneText
+            break;
+        default:
+            @ChildContent
+            break;
+    }
+</button>
+
+@code {
+    private enum State { Idle, Busy, Done }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public EventCallback OnClick { get; set; }
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public string? Title { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public string BusyText { get; set; } = "처리 중…";
+    [Parameter] public string DoneText { get; set; } = "완료";
+    /// <summary>작업이 끝난 뒤 다시 누를 수 있을 때까지의 시간.</summary>
+    [Parameter] public int CooldownMs { get; set; } = 3000;
+
+    private State _state;
+    private bool _disposed;
+
+    private async Task Click()
+    {
+        if (_state != State.Idle)
+            return;
+        _state = State.Busy;
+        StateHasChanged();
+        await Task.Delay(50); // "처리 중"이 먼저 그려지게 한 번 양보
+        try
+        {
+            await OnClick.InvokeAsync();
+            _state = State.Done;
+        }
+        catch
+        {
+            _state = State.Idle;
+            throw;
+        }
+        StateHasChanged();
+        await Task.Delay(CooldownMs);
+        if (_disposed)
+            return;
+        _state = State.Idle;
+        StateHasChanged();
+    }
+
+    public void Dispose() => _disposed = true;
+}

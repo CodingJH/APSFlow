@@ -38,33 +38,29 @@
                 {
                     <tr>
                         <td>
-                            <select @bind="ev.Kind">
-                                <option value="@EventKind.UrgentOrder">긴급 주문</option>
-                                <option value="@EventKind.Breakdown">장비 고장</option>
-                                <option value="@EventKind.Removal">장비 반납</option>
-                            </select>
+                            <Dropdown TValue="EventKind" AriaLabel="종류" Options="EventKindOptions" @bind-Value="ev.Kind" />
                         </td>
                         <td>
                             @if (ev.Kind == EventKind.UrgentOrder)
                             {
-                                <select @bind="ev.RouteId">@foreach (var r in Sim.Fab.Routes) { <option value="@r.Id">@r.Id @(Sim.Enterprise.ProductOfRoute(r.Id)?.Name)</option> }</select>
+                                <Dropdown TValue="string" AriaLabel="제품" Options="RouteOptions" @bind-Value="ev.RouteId" />
                             }
                             else
                             {
-                                <select @bind="ev.ToolId">@foreach (var t in Sim.Fab.Tools) { <option value="@t.Id">@t.Id (@t.ToolGroupId)</option> }</select>
+                                <Dropdown TValue="string" AriaLabel="장비" Options="ToolOptions" @bind-Value="ev.ToolId" />
                             }
                         </td>
-                        <td class="num"><input type="number" min="0" max="240" step="0.5" @bind="ev.AtHours" /><small class="muted at">@Fmt.At(TimeSpan.FromHours(ev.AtHours))</small></td>
+                        <td class="num"><span class="stepper" data-step="0.5"><input type="number" min="0" max="240" step="0.5" @bind="ev.AtHours" /><StepButtons /></span><small class="muted at">@Fmt.At(TimeSpan.FromHours(ev.AtHours))</small></td>
                         <td>
                             @switch (ev.Kind)
                             {
                                 case EventKind.UrgentOrder:
-                                    <label class="inline"><input type="number" min="1" max="10" @bind="ev.Lots" class="short" /> Lot</label>
-                                    <label class="inline">납기: 투입 후 <input type="number" min="1" max="240" step="1" @bind="ev.DueHours" class="short" /> 시간</label>
+                                    <label class="inline"><span class="stepper" data-step="1"><input type="number" min="1" max="10" @bind="ev.Lots" class="short" /><StepButtons /></span> Lot</label>
+                                    <label class="inline">납기: 투입 후 <span class="stepper" data-step="1"><input type="number" min="1" max="240" step="1" @bind="ev.DueHours" class="short" /><StepButtons /></span> 시간</label>
                                     <small class="muted hint">대기 없이 처리만 해도 @Fmt.Dur(RouteTime(ev.RouteId)) 걸리는 제품입니다.</small>
                                     break;
                                 case EventKind.Breakdown:
-                                    <label class="inline">복구까지 <input type="number" min="10" max="10000" step="10" @bind="ev.DurationMinutes" class="short" /> 분</label>
+                                    <label class="inline">복구까지 <span class="stepper" data-step="10"><input type="number" min="10" max="10000" step="10" @bind="ev.DurationMinutes" class="short" /><StepButtons /></span> 분</label>
                                     break;
                                 default:
                                     <span class="muted">이 시각부터 계획 끝까지 쓸 수 없습니다</span>
@@ -158,33 +154,31 @@
                         <tr>
                             <td>@g.Id</td>
                             <td class="num">
-                                <input type="number" min="1" max="@Scenario.MaxToolsPerGroup" placeholder="@Sim.Fab.Tools.Count(t => t.ToolGroupId == g.Id)"
-                                       value="@(_toolCounts.TryGetValue(g.Id, out var c) ? c : null)" @onchange="e => SetInt(_toolCounts, g.Id, e.Value)" />
+                                <span class="stepper" data-step="1"><input type="number" min="1" max="@Scenario.MaxToolsPerGroup" placeholder="@Sim.Fab.Tools.Count(t => t.ToolGroupId == g.Id)"
+                                       value="@(_toolCounts.TryGetValue(g.Id, out var c) ? c : null)" @onchange="e => SetInt(_toolCounts, g.Id, e.Value)" /><StepButtons /></span>
                             </td>
                             <td class="num">
-                                <input type="number" min="0" max="@Scenario.MaxSetupMinutes" placeholder="@Fmt.Min(g.SetupTime)"
-                                       value="@(_setups.TryGetValue(g.Id, out var s) ? Fmt.N(s) : null)" @onchange="e => SetDouble(_setups, g.Id, e.Value)" />
+                                <span class="stepper" data-step="5"><input type="number" min="0" max="@Scenario.MaxSetupMinutes" placeholder="@Fmt.Min(g.SetupTime)"
+                                       value="@(_setups.TryGetValue(g.Id, out var s) ? Fmt.N(s) : null)" @onchange="e => SetDouble(_setups, g.Id, e.Value)" /><StepButtons /></span>
                             </td>
                         </tr>
                     }
                     <tr>
                         <td>투입 Lot 수 <small class="muted">(재공 포함)</small></td>
                         <td class="num" colspan="2">
-                            <input type="number" min="1" max="@Scenario.MaxLots" placeholder="@Sim.Fab.Lots.Count" value="@_lotCount" @onchange="e => _lotCount = ParseInt(e.Value)" />
+                            <span class="stepper" data-step="1"><input type="number" min="1" max="@Scenario.MaxLots" placeholder="@Sim.Fab.Lots.Count" value="@_lotCount" @onchange="e => _lotCount = ParseInt(e.Value)" /><StepButtons /></span>
                         </td>
                     </tr>
                     <tr>
                         <td>신규 투입 간격 <small class="muted">(분)</small></td>
                         <td class="num" colspan="2">
-                            <input type="number" min="0" max="@Scenario.MaxReleaseIntervalMinutes" placeholder="기준과 같게" value="@_interval" @onchange="e => _interval = ParseDouble(e.Value)" />
+                            <span class="stepper" data-step="5"><input type="number" min="0" max="@Scenario.MaxReleaseIntervalMinutes" placeholder="기준과 같게" value="@_interval" @onchange="e => _interval = ParseDouble(e.Value)" /><StepButtons /></span>
                         </td>
                     </tr>
                     <tr>
                         <td>디스패칭 규칙</td>
                         <td class="num" colspan="2">
-                            <select @bind="_scenarioRule">
-                                @foreach (var r in SimulationService.RuleNames) { <option value="@r">@r</option> }
-                            </select>
+                            <Dropdown TValue="string" AriaLabel="디스패칭 규칙" Options="SimulationService.RuleOptions" @bind-Value="_scenarioRule" />
                         </td>
                     </tr>
                 </tbody>
@@ -196,10 +190,10 @@
                     @foreach (var d in _downtimes)
                     {
                         <tr>
-                            <td><select @bind="d.ToolId">@foreach (var t in Sim.Fab.Tools) { <option value="@t.Id">@t.Id</option> }</select></td>
-                            <td><select @bind="d.Kind"><option value="@DowntimeKind.Scheduled">PM (계획)</option><option value="@DowntimeKind.Unscheduled">고장 (비계획)</option></select></td>
-                            <td class="num"><input type="number" min="0" max="240" step="0.5" @bind="d.StartHours" /><small class="muted at">@Fmt.At(TimeSpan.FromHours(d.StartHours))</small></td>
-                            <td class="num"><input type="number" min="1" max="10000" step="10" @bind="d.Duration" /></td>
+                            <td><Dropdown TValue="string" AriaLabel="장비" Options="ToolOptions" @bind-Value="d.ToolId" /></td>
+                            <td><Dropdown TValue="DowntimeKind" AriaLabel="정지 종류" Options="DowntimeKindOptions" @bind-Value="d.Kind" /></td>
+                            <td class="num"><span class="stepper" data-step="0.5"><input type="number" min="0" max="240" step="0.5" @bind="d.StartHours" /><StepButtons /></span><small class="muted at">@Fmt.At(TimeSpan.FromHours(d.StartHours))</small></td>
+                            <td class="num"><span class="stepper" data-step="10"><input type="number" min="1" max="10000" step="10" @bind="d.Duration" /><StepButtons /></span></td>
                             <td><button class="btn small" @onclick="() => _downtimes.Remove(d)">삭제</button></td>
                         </tr>
                     }
@@ -256,10 +250,8 @@
                 <div class="factor-row">
                     <div class="factor-head">
                         <b>@(i + 1)</b>
-                        <select value="@row.FactorId" @onchange="e => ChangeFactor(row, e.Value?.ToString())">
-                            <option value="">(사용 안 함)</option>
-                            @foreach (var f in _catalog) { <option value="@f.Id">@f.Name</option> }
-                        </select>
+                        <Dropdown TValue="string" AriaLabel="@($"요인 {i + 1}")" Options="FactorOptions"
+                                  Value="@row.FactorId" ValueChanged="v => ChangeFactor(row, v)" />
                         @if (factor is not null)
                         {
                             <span class="muted">기준 @Fmt.N(factor.BaseValue)@factor.Unit · 입력 가능 @Fmt.N(factor.Min) ~ @Fmt.N(factor.Max)@factor.Unit</span>
@@ -280,10 +272,11 @@
                             else
                             {
                                 <div class="range-input">
-                                    <label>최소 <input type="number" min="@factor.Min" max="@factor.Max" step="1" @bind="row.Min" /> <small>@factor.Unit</small></label>
+                                    @{ var unitStep = Fmt.N(factor.Step); }
+                                    <label>최소 <span class="stepper" data-step="@unitStep"><input type="number" min="@factor.Min" max="@factor.Max" step="1" @bind="row.Min" /><StepButtons /></span> <small>@factor.Unit</small></label>
                                     <span>~</span>
-                                    <label>최대 <input type="number" min="@factor.Min" max="@factor.Max" step="1" @bind="row.Max" /> <small>@factor.Unit</small></label>
-                                    <label>간격 <input type="number" min="1" max="@factor.Max" step="1" @bind="row.Step" /> <small>@factor.Unit</small></label>
+                                    <label>최대 <span class="stepper" data-step="@unitStep"><input type="number" min="@factor.Min" max="@factor.Max" step="1" @bind="row.Max" /><StepButtons /></span> <small>@factor.Unit</small></label>
+                                    <label>간격 <span class="stepper" data-step="@unitStep"><input type="number" min="1" max="@factor.Max" step="1" @bind="row.Step" /><StepButtons /></span> <small>@factor.Unit</small></label>
                                 </div>
                             }
                             <span class="level-summary @(LevelError(row) is null ? "" : "bad-text")">@(LevelError(row) ?? $"수준 {Levels(row)!.Values.Count}개: {string.Join(", ", Levels(row)!.Values.Select(Fmt.N))}{factor.Unit}")</span>
@@ -370,8 +363,8 @@
         <h2>가중치 최적화</h2>
         <p class="card-desc">WEIGHTED 규칙의 요인 가중치를 바꿔 가며 시뮬레이션해, 종합 지수가 가장 낮아지는 가중치를 찾습니다. 지금까지 가장 좋은 값 주변과 무작위 후보를 함께 탐색합니다.</p>
         <div class="toolbar">
-            <label>라운드 <small>(회)</small> <input type="number" min="1" max="50" @bind="_rounds" class="short" /></label>
-            <label>라운드당 후보 <small>(개)</small> <input type="number" min="2" max="32" @bind="_batch" class="short" /></label>
+            <label>라운드 <small>(회)</small> <span class="stepper" data-step="1"><input type="number" min="1" max="50" @bind="_rounds" class="short" /><StepButtons /></span></label>
+            <label>라운드당 후보 <small>(개)</small> <span class="stepper" data-step="1"><input type="number" min="2" max="32" @bind="_batch" class="short" /><StepButtons /></span></label>
             <label>Seed <input type="number" @bind="_seed" class="short" /></label>
             <button class="btn primary" disabled="@_busy" @onclick="RunOptimizer"><Icon Name="play" Size="14" />최적화 실행 (시뮬레이션 @(Math.Clamp(_rounds, 1, 50) * Math.Clamp(_batch, 2, 32) + 2)회)</button>
         </div>
@@ -443,6 +436,18 @@
         public double Step { get; set; } = 1;
     }
     private IReadOnlyList<WhatIfFactor> _catalog = [];
+
+    // 선택 상자(Dropdown) 항목: (값, 표시)
+    private static readonly IReadOnlyList<(EventKind, string)> EventKindOptions =
+        [(EventKind.UrgentOrder, "긴급 주문"), (EventKind.Breakdown, "장비 고장"), (EventKind.Removal, "장비 반납")];
+    private static readonly IReadOnlyList<(DowntimeKind, string)> DowntimeKindOptions =
+        [(DowntimeKind.Scheduled, "PM (계획)"), (DowntimeKind.Unscheduled, "고장 (비계획)")];
+    private IReadOnlyList<(string, string)> RouteOptions =>
+        Sim.Fab.Routes.Select(r => (r.Id, $"{r.Id} {Sim.Enterprise.ProductOfRoute(r.Id)?.Name}".Trim())).ToList();
+    private IReadOnlyList<(string, string)> ToolOptions =>
+        Sim.Fab.Tools.Select(t => (t.Id, $"{t.Id} ({t.ToolGroupId})")).ToList();
+    private IReadOnlyList<(string, string)> FactorOptions =>
+        [("", "(사용 안 함)"), .. _catalog.Select(f => (f.Id, f.Name))];
     private readonly List<FactorRow> _factorRows = [];
     private ExperimentResult? _experiment;
 
@@ -730,8 +735,10 @@
                 {
                     <label>
                         <span>@Kpis.Label(id)</span>
-                        <input type="number" min="0" max="5" step="0.5" value="@Fmt.N(_objective.GetValueOrDefault(id))"
-                               @onchange="e => SetObjective(id, e.Value)" />
+                        <span class="stepper" data-step="0.5">
+                            <input type="number" min="0" max="5" step="0.5" value="@Fmt.N(_objective.GetValueOrDefault(id))"
+                                   @onchange="e => SetObjective(id, e.Value)" /><StepButtons />
+                        </span>
                     </label>
                 }
             </div>

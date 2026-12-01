@@ -2,19 +2,18 @@
 @using APSFlow.Engine.Analysis
 @using APSFlow.Engine.Samples
 @inject SimulationService Sim
+@inject ToastService Toast
 
 
 <div class="page-head">
     <PageHeading Href="health" />
     <div class="toolbar">
-        <label>
-            점검 대상
-            <select @bind="_target" @bind:after="Check">
-                <option value="current">현재 기준 정보 (@Sim.DataSource)</option>
-                <option value="broken">오류 예시 데이터 (샘플 + 흔한 입력 실수)</option>
-            </select>
-        </label>
-        <button class="btn primary" @onclick="Check">↻ 다시 점검</button>
+        <div class="field">
+            <span>점검 대상</span>
+            <Dropdown TValue="string" AriaLabel="점검 대상" @bind-Value="_target" @bind-Value:after="Check"
+                      Options="@([("current", $"현재 기준 정보 ({Sim.DataSource})"), ("broken", "오류 예시 데이터 (샘플 + 흔한 입력 실수)")])" />
+        </div>
+        <ActionButton Class="primary" OnClick="Recheck" BusyText="점검 중…" DoneText="점검 완료">↻ 다시 점검</ActionButton>
     </div>
     <p class="sub">계획 결과가 이상할 때 원인의 상당수는 엔진이 아니라 기준 정보(빠진 값, 모순된 제약, 잘못 입력된 숫자)에 있습니다. 시뮬레이션 전에 자동으로 점검하고 수정 방법을 제안합니다.</p>
 </div>
@@ -69,6 +68,13 @@
         var model = _target == "broken" ? SampleFab.CreateWithDataIssues() : Sim.Fab;
         _issues = DataHealthCheck.Run(model, TimeSpan.FromHours(24));
         _category = null;
+    }
+
+    private void Recheck()
+    {
+        Check();
+        Toast.Show($"점검 완료 ({DateTime.Now:HH:mm:ss}) · 오류 {Count(IssueSeverity.Error)}건 · 경고 {Count(IssueSeverity.Warning)}건 · 참고 {Count(IssueSeverity.Info)}건",
+                   Count(IssueSeverity.Error) > 0 ? ToastKind.Bad : ToastKind.Ok);
     }
 
     private int Count(IssueSeverity s) => _issues.Count(i => i.Severity == s);

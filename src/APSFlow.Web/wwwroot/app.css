@@ -167,7 +167,7 @@ html:has(.nav-switch:checked) body, html:has(.help-switch:checked) body { overfl
 .page-head { display: flex; flex-direction: column; align-items: stretch; gap: 10px; margin-bottom: 14px; }
 .page-head > .sub { margin: 0; }
 .toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
-.toolbar > label {
+.toolbar > label, .toolbar > .field {
     display: flex; flex-direction: column; gap: 4px; flex: 1 1 140px;
     font-size: var(--fs-sm); color: var(--muted);
 }
@@ -431,8 +431,9 @@ select:focus, input:focus { outline: 2px solid rgba(47, 111, 208, .35); outline-
     .page-head { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; }
     .page-head > .sub { flex-basis: 100%; }
     .toolbar { align-items: center; gap: 10px 12px; }
-    .toolbar > label { flex: none; flex-direction: row; align-items: center; gap: 8px; color: var(--text); }
+    .toolbar > label, .toolbar > .field { flex: none; flex-direction: row; align-items: center; gap: 8px; color: var(--text); }
     .toolbar select { width: auto; }
+    .toolbar .dropdown { width: auto; min-width: 150px; }
     .toolbar input:not([type="checkbox"]) { width: 80px; }
     .toolbar .btn { flex: none; }
     .toolbar .note, .toolbar .msg { flex-basis: auto; }
@@ -568,6 +569,88 @@ select:focus, input:focus { outline: 2px solid rgba(47, 111, 208, .35); outline-
 .modal-sub small { color: var(--muted); font-weight: normal; }
 .modal .table { margin-top: 4px; }
 .modal .btn { margin-top: 14px; }
+
+/* 상세 시트가 열려 있는 동안: 시트 안 스크롤이 끝나도 뒤 본문이 밀리지 않게 */
+.modal { overscroll-behavior: contain; }
+.modal-backdrop { overscroll-behavior: contain; touch-action: none; }
+.modal-backdrop .modal { touch-action: pan-y; }
+html:has(.modal-backdrop), html:has(.modal-backdrop) body { overflow: hidden; }
+
+/* ───────── 버튼 진행 표시 · 알림 ───────── */
+.spinner {
+    width: 14px; height: 14px; border-radius: 50%; flex: none;
+    border: 2px solid currentColor; border-right-color: transparent; animation: spin .7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.btn[aria-busy="true"] { cursor: progress; }
+
+.toast-area {
+    position: fixed; left: 0; right: 0; bottom: 16px; z-index: 80;
+    display: flex; justify-content: center; padding: 0 12px; pointer-events: none;
+}
+.toast {
+    pointer-events: auto; display: flex; align-items: flex-start; gap: 10px;
+    max-width: 560px; width: 100%; padding: 12px 10px 12px 14px; border-radius: 10px;
+    background: #1f2a3a; color: #fff; font-size: var(--fs-sm); line-height: 1.5;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .22); border-left: 4px solid #6b8fc7; animation: toast-in .18s ease;
+}
+.toast span { flex: 1; min-width: 0; }
+.toast.ok { border-left-color: #3fbf86; }
+.toast.bad { border-left-color: #ef5b6b; }
+.toast-close { flex: none; width: 28px; height: 28px; margin: -4px 0; border: 0; border-radius: 6px; background: transparent; color: #c6d0dd; cursor: pointer; }
+.toast-close:hover { background: rgba(255, 255, 255, .1); color: #fff; }
+@keyframes toast-in { from { transform: translateY(12px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ───────── 숫자 입력 ▲▼ 버튼 (StepButtons) ───────── */
+.stepper { display: inline-flex; align-items: stretch; width: 112px; max-width: 100%; vertical-align: middle; }
+.stepper > input[type="number"]:not([type="checkbox"]) {
+    flex: 1 1 auto; width: 100%; min-width: 0; max-width: none; border-radius: 8px 0 0 8px; -moz-appearance: textfield; appearance: textfield;
+}
+.stepper > input[type="number"]::-webkit-inner-spin-button,
+.stepper > input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.stepper-btns {
+    flex: none; display: flex; flex-direction: column; width: 30px;
+    border: 1px solid var(--line); border-left: 0; border-radius: 0 8px 8px 0; overflow: hidden; background: #f7f9fb;
+}
+.stepper-btns button {
+    flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; padding: 0;
+    border: 0; background: transparent; color: var(--muted); cursor: pointer; touch-action: manipulation;
+}
+.stepper-btns button + button { border-top: 1px solid var(--line); }
+.stepper-btns button:hover { background: #eaeef3; color: var(--text); }
+.stepper-btns button:active { background: var(--accent-bg); color: var(--accent); }
+.stepper-btns svg { width: 10px; height: 6px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.stepper:focus-within .stepper-btns { border-color: var(--accent); }
+.weights .stepper { width: 100%; }
+.table.form .stepper { width: 100%; min-width: 96px; max-width: 150px; }
+.stepper:has(input.short) { width: 100px; }
+.range-input .stepper { width: 118px; }
+@media (min-width: 768px) { .weights .stepper { width: 114px; } }
+
+/* ───────── 펼침 선택 상자 (Dropdown) ───────── */
+.dropdown { position: relative; width: 100%; }
+.dropdown-btn {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%;
+    min-height: var(--control-h); padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px;
+    background: #fff; color: var(--text); font-size: var(--fs-input); text-align: left; cursor: pointer;
+}
+.dropdown-btn span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dropdown-btn .icon { flex: none; color: var(--muted); transition: transform .15s ease; }
+.dropdown.open .dropdown-btn { border-color: var(--accent); outline: 2px solid rgba(47, 111, 208, .35); }
+.dropdown.open .dropdown-btn .icon { transform: rotate(180deg); }
+.dropdown-backdrop { position: fixed; inset: 0; z-index: 45; }
+/* 위치·폭·높이는 Dropdown.razor가 버튼 좌표로 계산해 style에 넣는다 */
+.dropdown-list {
+    position: fixed; z-index: 46; box-sizing: border-box;
+    margin: 0; padding: 4px; list-style: none; max-height: 300px; overflow-y: auto; overscroll-behavior: contain;
+    background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgba(0, 0, 0, .12);
+}
+.dropdown-list li {
+    display: flex; align-items: center; min-height: 40px; padding: 0 10px; border-radius: 6px; text-align: left; line-height: 1.35; padding-block: 6px;
+    color: var(--text); font-size: var(--fs-input); cursor: pointer;
+}
+.dropdown-list li:hover, .dropdown-list li:focus-visible { background: #eef2f7; outline: none; }
+.dropdown-list li.on { background: var(--accent-bg); color: var(--accent); font-weight: 700; }
 
 @keyframes sheet-up { from { transform: translateY(30px); opacity: .6; } to { transform: none; opacity: 1; } }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
