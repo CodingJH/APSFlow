@@ -13,7 +13,8 @@ public sealed record LotDelay(
     IReadOnlyList<QTimeViolation> QTimeViolations)
 {
     /// <summary>가장 오래 기다린 장비 그룹 (대기가 없으면 null).</summary>
-    public string? MainWaitGroup => WaitByGroup.Where(kv => kv.Value > TimeSpan.Zero).MaxBy(kv => kv.Value).Key;
+    public string? MainWaitGroup => WaitByGroup.Where(kv => kv.Value > TimeSpan.Zero)
+        .OrderByDescending(kv => kv.Value).Select(kv => kv.Key).FirstOrDefault();
 
     /// <summary>대기가 Cycle Time에서 차지하는 비율.</summary>
     public double WaitShare => Lot.CycleTime > TimeSpan.Zero ? Wait / Lot.CycleTime : 0;

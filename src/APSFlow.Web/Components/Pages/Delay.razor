@@ -55,7 +55,7 @@
             @if (_selected is not null)
             {
                 <p class="cause">@_selected.Cause</p>
-                @LotTimeline(_selected)
+                <div class="scroll-x">@LotTimeline(_selected)</div>
                 <p class="note">Step 줄을 누르면 상세 내용을 볼 수 있습니다.</p>
                 <p class="legend">
                     <span><i class="wait"></i>대기</span><span><i class="hatch"></i>셋업</span><span><i style="background:@Sim.ColorOfRoute(_selected.Lot.RouteId)"></i>공정</span>
@@ -155,9 +155,12 @@
             }
             @if (lot.Lot.DueTime is { } due)
             {
+                // 납기선이 오른쪽에 가까우면 글자를 선 왼쪽에 붙여 잘리지 않게
+                var dueRight = X(due) > W * 0.65;
                 <g>
                     <line x1="@Fmt.N(X(due))" y1="@Top" x2="@Fmt.N(X(due))" y2="@Fmt.N(h - 4)" stroke="var(--hot)" stroke-width="2" stroke-dasharray="4 3" />
-                    <text x="@Fmt.N(X(due) + 4)" y="@Fmt.N(h - 6)" class="axis-label">납기 @Fmt.At(due)</text>
+                    <text x="@Fmt.N(dueRight ? X(due) - 4 : X(due) + 4)" y="@Fmt.N(h - 6)" class="axis-label"
+                          text-anchor="@(dueRight ? "end" : "start")">납기 @Fmt.At(due)</text>
                 </g>
             }
         </svg>

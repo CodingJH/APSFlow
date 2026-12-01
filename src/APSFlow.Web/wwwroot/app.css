@@ -253,6 +253,10 @@ select:focus, input:focus { outline: 2px solid rgba(47, 111, 208, .35); outline-
 }
 .table.cards-sm td.num { text-align: left; }
 .table.cards-sm .stack { margin: 4px 0; }
+/* 누를 수 있는 카드 행: 선택·hover 배경이 글자에 붙지 않게 안쪽 여백 */
+.table.cards-sm.clickable tbody tr { padding: 10px 12px; }
+.table.cards-sm.clickable tbody tr:hover { background: #f5f8fc; }
+.table.cards-sm.clickable tbody tr.sel { background: var(--accent-bg); }
 
 /* 입력 표 (What-if 시나리오, 실험 설계) */
 .table.form td { padding: 6px 4px; }
@@ -445,6 +449,8 @@ select:focus, input:focus { outline: 2px solid rgba(47, 111, 208, .35); outline-
     .table.cards-sm td[data-label]::before { content: none; }
     .table.cards-sm td.num { text-align: right; }
     .table.cards-sm .stack { margin: 0; }
+    .table.cards-sm.clickable tbody tr { padding: 0; }
+    .table.cards-sm.clickable tbody tr:hover, .table.cards-sm.clickable tbody tr.sel { background: none; }
 
     .chart { min-width: 0; }
     .chart .axis-label { font-size: 11px; }

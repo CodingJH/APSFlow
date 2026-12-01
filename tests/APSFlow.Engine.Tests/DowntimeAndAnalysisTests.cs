@@ -95,6 +95,21 @@ public class DowntimeAndAnalysisTests
     }
 
     [Fact]
+    public void DelayAnalysis_LotWithoutWait_HasNoMainGroupAndCauseDoesNotThrow()
+    {
+        var fab = new FabModel();
+        fab.ToolGroups.Add(new ToolGroup("A", "A"));
+        fab.Tools.Add(new Tool("A01", "A"));
+        fab.Routes.Add(new Route("R", [new Step("S1", "A", Min(60))]));
+        fab.Lots.Add(new Lot("L1", fab.Routes[0], Min(0)));
+
+        var lot = DelayAnalysis.From(new Simulator(fab, new WeightedRule()).Run()).Lots.Single();
+
+        Assert.Null(lot.MainWaitGroup);
+        Assert.Equal("대기 없음", lot.Cause);
+    }
+
+    [Fact]
     public void Capacity_ComputesLoadAndRequiredTools()
     {
         var fab = new FabModel();
