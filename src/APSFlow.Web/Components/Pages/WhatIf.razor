@@ -8,14 +8,14 @@
 
 <div class="page-head">
     <PageHeading Href="whatif" />
-    <p class="sub">기준 정보는 그대로 두고 장비 수 · 셋업 시간 · 투입량 · 디스패칭 규칙 · 설비 정지를 바꾼 <b>시나리오</b>를 실행해 결과를 비교합니다. 실험 설계로 여러 조합을 한 번에 병렬 실행하거나, 가중치를 자동 탐색하거나, 돌발 상황의 대응안을 비교할 수 있습니다.</p>
+    <p class="sub">지금 계획은 그대로 둔 채 조건을 바꿔 시뮬레이션하고 결과를 비교합니다. 긴급 주문이나 장비 고장이 생기면 <b>돌발 상황 대응</b>에서 대응안을 비교해 추천받고, 장비 · 셋업 · 투입량 · 규칙을 바꾼 효과는 시나리오 비교와 실험 설계로 확인합니다.</p>
 </div>
 
 <div class="tabs">
-    <button class="@(_tab == 0 ? "on" : "")" @onclick="() => _tab = 0">① 시나리오 비교</button>
-    <button class="@(_tab == 1 ? "on" : "")" @onclick="() => _tab = 1">② 실험 설계 (요인 × 수준)</button>
-    <button class="@(_tab == 2 ? "on" : "")" @onclick="() => _tab = 2">③ 가중치 최적화</button>
-    <button class="@(_tab == 3 ? "on" : "")" @onclick="() => _tab = 3">④ 돌발 상황 대응</button>
+    <button class="@(_tab == TabDisruption ? "on" : "")" @onclick="() => _tab = TabDisruption">① 돌발 상황 대응</button>
+    <button class="@(_tab == TabScenario ? "on" : "")" @onclick="() => _tab = TabScenario">② 시나리오 비교</button>
+    <button class="@(_tab == TabExperiment ? "on" : "")" @onclick="() => _tab = TabExperiment">③ 실험 설계</button>
+    <button class="@(_tab == TabOptimize ? "on" : "")" @onclick="() => _tab = TabOptimize">④ 가중치 최적화</button>
 </div>
 
 @if (_error is not null)
@@ -23,32 +23,135 @@
     <p class="bad-text">⚠ @_error</p>
 }
 
-@* 종합 지표 가중치: 실험 설계·최적화·돌발 대응에서 공통 사용 *@
-@if (_tab > 0)
+@if (_tab == TabDisruption)
 {
     <section class="card">
-        <h2>종합 지표 가중치</h2>
-        <p class="card-desc">각 KPI를 기준 대비 비율로 바꿔 가중 평균합니다. 100이면 기준과 같고, 낮을수록 좋습니다. 0이면 그 지표는 보지 않습니다.</p>
-        <div class="weights">
-            @foreach (var id in Kpis.All)
-            {
-                <label>
-                    <span>@Kpis.Label(id)</span>
-                    <input type="number" min="0" max="5" step="0.5" value="@Fmt.N(_objective.GetValueOrDefault(id))"
-                           @onchange="e => SetObjective(id, e.Value)" />
-                </label>
-            }
+        <h2>돌발 상황 입력 <small>여러 건을 함께 넣을 수 있습니다</small></h2>
+        <p class="card-desc">
+            긴급 주문 · 장비 고장 · 장비 반납이 생겼다고 가정하고, <b>아무 대응도 하지 않을 때</b>와 <b>대응안</b>(디스패칭 규칙 변경, 긴급·납기 우선 가중치, 영향받은 장비 그룹에 장비 1대 지원)을
+            모두 시뮬레이션해 가장 나은 안을 추천합니다. 발생 시각은 계획 시작(@Sim.Enterprise.PlanStart.ToString("MM'/'dd HH:mm"))부터 몇 시간 뒤인지로 입력합니다.
+        </p>
+        <table class="table form events">
+            <thead><tr><th>종류</th><th>대상</th><th class="num">발생 시각 <small>(계획 시작 후 시간)</small></th><th>상세</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var ev in _events)
+                {
+                    <tr>
+                        <td>
+                            <select @bind="ev.Kind">
+                                <option value="@EventKind.UrgentOrder">긴급 주문</option>
+                                <option value="@EventKind.Breakdown">장비 고장</option>
+                                <option value="@EventKind.Removal">장비 반납</option>
+                            </select>
+                        </td>
+                        <td>
+                            @if (ev.Kind == EventKind.UrgentOrder)
+                            {
+                                <select @bind="ev.RouteId">@foreach (var r in Sim.Fab.Routes) { <option value="@r.Id">@r.Id @(Sim.Enterprise.ProductOfRoute(r.Id)?.Name)</option> }</select>
+                            }
+                            else
+                            {
+                                <select @bind="ev.ToolId">@foreach (var t in Sim.Fab.Tools) { <option value="@t.Id">@t.Id (@t.ToolGroupId)</option> }</select>
+                            }
+                        </td>
+                        <td class="num"><input type="number" min="0" max="240" step="0.5" @bind="ev.AtHours" /><small class="muted at">@Fmt.At(TimeSpan.FromHours(ev.AtHours))</small></td>
+                        <td>
+                            @switch (ev.Kind)
+                            {
+                                case EventKind.UrgentOrder:
+                                    <label class="inline"><input type="number" min="1" max="10" @bind="ev.Lots" class="short" /> Lot</label>
+                                    <label class="inline">납기: 투입 후 <input type="number" min="1" max="240" step="1" @bind="ev.DueHours" class="short" /> 시간</label>
+                                    <small class="muted hint">대기 없이 처리만 해도 @Fmt.Dur(RouteTime(ev.RouteId)) 걸리는 제품입니다.</small>
+                                    break;
+                                case EventKind.Breakdown:
+                                    <label class="inline">복구까지 <input type="number" min="10" max="10000" step="10" @bind="ev.DurationMinutes" class="short" /> 분</label>
+                                    break;
+                                default:
+                                    <span class="muted">이 시각부터 계획 끝까지 쓸 수 없습니다</span>
+                                    break;
+                            }
+                        </td>
+                        <td><button class="btn small" @onclick="() => _events.Remove(ev)">삭제</button></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <div class="toolbar mt">
+            <button class="btn small" @onclick="() => _events.Add(NewEvent(EventKind.UrgentOrder))">+ 긴급 주문</button>
+            <button class="btn small" @onclick="() => _events.Add(NewEvent(EventKind.Breakdown))">+ 장비 고장</button>
+            <button class="btn small" @onclick="() => _events.Add(NewEvent(EventKind.Removal))">+ 장비 반납</button>
+            <button class="btn primary" disabled="@(_busy || _events.Count == 0)" @onclick="RunDisruption"><Icon Name="bolt" Size="15" />대응안 비교 실행</button>
         </div>
     </section>
+
+    @ObjectiveCard()
+
+    @if (_disruption is { } da)
+    {
+        var best = da.Best;
+        <div class="kpis">
+            <div class="kpi bad"><span>돌발 상황 영향 <small>대응하지 않을 때</small></span><strong>@Fmt.N(Math.Round(da.Disrupted.Score, 1)) <small>/ 평상시 100</small></strong></div>
+            <div class="kpi good"><span>추천 대응안</span><strong class="small">@best.Name</strong></div>
+            <div class="kpi"><span>추천안 종합 지수</span><strong>@Fmt.N(Math.Round(best.Score, 1)) <small>(영향의 @Recovery(da)% 회복)</small></strong></div>
+            <div class="kpi"><span>납기 준수율 <small>대응 없음 → 추천안</small></span><strong>@da.Disrupted.Kpis.OnTimeRate.ToString("P0") → @best.Kpis.OnTimeRate.ToString("P0")</strong></div>
+        </div>
+
+        <section class="card">
+            <h2>대응안 비교 <small>종합 지수가 낮은 순 · 평상시(돌발 상황 없음) = 100</small></h2>
+            <div class="scroll-x">
+                <table class="table responses">
+                    <thead>
+                        <tr>
+                            <th>대응안</th><th class="num">종합</th><th class="num">납기 준수</th>
+                            @foreach (var id in Kpis.All) { <th class="num">@Kpis.Label(id) <small>(@Kpis.DisplayUnit(id))</small></th> }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="subtotal">@ResponseCells("평상시", "돌발 상황이 없을 때의 기준 계획", da.Baseline, 100)</tr>
+                        <tr>@ResponseCells(da.Disrupted.Name, da.Disrupted.Description, da.Disrupted.Kpis, da.Disrupted.Score)</tr>
+                        @foreach (var r in da.Responses)
+                        {
+                            <tr class="@(r == best ? "best-row" : "")">@ResponseCells(r.Name, r.Description, r.Kpis, r.Score)</tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <p class="note">장비 지원안은 실제로 장비를 확보할 수 있을 때만 의미가 있습니다. 규칙 · 가중치 변경안은 작업 계획 화면에서 바로 적용할 수 있습니다.</p>
+        </section>
+
+        @if (_urgentLots.Count > 0)
+        {
+            <section class="card">
+                <h2>긴급 주문 Lot 완료 예상 <small>대응 없음 vs 추천안 · 초록 = 납기 내, 빨강 = 납기 초과</small></h2>
+                <table class="table">
+                    <thead><tr><th>Lot</th><th>제품</th><th class="num">투입</th><th class="num">납기</th><th class="num">대응 없음</th><th class="num">추천안</th></tr></thead>
+                    <tbody>
+                        @foreach (var (id, route, release, due, none, withBest) in _urgentLots)
+                        {
+                            <tr>
+                                <td>@id <span class="tag hot">긴급</span></td>
+                                <td>@route</td>
+                                <td class="num">@Fmt.At(release)</td>
+                                <td class="num">@Fmt.At(due)</td>
+                                <td class="num @(none > due ? "bad-text" : "good-text")">@Fmt.At(none)</td>
+                                <td class="num @(withBest > due ? "bad-text" : "good-text")">@Fmt.At(withBest)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </section>
+        }
+    }
+
 }
 
-@if (_tab == 0)
+@if (_tab == TabScenario)
 {
     <div class="grid2">
         <section class="card">
-            <h2>시나리오 설정 <small>비워 둔 항목은 기준 정보 그대로</small></h2>
+            <h2>시나리오 설정 <small>비워 둔 칸은 기준 정보 값 그대로</small></h2>
             <table class="table form">
-                <thead><tr><th>장비 그룹</th><th class="num">장비 수 <small>(대 · 기준)</small></th><th class="num">셋업 <small>(분 · 기준)</small></th></tr></thead>
+                <thead><tr><th>장비 그룹</th><th class="num">장비 수 <small>(대)</small></th><th class="num">셋업 <small>(분)</small></th></tr></thead>
                 <tbody>
                     @foreach (var g in Sim.Fab.ToolGroups)
                     {
@@ -65,7 +168,7 @@
                         </tr>
                     }
                     <tr>
-                        <td>투입 Lot 수 <small class="muted">(재공 포함, Lot)</small></td>
+                        <td>투입 Lot 수 <small class="muted">(재공 포함)</small></td>
                         <td class="num" colspan="2">
                             <input type="number" min="1" max="@Scenario.MaxLots" placeholder="@Sim.Fab.Lots.Count" value="@_lotCount" @onchange="e => _lotCount = ParseInt(e.Value)" />
                         </td>
@@ -73,7 +176,7 @@
                     <tr>
                         <td>신규 투입 간격 <small class="muted">(분)</small></td>
                         <td class="num" colspan="2">
-                            <input type="number" min="0" max="@Scenario.MaxReleaseIntervalMinutes" placeholder="기준 패턴" value="@_interval" @onchange="e => _interval = ParseDouble(e.Value)" />
+                            <input type="number" min="0" max="@Scenario.MaxReleaseIntervalMinutes" placeholder="기준과 같게" value="@_interval" @onchange="e => _interval = ParseDouble(e.Value)" />
                         </td>
                     </tr>
                     <tr>
@@ -86,7 +189,7 @@
                     </tr>
                 </tbody>
             </table>
-            <h2 class="mt">설비 정지 <small>PM(계획 정지)은 미리 피해서 배정 · 고장(비계획)은 처리 중인 Lot이 멈춤</small></h2>
+            <h2 class="mt">설비 정지 추가 <small>PM(계획 정지)은 미리 피해서 배정하고, 고장(비계획)은 처리 중인 Lot이 멈춥니다</small></h2>
             <table class="table form">
                 <thead><tr><th>장비</th><th>종류</th><th class="num">시작 <small>(계획 시작 후 시간)</small></th><th class="num">기간 <small>(분)</small></th><th></th></tr></thead>
                 <tbody>
@@ -109,17 +212,17 @@
                 <WeightEditor Weights="_scenarioWeights" />
             }
             <div class="toolbar mt">
-                <button class="btn primary" @onclick="RunScenario"><Icon Name="play" Size="14" />기준 vs 시나리오 실행</button>
+                <button class="btn primary" @onclick="RunScenario"><Icon Name="play" Size="14" />기준과 비교 실행</button>
                 <button class="btn" @onclick="ResetScenario">초기화</button>
             </div>
-            <p class="note">기준 = 현재 기준 정보(ERP 수주 · MES 재공 · 설비 이벤트) + WEIGHTED(기본 가중치)</p>
+            <p class="note">기준 = 현재 기준 정보(ERP 수주 · MES 재공 · 설비 이벤트)에 WEIGHTED 규칙(기본 가중치)을 적용한 계획</p>
         </section>
 
         <section class="card">
             <h2>결과 비교</h2>
             @if (_baseResult is null || _scenarioResult is null)
             {
-                <p class="empty">시나리오를 설정하고 실행하세요. 예: 병목 그룹 장비를 1대 늘리면? PH01에 6시간 후부터 2시간 PM을 넣으면?</p>
+                <p class="empty">왼쪽에서 바꿀 조건을 입력하고 실행하세요. 예: 병목 그룹에 장비를 1대 늘리면? PH01을 6시간 뒤부터 2시간 PM하면?</p>
             }
             else
             {
@@ -140,11 +243,11 @@
     }
 }
 
-@if (_tab == 1)
+@if (_tab == TabExperiment)
 {
     <section class="card">
         <h2>실험 설계</h2>
-        <p class="card-desc">요인(Factor)을 고르고 수준(Level)을 정하면 모든 조합을 병렬로 실행합니다. 수준 입력은 요인 종류에 맞게 바뀝니다: 장비 수·가중치는 값을 눌러 고르고, 시간·Lot 수는 최소 ~ 최대를 간격으로 나눕니다.</p>
+        <p class="card-desc">요인(바꿀 조건)과 수준(시험할 값)을 고르면 모든 조합을 병렬로 시뮬레이션합니다. 장비 수와 가중치는 값을 눌러 고르고, 시간과 Lot 수는 최소 ~ 최대를 간격으로 나눠 입력합니다.</p>
         <div class="factor-rows">
             @for (var i = 0; i < _factorRows.Count; i++)
             {
@@ -159,7 +262,7 @@
                         </select>
                         @if (factor is not null)
                         {
-                            <span class="muted">기준 @Fmt.N(factor.BaseValue)@factor.Unit · 허용 @Fmt.N(factor.Min)~@Fmt.N(factor.Max)@factor.Unit</span>
+                            <span class="muted">기준 @Fmt.N(factor.BaseValue)@factor.Unit · 입력 가능 @Fmt.N(factor.Min) ~ @Fmt.N(factor.Max)@factor.Unit</span>
                         }
                     </div>
                     @if (factor is not null)
@@ -192,24 +295,26 @@
         <div class="toolbar mt">
             <button class="btn small" @onclick="() => _factorRows.Add(new FactorRow())" disabled="@(_factorRows.Count >= 5)">+ 요인 추가</button>
             <button class="btn primary" disabled="@_busy" @onclick="RunExperiment"><Icon Name="play" Size="14" />실험 실행 (@RunCountText)</button>
-            <span class="note">기준 시나리오: 현재 기준 정보 + WEIGHTED(기본 가중치) · 최대 @ExperimentDesign.MaxRuns 조합</span>
+            <span class="note">기준: 현재 기준 정보 + WEIGHTED(기본 가중치) · 최대 @(ExperimentDesign.MaxRuns)개 조합</span>
         </div>
     </section>
+
+    @ObjectiveCard()
 
     @if (_experiment is not null)
     {
         var ex = _experiment;
         var best = ex.Best;
         <div class="kpis">
-            <div class="kpi"><span>실행한 조합</span><strong>@ex.Runs.Count <small>개 · @_elapsedMs ms</small></strong></div>
-            <div class="kpi good"><span>최선 종합 지수</span><strong>@Fmt.N(Math.Round(best.Score, 1)) <small>/ 기준 100</small></strong></div>
-            <div class="kpi"><span>최선 조합</span><strong class="small">@LevelsText(ex, best)</strong></div>
-            <div class="kpi"><span>가장 영향 큰 요인</span><strong class="small">@ex.MainEffects.MaxBy(m => m.Range)!.Factor.Name</strong></div>
+            <div class="kpi"><span>실행한 조합</span><strong>@ex.Runs.Count <small>개 · @(_elapsedMs) ms</small></strong></div>
+            <div class="kpi good"><span>가장 좋은 종합 지수</span><strong>@Fmt.N(Math.Round(best.Score, 1)) <small>/ 기준 100</small></strong></div>
+            <div class="kpi"><span>가장 좋은 조합</span><strong class="small">@LevelsText(ex, best)</strong></div>
+            <div class="kpi"><span>영향이 가장 큰 요인</span><strong class="small">@ex.MainEffects.MaxBy(m => m.Range)!.Factor.Name</strong></div>
         </div>
 
         <div class="grid2">
             <section class="card">
-                <h2>요인별 주효과 <small>수준별 평균 종합 지수 · 막대가 낮을수록 좋음</small></h2>
+                <h2>요인별 주효과 <small>수준별 평균 종합 지수 · 막대가 짧을수록 좋음</small></h2>
                 @foreach (var me in ex.MainEffects.OrderByDescending(m => m.Range))
                 {
                     var max = me.Levels.Max(l => l.AvgScore);
@@ -228,7 +333,7 @@
             </section>
 
             <section class="card">
-                <h2>조합 순위 <small>상위 15개 · 종합 지수 오름차순</small></h2>
+                <h2>조합 순위 <small>상위 15개 · 종합 지수가 낮은 순</small></h2>
                 <div class="scroll-x">
                     <table class="table">
                         <thead>
@@ -256,28 +361,31 @@
             </section>
         </div>
     }
+
 }
 
-@if (_tab == 2)
+@if (_tab == TabOptimize)
 {
     <section class="card">
         <h2>가중치 최적화</h2>
-        <p class="card-desc">WEIGHTED 규칙의 요인 가중치를 바꿔 가며 시뮬레이션해, 종합 지수가 가장 낮은 가중치를 찾습니다 (최선값 주변 탐색 + 무작위 탐색).</p>
+        <p class="card-desc">WEIGHTED 규칙의 요인 가중치를 바꿔 가며 시뮬레이션해, 종합 지수가 가장 낮아지는 가중치를 찾습니다. 지금까지 가장 좋은 값 주변과 무작위 후보를 함께 탐색합니다.</p>
         <div class="toolbar">
             <label>라운드 <small>(회)</small> <input type="number" min="1" max="50" @bind="_rounds" class="short" /></label>
             <label>라운드당 후보 <small>(개)</small> <input type="number" min="2" max="32" @bind="_batch" class="short" /></label>
             <label>Seed <input type="number" @bind="_seed" class="short" /></label>
             <button class="btn primary" disabled="@_busy" @onclick="RunOptimizer"><Icon Name="play" Size="14" />최적화 실행 (시뮬레이션 @(Math.Clamp(_rounds, 1, 50) * Math.Clamp(_batch, 2, 32) + 2)회)</button>
         </div>
-        <p class="note">출발점 = 기본 가중치. 같은 Seed면 항상 같은 결과가 나옵니다.</p>
+        <p class="note">기본 가중치에서 출발하며, Seed가 같으면 결과도 항상 같습니다.</p>
     </section>
+
+    @ObjectiveCard()
 
     @if (_optimization is not null)
     {
         var o = _optimization;
         <div class="grid2">
             <section class="card">
-                <h2>수렴 과정 <small>라운드별 최선 종합 지수 (출발 @Fmt.N(Math.Round(o.InitialScore, 1)) → 최종 @Fmt.N(Math.Round(o.BestScore, 1)))</small></h2>
+                <h2>수렴 과정 <small>라운드별 가장 좋은 종합 지수 (시작 @Fmt.N(Math.Round(o.InitialScore, 1)) → 최종 @Fmt.N(Math.Round(o.BestScore, 1)))</small></h2>
                 @Convergence(o)
                 <table class="table">
                     <thead><tr><th>요인</th><th class="num">기본 가중치</th><th class="num">최적 가중치</th></tr></thead>
@@ -294,137 +402,24 @@
             <section class="card">
                 <h2>기본 가중치 vs 최적 가중치</h2>
                 @CompareTable([("기본", o.Baseline), ("최적", o.BestKpis)], o.Baseline)
-                <p class="note">목표 가중치가 0인 지표는 최적화에서 고려하지 않으므로 나빠질 수 있습니다 (지표 간 Trade-off).</p>
+                <p class="note">평가 가중치가 0인 지표는 최적화에서 보지 않으므로 오히려 나빠질 수 있습니다 (지표 간 Trade-off).</p>
             </section>
         </div>
     }
-}
 
-@if (_tab == 3)
-{
-    <section class="card">
-        <h2>돌발 상황 <small>여러 건을 함께 넣을 수 있습니다</small></h2>
-        <p class="card-desc">긴급 주문·장비 고장·장비 반납이 생겼을 때, 아무 대응을 하지 않은 경우와 대응안(디스패칭 규칙 변경, 긴급·납기 우선 가중치, 영향받은 장비 그룹에 장비 1대 지원)을 모두 시뮬레이션해 비교합니다. 시각은 계획 시작(@Sim.Enterprise.PlanStart.ToString("MM'/'dd HH:mm")) 후 몇 시간인지로 입력합니다.</p>
-        <table class="table form events">
-            <thead><tr><th>종류</th><th>대상</th><th class="num">발생 <small>(시작 후 시간)</small></th><th>내용</th><th></th></tr></thead>
-            <tbody>
-                @foreach (var ev in _events)
-                {
-                    <tr>
-                        <td>
-                            <select @bind="ev.Kind">
-                                <option value="@EventKind.UrgentOrder">긴급 주문</option>
-                                <option value="@EventKind.Breakdown">장비 고장</option>
-                                <option value="@EventKind.Removal">장비 반납</option>
-                            </select>
-                        </td>
-                        <td>
-                            @if (ev.Kind == EventKind.UrgentOrder)
-                            {
-                                <select @bind="ev.RouteId">@foreach (var r in Sim.Fab.Routes) { <option value="@r.Id">@r.Id @(Sim.Enterprise.ProductOfRoute(r.Id)?.Name)</option> }</select>
-                            }
-                            else
-                            {
-                                <select @bind="ev.ToolId">@foreach (var t in Sim.Fab.Tools) { <option value="@t.Id">@t.Id (@t.ToolGroupId)</option> }</select>
-                            }
-                        </td>
-                        <td class="num"><input type="number" min="0" max="240" step="0.5" @bind="ev.AtHours" /><small class="muted at">@Fmt.At(TimeSpan.FromHours(ev.AtHours))</small></td>
-                        <td>
-                            @switch (ev.Kind)
-                            {
-                                case EventKind.UrgentOrder:
-                                    <label class="inline">Lot <input type="number" min="1" max="10" @bind="ev.Lots" class="short" /> 개</label>
-                                    <label class="inline">납기 투입 후 <input type="number" min="1" max="240" step="1" @bind="ev.DueHours" class="short" /> 시간</label>
-                                    <small class="muted hint">이 제품의 순수 공정 시간: @Fmt.Dur(RouteTime(ev.RouteId))</small>
-                                    break;
-                                case EventKind.Breakdown:
-                                    <label class="inline">복구까지 <input type="number" min="10" max="10000" step="10" @bind="ev.DurationMinutes" class="short" /> 분</label>
-                                    break;
-                                default:
-                                    <span class="muted">이 시각부터 계획 끝까지 사용 불가</span>
-                                    break;
-                            }
-                        </td>
-                        <td><button class="btn small" @onclick="() => _events.Remove(ev)">삭제</button></td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-        <div class="toolbar mt">
-            <button class="btn small" @onclick="() => _events.Add(NewEvent(EventKind.UrgentOrder))">+ 긴급 주문</button>
-            <button class="btn small" @onclick="() => _events.Add(NewEvent(EventKind.Breakdown))">+ 장비 고장</button>
-            <button class="btn small" @onclick="() => _events.Add(NewEvent(EventKind.Removal))">+ 장비 반납</button>
-            <button class="btn primary" disabled="@(_busy || _events.Count == 0)" @onclick="RunDisruption"><Icon Name="bolt" Size="15" />대응안 비교 실행</button>
-        </div>
-    </section>
-
-    @if (_disruption is { } da)
-    {
-        var best = da.Best;
-        <div class="kpis">
-            <div class="kpi bad"><span>돌발 상황 충격 <small>대응 없음</small></span><strong>@Fmt.N(Math.Round(da.Disrupted.Score, 1)) <small>/ 평상시 100</small></strong></div>
-            <div class="kpi good"><span>추천 대응안</span><strong class="small">@best.Name</strong></div>
-            <div class="kpi"><span>추천안 종합 지수</span><strong>@Fmt.N(Math.Round(best.Score, 1)) <small>(@Recovery(da)% 회복)</small></strong></div>
-            <div class="kpi"><span>납기 준수율</span><strong>@da.Disrupted.Kpis.OnTimeRate.ToString("P0") → @best.Kpis.OnTimeRate.ToString("P0")</strong></div>
-        </div>
-
-        <section class="card">
-            <h2>대응안 비교 <small>종합 지수 오름차순 · 평상시(돌발 없음) = 100</small></h2>
-            <div class="scroll-x">
-                <table class="table responses">
-                    <thead>
-                        <tr>
-                            <th>대응안</th><th class="num">종합</th><th class="num">납기 준수</th>
-                            @foreach (var id in Kpis.All) { <th class="num">@Kpis.Label(id) <small>(@Kpis.DisplayUnit(id))</small></th> }
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr class="subtotal">@ResponseCells("평상시 (돌발 없음)", "기준 계획", da.Baseline, 100)</tr>
-                        <tr>@ResponseCells(da.Disrupted.Name, da.Disrupted.Description, da.Disrupted.Kpis, da.Disrupted.Score)</tr>
-                        @foreach (var r in da.Responses)
-                        {
-                            <tr class="@(r == best ? "best-row" : "")">@ResponseCells(r.Name, r.Description, r.Kpis, r.Score)</tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-            <p class="note">장비 지원안은 실제로 장비를 확보할 수 있을 때만 쓸 수 있습니다. 규칙·가중치 변경은 작업 계획 화면에서 바로 적용할 수 있습니다.</p>
-        </section>
-
-        @if (_urgentLots.Count > 0)
-        {
-            <section class="card">
-                <h2>긴급 주문 Lot <small>대응 없음 vs 추천 대응안</small></h2>
-                <table class="table">
-                    <thead><tr><th>Lot</th><th>제품</th><th class="num">투입</th><th class="num">납기</th><th class="num">대응 없음 완료</th><th class="num">추천안 완료</th></tr></thead>
-                    <tbody>
-                        @foreach (var (id, route, release, due, none, withBest) in _urgentLots)
-                        {
-                            <tr>
-                                <td>@id <span class="tag hot">긴급</span></td>
-                                <td>@route</td>
-                                <td class="num">@Fmt.At(release)</td>
-                                <td class="num">@Fmt.At(due)</td>
-                                <td class="num @(none > due ? "bad-text" : "good-text")">@Fmt.At(none)</td>
-                                <td class="num @(withBest > due ? "bad-text" : "good-text")">@Fmt.At(withBest)</td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </section>
-        }
-    }
 }
 
 @code {
-    private int _tab;
+    // 탭 순서: 돌발 상황 대응을 가장 먼저 보여 준다
+    private const int TabDisruption = 0, TabScenario = 1, TabExperiment = 2, TabOptimize = 3;
+    private int _tab = TabDisruption;
     private string? _error;
     private bool _busy;
     private long _elapsedMs;
 
     private readonly Dictionary<KpiId, double> _objective = new(Objective.Default.Weights);
 
-    // ① 시나리오
+    // 시나리오 비교
     private readonly Dictionary<string, int> _toolCounts = [];
     private readonly Dictionary<string, double> _setups = [];
     private int? _lotCount;
@@ -438,7 +433,7 @@
 
     private void AddDowntime() => _downtimes.Add(new DowntimeRow { ToolId = Sim.Fab.Tools[0].Id });
 
-    // ② 실험 설계: 요인마다 수준을 "값 고르기(칩)" 또는 "최소~최대:간격"으로 입력
+    // 실험 설계: 요인마다 수준을 "값 고르기(칩)" 또는 "최소~최대:간격"으로 입력
     private sealed class FactorRow
     {
         public string FactorId { get; set; } = "";
@@ -451,11 +446,11 @@
     private readonly List<FactorRow> _factorRows = [];
     private ExperimentResult? _experiment;
 
-    // ③ 최적화
+    // 가중치 최적화
     private int _rounds = 15, _batch = 8, _seed = 42;
     private OptimizationResult? _optimization;
 
-    // ④ 돌발 상황
+    // 돌발 상황 대응
     private enum EventKind { UrgentOrder, Breakdown, Removal }
     private sealed class EventRow
     {
@@ -492,7 +487,7 @@
     private string CapacityBottleneck() =>
         APSFlow.Engine.Analysis.CapacityAnalysis.Analyze(Sim.Fab, TimeSpan.FromHours(48)).MaxBy(c => c.LoadRatio)!.ToolGroupId;
 
-    // ───── ① 시나리오 비교
+    // ───── 시나리오 비교
     private void RunScenario() => Guard(() =>
     {
         var scenario = new Scenario
@@ -524,7 +519,7 @@
         _baseResult = _scenarioResult = null;
     }
 
-    // ───── ② 실험 설계
+    // ───── 실험 설계
     private WhatIfFactor? FactorOf(FactorRow row) => _catalog.FirstOrDefault(f => f.Id == row.FactorId);
 
     /// <summary>장비 수(작은 정수)와 가중치는 값을 눌러 고르고, 시간·Lot 수는 범위로 입력.</summary>
@@ -633,7 +628,7 @@
     private static string LevelsText(ExperimentResult ex, ExperimentRun run) =>
         string.Join(", ", ex.Design.Factors.Select((f, i) => $"{f.Factor.Name} {Fmt.N(run.Levels[i])}{f.Factor.Unit}"));
 
-    // ───── ③ 최적화
+    // ───── 가중치 최적화
     private async Task RunOptimizer() => await GuardAsync(async () =>
     {
         var objective = new Objective(new Dictionary<KpiId, double>(_objective));
@@ -645,7 +640,7 @@
         Nav.NavigateTo("/simulation?rule=WEIGHTED&w=" + Uri.EscapeDataString(
             string.Join(",", _optimization!.BestWeights.Select(kv => $"{kv.Key}:{Fmt.N(kv.Value)}"))));
 
-    // ───── ④ 돌발 상황 대응
+    // ───── 돌발 상황 대응
     private EventRow NewEvent(EventKind kind)
     {
         var route = Sim.Fab.Routes[0];
@@ -724,6 +719,25 @@
     };
 
     // ───── 공통
+    /// <summary>평가 기준(종합 지수 가중치): 돌발 상황 대응 · 실험 설계 · 가중치 최적화에서 공통으로 쓴다.</summary>
+    private RenderFragment ObjectiveCard() => __builder =>
+    {
+        <section class="card">
+            <h2>평가 기준 <small>종합 지수를 계산할 때 각 지표에 주는 가중치</small></h2>
+            <p class="card-desc">각 지표를 기준 대비 비율로 바꿔 가중 평균합니다. 기준과 같으면 100이고, 낮을수록 좋습니다. 가중치가 0인 지표는 평가에서 뺍니다.</p>
+            <div class="weights">
+                @foreach (var id in Kpis.All)
+                {
+                    <label>
+                        <span>@Kpis.Label(id)</span>
+                        <input type="number" min="0" max="5" step="0.5" value="@Fmt.N(_objective.GetValueOrDefault(id))"
+                               @onchange="e => SetObjective(id, e.Value)" />
+                    </label>
+                }
+            </div>
+        </section>
+    };
+
     /// <summary>KPI 비교 표 (첫 열이 기준). 시간 지표는 시간 단위로 표시.</summary>
     private RenderFragment CompareTable(IReadOnlyList<(string Name, KpiSet Kpis)> columns, KpiSet baseline) => __builder =>
     {
@@ -738,7 +752,7 @@
                     var first = columns[0].Kpis[id];
                     var last = columns[^1].Kpis[id];
                     <tr>
-                        <td>@Kpis.Label(id) <small class="muted">(@Kpis.DisplayUnit(id))</small> @if (_tab > 0 && _objective.GetValueOrDefault(id) > 0) { <span class="tag">목표 ×@Fmt.N(_objective[id])</span> }</td>
+                        <td>@Kpis.Label(id) <small class="muted">(@Kpis.DisplayUnit(id))</small> @if (_tab != TabScenario && _objective.GetValueOrDefault(id) > 0) { <span class="tag">가중치 ×@Fmt.N(_objective[id])</span> }</td>
                         @foreach (var (_, k) in columns) { <td class="num">@Fmt.N(Kpis.Display(id, k[id]))</td> }
                         <td class="num">@Delta(Kpis.Display(id, first), Kpis.Display(id, last), lowerIsBetter: true)</td>
                     </tr>

@@ -56,10 +56,10 @@
 
 ### 5. What-if 플랫폼
 기준 정보는 그대로 두고, 바꾼 내용을 적용한 새 모델로 시뮬레이션합니다.
+- **돌발 상황 대응** (화면 첫 탭): 긴급 주문 · 장비 고장 · 장비 반납을 넣으면 대응안(규칙 변경, 긴급·납기 우선 가중치, 장비 1대 지원)을 모두 시뮬레이션해 평상시 = 100 기준으로 순위와 추천안 제시
 - **시나리오 비교**: 장비 수, 셋업 시간, 투입량(수요), 투입 간격, 규칙과 가중치, **설비 정지(PM / 고장)** 를 바꾸고 기준과 KPI 비교
 - **실험 설계**: 요인을 고르면 종류에 맞는 수준 입력(장비 수 · 가중치는 값 고르기, 시간 · Lot 수는 최소 ~ 최대 · 간격)이 나오고, 범위 · 정수 여부를 화면과 엔진에서 검사한 뒤 **모든 조합을 병렬 실행** → 종합 지수 순위, 요인별 **주효과(Main Effect)**
 - **가중치 최적화**: 시뮬레이션을 평가 함수로 삼아 WEIGHTED 규칙의 가중치를 자동 탐색 (최선값 주변 탐색 + 무작위 탐색, Seed 고정 시 재현 가능)
-- **돌발 상황 대응**: 긴급 주문 · 장비 고장 · 장비 반납을 넣으면 대응안(규칙 변경, 긴급·납기 우선 가중치, 장비 1대 지원)을 모두 시뮬레이션해 평상시 = 100 기준으로 순위와 추천안 제시
 - **종합 지수**: KPI별 가중치로 여러 지표를 하나의 점수로 (기준 = 100, 낮을수록 좋음)
 
 ### 6. 설비 정지 (PM / 고장)
@@ -200,7 +200,7 @@ tests/
 
 ```powershell
 dotnet build
-dotnet test                                     # DB 없이도 실행 (DB 테스트는 자동으로 건너뜀)
+dotnet test                                     # DB 없이도 실행 (DB 테스트는 테스트 전용 스키마가 없으면 건너뜀)
 ./tools/run-web.ps1                             # 웹 빌드 + 실행 → http://localhost:5013
 dotnet run --project src/APSFlow.WinForms       # 데스크톱 화면 실행
 dotnet run --project src/APSFlow.ConsoleRunner -- operating  # 운영 데이터로 규칙 비교 (DB 없이)
@@ -242,6 +242,12 @@ $env:Smtp__Host = "smtp.example.com"; $env:Smtp__User = "<계정>"; $env:Smtp__P
    dotnet run --project src/APSFlow.ConsoleRunner -- db-run    # DB 데이터로 실행 후 결과 저장
    dotnet run --project src/APSFlow.ConsoleRunner -- runs      # 실행 이력 조회
    ```
+4. (선택) DB 통합 테스트용 스키마: 테스트는 서비스 데이터를 덮어쓰지 않도록 **별도 계정 `apsflow_test`** 에만 접속합니다.
+   ```powershell
+   sqlplus system@localhost:1521/FREEPDB1 @tools/create-test-schema.sql   # 비밀번호는 실행 중 입력
+   [Environment]::SetEnvironmentVariable('APSFLOW_TEST_ORACLE', 'User Id=apsflow_test;Password=<비밀번호>;Data Source=localhost:1521/FREEPDB1', 'User')
+   ```
+   `APSFLOW_TEST_ORACLE`이 없으면 DB 테스트는 건너뛰고, 서비스 계정(`APSFLOW_ORACLE`과 같은 사용자)을 가리키면 실행하지 않고 실패합니다.
 
 ## 서버 배포
 

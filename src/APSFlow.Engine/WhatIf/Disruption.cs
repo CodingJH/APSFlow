@@ -37,15 +37,15 @@ public static class DisruptionPlanner
         var options = new List<(string Name, string Description, Scenario Scenario)>();
         // 지금 규칙(가중치까지 같으면)과 같은 대응안은 "대응 없음"과 같으므로 뺀다
         foreach (var rule in DispatchRules.Names.Where(r => r != disrupted.RuleName || (r == "WEIGHTED" && disrupted.Weights is not null)))
-            options.Add(($"규칙 {rule}", $"디스패칭 규칙을 {rule}(으)로 바꿔 재계획", disrupted with { RuleName = rule, Weights = null }));
-        options.Add(("긴급·납기 우선 가중치", "WEIGHTED 규칙의 PRIORITY·DUE 가중치를 높여 긴급 주문과 납기 임박 Lot을 먼저 처리",
+            options.Add(($"규칙 {rule}", $"{rule} 규칙으로 바꿔 재계획", disrupted with { RuleName = rule, Weights = null }));
+        options.Add(("긴급·납기 우선 가중치", "WEIGHTED 규칙의 PRIORITY · DUE 가중치를 높여 긴급 주문과 납기가 임박한 Lot부터 처리",
             disrupted with { RuleName = "WEIGHTED", Weights = UrgentFirstWeights }));
 
         foreach (var group in affectedGroups.Distinct())
         {
             var current = disrupted.ToolCounts.TryGetValue(group, out var c) ? c : model.Tools.Count(t => t.ToolGroupId == group);
             if (current < Scenario.MaxToolsPerGroup)
-                options.Add(($"{group} 장비 1대 지원", $"{group} 그룹에 장비 1대를 추가 투입 (타 라인 지원·임대) 후 재계획",
+                options.Add(($"{group} 장비 1대 지원", $"다른 라인 지원이나 임대로 {group} 그룹에 장비 1대를 더 넣고 재계획",
                     disrupted with { ToolCounts = new Dictionary<string, int>(disrupted.ToolCounts) { [group] = current + 1 } }));
         }
 
@@ -59,7 +59,7 @@ public static class DisruptionPlanner
         });
 
         var disruptedKpis = ExperimentRunner.Evaluate(model, disrupted);
-        var none = new ResponseResult("대응 없음", "현재 규칙 그대로 진행", disrupted, disruptedKpis, objective.Score(disruptedKpis, baseKpis));
+        var none = new ResponseResult("대응 없음", "규칙과 장비를 바꾸지 않고 그대로 진행", disrupted, disruptedKpis, objective.Score(disruptedKpis, baseKpis));
         return new DisruptionAnalysis(baseKpis, none, results.OrderBy(r => r.Score).ToList());
     }
 

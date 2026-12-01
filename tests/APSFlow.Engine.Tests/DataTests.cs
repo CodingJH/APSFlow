@@ -6,15 +6,47 @@ using APSFlow.Engine.Simulation;
 namespace APSFlow.Engine.Tests;
 
 /// <summary>
-/// 환경 변수 APSFLOW_ORACLE이 있을 때만 실행되는 DB 통합 테스트.
+/// DB 통합 테스트용 연결. 서비스가 쓰는 스키마(APSFLOW_ORACLE)와 분리된 테스트 전용 스키마에만 접속한다.
+/// 환경 변수 APSFLOW_TEST_ORACLE (예: User Id=apsflow_test;Password=...;Data Source=localhost:1521/FREEPDB1).
+/// 만드는 법: tools/create-test-schema.sql
+/// </summary>
+public static class TestDb
+{
+    public const string EnvVar = "APSFLOW_TEST_ORACLE";
+
+    public static string? ConnectionString =>
+        Environment.GetEnvironmentVariable(EnvVar, EnvironmentVariableTarget.Process) is { Length: > 0 } process ? process
+        : Environment.GetEnvironmentVariable(EnvVar, EnvironmentVariableTarget.User) is { Length: > 0 } user ? user
+        : null;
+
+    /// <summary>테스트 연결이 서비스 스키마와 같은 사용자를 가리키면 실행하지 않는다 (서비스 데이터 보호).</summary>
+    public static string Required
+    {
+        get
+        {
+            var conn = ConnectionString ?? throw new InvalidOperationException($"{EnvVar}가 없습니다.");
+            var service = Db.ConnectionStringFromEnvironment()
+                ?? Environment.GetEnvironmentVariable(Db.ConnectionEnvVar, EnvironmentVariableTarget.User);
+            if (service is not null && string.Equals(UserOf(conn), UserOf(service), StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException($"{EnvVar}가 서비스 스키마({UserOf(service)})를 가리킵니다. 테스트 전용 계정으로 바꾸세요.");
+            return conn;
+        }
+    }
+
+    private static string UserOf(string connectionString) =>
+        new Oracle.ManagedDataAccess.Client.OracleConnectionStringBuilder(connectionString).UserID?.Trim('"') ?? "";
+}
+
+/// <summary>
+/// APSFLOW_TEST_ORACLE이 있을 때만 실행되는 DB 통합 테스트.
 /// (없으면 "건너뜀"으로 표시되어 DB 없는 PC에서도 테스트가 깨지지 않는다)
 /// </summary>
 public sealed class OracleFactAttribute : FactAttribute
 {
     public OracleFactAttribute()
     {
-        if (Db.ConnectionStringFromEnvironment() is null)
-            Skip = $"환경 변수 {Db.ConnectionEnvVar}가 없어 DB 테스트를 건너뜁니다.";
+        if (TestDb.ConnectionString is null)
+            Skip = $"환경 변수 {TestDb.EnvVar}(테스트 전용 스키마)가 없어 DB 테스트를 건너뜁니다.";
     }
 }
 
@@ -32,14 +64,14 @@ public class SchemaScriptTests
 }
 
 /// <summary>
-/// 실제 Oracle에 접속한다. 기준 정보·연계 데이터를 운영 데이터(OperatingFab)로 다시 쓰므로 개발용 DB에서만 실행할 것.
-/// (테스트가 끝나면 DB는 seed 명령을 실행한 것과 같은 상태가 된다)
+/// 테스트 전용 스키마에 접속해 기준 정보·연계 데이터를 운영 데이터(OperatingFab)로 다시 쓴다.
+/// 서비스 스키마(apsflow.com이 쓰는 데이터)는 건드리지 않는다.
 /// 같은 DB를 쓰는 테스트끼리 동시에 돌지 않도록 하나의 컬렉션으로 묶는다.
 /// </summary>
 [Collection("Oracle")]
 public class OracleIntegrationTests
 {
-    private static string Conn => Db.ConnectionStringFromEnvironment()!;
+    private static string Conn => TestDb.Required;
 
     [OracleFact]
     public void OperatingFab_RoundTrip_KeepsWipDowntimesOrdersAndSimulationResult()
@@ -97,7 +129,7 @@ public class OracleIntegrationTests
 [Collection("Oracle")]
 public class SupportRepositoryTests
 {
-    private static string Conn => Db.ConnectionStringFromEnvironment()!;
+    private static string Conn => TestDb.Required;
 
     private static SupportInquiry Sample(bool agreed = true) =>
         new("테스트", "APSFlow QA", "KR", "+82", "01000000000", "qa@example.com", "통합 테스트용 문의입니다.", agreed, agreed, "test");
@@ -105,6 +137,7 @@ public class SupportRepositoryTests
     [OracleFact]
     public void Save_StoresInquiry_AndMailStatusCanBeUpdated()
     {
+        new SchemaManager(Conn).EnsureCreated(); // 새로 만든 테스트 스키마에도 테이블이 있게
         var repo = new SupportRepository(Conn);
         var id = repo.Save(Sample());
         try

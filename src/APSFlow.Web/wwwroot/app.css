@@ -770,7 +770,7 @@ input.short { width: 72px; }
 .spec pre.g-code { white-space: pre; line-height: 1.6; }
 .spec .g-table.tables td:nth-child(2) { white-space: nowrap; }
 
-/* What-if ④ 돌발 상황: 종류·대상 선택이 잘리지 않게, 내용 칸은 줄바꿈 허용 */
+/* What-if 돌발 상황 대응: 종류·대상 선택이 잘리지 않게, 내용 칸은 줄바꿈 허용 */
 .table.events select { width: auto; max-width: none; }
 .table.events td:nth-child(1) select { min-width: 120px; }
 .table.events td:nth-child(2) select { min-width: 200px; }

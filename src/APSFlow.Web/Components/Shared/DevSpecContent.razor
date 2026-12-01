@@ -57,7 +57,7 @@
             <tr><th>APSFlow.Web</th><td>ASP.NET Core Blazor Server</td><td>화면(페이지·공용 컴포넌트), 메뉴·도움말, 시뮬레이션 서비스(데이터 스냅샷), 문의 처리, 사용자 가이드·개발 명세</td><td>Engine, Data</td></tr>
             <tr><th>APSFlow.WinForms</th><td>Windows 데스크톱</td><td>같은 엔진으로 Gantt와 KPI를 보여주는 데스크톱 화면</td><td>Engine, Data</td></tr>
             <tr><th>APSFlow.ConsoleRunner</th><td>콘솔</td><td>규칙 비교, DB 초기화(init-db) · 스키마 맞춤(migrate) · 운영 데이터 적재(seed) · 결과 저장(db-run)</td><td>Engine, Data</td></tr>
-            <tr><th>APSFlow.Engine.Tests</th><td>xUnit</td><td>엔진 단위 테스트 + Oracle 통합 테스트(환경 변수가 있을 때만)</td><td>Engine, Data</td></tr>
+            <tr><th>APSFlow.Engine.Tests</th><td>xUnit</td><td>엔진 단위 테스트 + Oracle 통합 테스트(테스트 전용 스키마)</td><td>Engine, Data</td></tr>
         </tbody>
     </table>
 
@@ -197,7 +197,7 @@
             <tr><th>/integration</th><td>ERP·MES 연계</td><td>EnterpriseData(수주, Lot-수주, IF_LOG)와 FabModel(재공 위치, 설비 이벤트)을 흐름도·표로 표시</td></tr>
             <tr><th>/compare</th><td>규칙 비교</td><td>RunAll()로 6개 규칙 실행, 지표별 최선값 강조</td></tr>
             <tr><th>/delay</th><td>납기 지연 원인</td><td>DelayAnalysis: Lot별 CT를 공정·셋업·대기·고장으로 분해, 지연 Lot 대기의 그룹별 기여도, Lot 이력 타임라인</td></tr>
-            <tr><th>/whatif</th><td>What-if</td><td>① Scenario.Build 후 기준과 비교 ② ExperimentDesign(요인 종류별 수준 입력 → LevelSpec) 병렬 실행 ③ WeightOptimizer ④ DisruptionPlanner(긴급 주문·고장·반납 대응안 비교). 무거운 실행은 HeavyRunGate로 한 번에 하나</td></tr>
+            <tr><th>/whatif</th><td>What-if</td><td>① DisruptionPlanner(긴급 주문·고장·반납 대응안 비교) ② Scenario.Build 후 기준과 비교 ③ ExperimentDesign(요인 종류별 수준 입력 → LevelSpec) 병렬 실행 ④ WeightOptimizer. 무거운 실행은 HeavyRunGate로 한 번에 하나</td></tr>
             <tr><th>/master · /health · /capacity</th><td>기준 정보 · 데이터 점검 · Capacity</td><td>FabModel 조회, DataHealthCheck(규칙 기반 점검), CapacityAnalysis(RCCP)</td></tr>
             <tr><th>/history</th><td>실행 이력</td><td>ResultRepository.ListRuns() — 확정한 계획 목록</td></tr>
             <tr><th>/support · /guide · /dev/spec</th><td>고객지원 · 개발자</td><td>문의(EditForm + DataAnnotations + 서버 재검증), 가이드·명세(웹 본문과 인쇄 본문을 같은 컴포넌트로 공유)</td></tr>
@@ -303,12 +303,12 @@
             <tr><th>Simulator · Setup · QTime · Downtime</th><td>사건 순서, 셋업 발생, Q-time 위반 기록, PM 회피·고장 중단, E10 시간 합계</td></tr>
             <tr><th>Dispatch · Weighted</th><td>규칙별 선택, 요인 정규화, 선택 사유, 납기 KPI</td></tr>
             <tr><th>WhatIf · InputLimit</th><td>시나리오가 기준 모델을 바꾸지 않음, 투입 반복 패턴, 실험 결정성, 입력 상한·조합 수 넘침 방지</td></tr>
-            <tr><th>Data (Oracle, 선택)</th><td>운영 데이터 왕복(재공·정지·수주·연계 이력 유지, 시뮬레이션 결과 동일), 계획 저장·조회·삭제, 문의 저장. 환경 변수가 없으면 건너뜀</td></tr>
+            <tr><th>Data (Oracle, 선택)</th><td>운영 데이터 왕복(재공·정지·수주·연계 이력 유지, 시뮬레이션 결과 동일), 계획 저장·조회·삭제, 문의 저장. 서비스 스키마와 분리된 테스트 전용 스키마(APSFLOW_TEST_ORACLE)에서만 실행하고, 없으면 건너뜀</td></tr>
         </tbody>
     </table>
 
     <h3 class="g-h3">5.2 빌드 · 실행 명령</h3>
-    <pre class="g-code">dotnet test                                          # 단위 테스트 (DB 테스트는 환경 변수가 있을 때만)
+    <pre class="g-code">dotnet test                                          # 단위 테스트 (DB 테스트는 테스트 전용 스키마가 있을 때만)
 ./tools/run-web.ps1                                  # 웹 빌드 → artifacts/web → localhost:5013 실행
 dotnet run --project src/APSFlow.ConsoleRunner -- seed   # 운영 데이터 적재 (계획 결과·문의 유지)
 ./tools/build-guide-pdf.ps1                          # 사용자 가이드 · 개발 명세 PDF 생성</pre>
