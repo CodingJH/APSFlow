@@ -618,7 +618,7 @@ select:focus, input:focus { outline: 2px solid rgba(47, 111, 208, .35); outline-
 .guide-toc a:hover { border-color: var(--accent); color: var(--accent); }
 .guide-body { padding: 18px 16px; }
 
-.guide { font-size: var(--fs); line-height: 1.75; color: #2a2f36; }
+.guide { font-size: var(--fs); line-height: 1.75; color: #2a2f36; word-break: keep-all; overflow-wrap: break-word; }
 .guide p { margin: 0 0 12px; }
 .g-chapter { margin-bottom: 36px; scroll-margin-top: calc(var(--topbar-h) + 12px); }
 .g-chapter:last-child { margin-bottom: 0; }
@@ -763,9 +763,9 @@ input.short { width: 72px; }
 .spec .d-svg svg { display: block; width: 100%; height: auto; }
 .spec .d-t { font-size: 11px; fill: #4b5563; }
 .spec .d-h { font-size: 13px; font-weight: 700; fill: #4b5563; }
-.spec .d-th { font-size: 12px; font-weight: 700; fill: #fff; }
-.spec .d-col { font-size: 11px; fill: #2a2f36; }
-.spec .d-key { font-size: 9.5px; font-weight: 700; fill: #c0466b; }
+.spec .d-th { font-size: 12.5px; font-weight: 700; fill: #fff; }
+.spec .d-col { font-size: 11.5px; fill: #2a2f36; }
+.spec .d-key { font-size: 10px; font-weight: 700; fill: #c0466b; }
 .spec code { font-family: Consolas, "Courier New", monospace; font-size: .92em; background: #f2f4f7; padding: 0 4px; border-radius: 3px; }
 .spec pre.g-code { white-space: pre; line-height: 1.6; }
 .spec .g-table.tables td:nth-child(2) { white-space: nowrap; }

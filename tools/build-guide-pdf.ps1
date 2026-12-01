@@ -39,16 +39,21 @@ foreach ($doc in $documents) {
     if (Test-Path $out) { Remove-Item $out }
 
     # 매번 새 임시 프로필로 실행한다: 사용 중인 Edge 창과 섞이지 않고, 지난번 캐시(옛 그림)를 쓰지 않는다.
-    # Edge가 표준 오류로 내보내는 진단 로그는 무시한다 (PDF 생성 여부는 아래에서 파일로 확인).
-    $profileDir = Join-Path $env:TEMP ("apsflow-pdf-" + [guid]::NewGuid().ToString("N"))
-    $ErrorActionPreference = "Continue"
-    & $edge --headless=new --disable-gpu --no-first-run --user-data-dir="$profileDir" `
-        --no-pdf-header-footer --virtual-time-budget=10000 `
-        --print-to-pdf="$out" ($BaseUrl + $doc.Path) 2>&1 | Out-Null
-    $ErrorActionPreference = "Stop"
-
-    for ($i = 0; $i -lt 30 -and -not (Test-Path $out); $i++) { Start-Sleep -Milliseconds 500 }
-    Remove-Item $profileDir -Recurse -Force -ErrorAction SilentlyContinue
+    # 드물게 headless Edge가 끝나지 않을 때가 있어, 90초 안에 끝나지 않으면 종료하고 한 번 더 시도한다.
+    for ($try = 1; $try -le 2 -and -not (Test-Path $out); $try++) {
+        $profileDir = Join-Path $env:TEMP ("apsflow-pdf-" + [guid]::NewGuid().ToString("N"))
+        $edgeArgs = @("--headless=new", "--disable-gpu", "--no-first-run", "--user-data-dir=`"$profileDir`"",
+            "--no-pdf-header-footer", "--virtual-time-budget=10000", "--print-to-pdf=`"$out`"", ($BaseUrl + $doc.Path))
+        $proc = Start-Process $edge -ArgumentList $edgeArgs -PassThru -WindowStyle Hidden
+        if (-not $proc.WaitForExit(90000)) {
+            Get-CimInstance Win32_Process -Filter "Name='msedge.exe'" |
+                Where-Object { $_.CommandLine -like "*$profileDir*" } |
+                ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+            Write-Host "$($doc.Name): Edge가 응답하지 않아 다시 시도합니다."
+        }
+        for ($i = 0; $i -lt 30 -and -not (Test-Path $out); $i++) { Start-Sleep -Milliseconds 500 }
+        Remove-Item $profileDir -Recurse -Force -ErrorAction SilentlyContinue
+    }
     if (-not (Test-Path $out)) { throw "$($doc.Name) PDF가 만들어지지 않았습니다." }
 
     $size = [math]::Round((Get-Item $out).Length / 1KB)

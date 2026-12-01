@@ -12,45 +12,45 @@
         엔진은 화면과 DB를 모르는 순수 C# 라이브러리라 웹·데스크톱·콘솔이 같은 엔진을 공유합니다.
     </p>
     <figure class="g-fig d-svg">
-        <svg viewBox="0 0 1000 430" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="시스템 구성도">
+        @* 선은 모두 가로·세로로만 긋고 상자를 지나지 않게 한다. 글자는 상자 안 또는 선 옆 빈 칸에만 둔다. *@
+        <svg viewBox="0 0 1000 470" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="시스템 구성도">
             <defs>
                 <marker id="d1a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7a90" /></marker>
             </defs>
-            @* 사용자 · 네트워크 (상자 안 글자는 짧게: 상자 밖으로 넘치지 않게) *@
-            @Node(10, 40, 160, 64, "사용자", "브라우저 · 휴대폰", "#5b6b82")
-            @Node(10, 190, 160, 64, "Cloudflare", "HTTPS · Tunnel", "#d68928")
-            <line x1="90" y1="104" x2="90" y2="188" stroke="#6b7a90" stroke-width="2" marker-end="url(#d1a)" />
-            <text x="98" y="150" class="d-t">apsflow.com</text>
-            @* 운영 PC *@
-            <rect x="200" y="16" width="590" height="400" rx="12" fill="#f6f8fb" stroke="#c9d2de" stroke-dasharray="6 4" />
-            <text x="216" y="40" class="d-h">운영 PC (localhost만 접속 허용)</text>
-            <line x1="170" y1="222" x2="228" y2="110" stroke="#6b7a90" stroke-width="2" marker-end="url(#d1a)" />
-            <text x="108" y="282" class="d-t">cloudflared 서비스</text>
-            @Node(230, 56, 530, 90, "APSFlow.Web — Blazor Server (:5013)", "화면 · 공용 컴포넌트 · SimulationService", "#14213a")
-            @Node(230, 196, 250, 90, "APSFlow.Engine", "DES · 디스패칭 · What-if", "#3478c6")
-            @Node(510, 196, 250, 90, "APSFlow.Data", "Repository · 스키마 관리", "#2ea06e")
-            @Node(510, 326, 250, 70, "Oracle 26ai Free", "FREEPDB1 · APSFLOW", "#885cc4")
-            @Node(230, 326, 250, 70, "WinForms · Console", "같은 엔진을 사용", "#6b7380")
-            <line x1="355" y1="146" x2="355" y2="194" stroke="#6b7a90" stroke-width="2" marker-end="url(#d1a)" />
-            <line x1="635" y1="146" x2="635" y2="194" stroke="#6b7a90" stroke-width="2" marker-end="url(#d1a)" />
-            <line x1="510" y1="241" x2="482" y2="241" stroke="#6b7a90" stroke-width="2" marker-end="url(#d1a)" />
-            <line x1="635" y1="286" x2="635" y2="324" stroke="#6b7a90" stroke-width="2" marker-end="url(#d1a)" />
-            <line x1="355" y1="326" x2="355" y2="288" stroke="#6b7a90" stroke-width="2" marker-end="url(#d1a)" />
-            @* 외부 시스템 *@
-            @Node(830, 110, 160, 64, "ERP", "수주 · 품목 · 납기", "#3478c6")
-            @Node(830, 260, 160, 64, "MES", "재공 · 설비 상태", "#2ea06e")
-            <line x1="830" y1="150" x2="762" y2="345" stroke="#6b7a90" stroke-width="2" marker-end="url(#d1a)" />
-            <line x1="830" y1="300" x2="762" y2="365" stroke="#6b7a90" stroke-width="2" marker-end="url(#d1a)" />
-            <line x1="762" y1="100" x2="868" y2="258" stroke="#9aa7b8" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#d1a)" />
-            <text x="880" y="212" class="d-t">작업 지시</text>
-            <text x="830" y="400" class="d-t">IF 테이블 수신</text>
+            @* 사용자 → Cloudflare → 운영 PC *@
+            @Node(10, 20, 160, 60, "사용자", "브라우저 · 휴대폰", "#5b6b82")
+            <line x1="90" y1="80" x2="90" y2="151" stroke="#6b7a90" stroke-width="2" marker-end="url(#d1a)" />
+            <text x="98" y="120" class="d-t">apsflow.com</text>
+            @Node(10, 153, 160, 64, "Cloudflare", "HTTPS · Tunnel", "#d68928")
+            <rect x="195" y="110" width="545" height="350" rx="12" fill="#f6f8fb" stroke="#c9d2de" stroke-dasharray="6 4" />
+            <line x1="170" y1="185" x2="223" y2="185" stroke="#6b7a90" stroke-width="2" marker-end="url(#d1a)" />
+            <text x="211" y="134" class="d-h">운영 PC — 외부 포트 없이 localhost만 허용</text>
+            @Node(225, 150, 490, 70, "APSFlow.Web — Blazor Server (:5013)", "화면 · 공용 컴포넌트 · SimulationService", "#14213a")
+            @Node(225, 270, 230, 80, "APSFlow.Engine", "DES · 디스패칭 · What-if", "#3478c6")
+            @Node(485, 270, 230, 80, "APSFlow.Data", "Repository · 스키마 관리", "#2ea06e")
+            @Node(225, 380, 230, 64, "WinForms · Console", "같은 엔진을 사용", "#6b7380")
+            @Node(485, 380, 230, 64, "Oracle 26ai Free", "FREEPDB1 · APSFLOW", "#885cc4")
+            <line x1="340" y1="220" x2="340" y2="268" stroke="#6b7a90" stroke-width="2" marker-end="url(#d1a)" />
+            <line x1="600" y1="220" x2="600" y2="268" stroke="#6b7a90" stroke-width="2" marker-end="url(#d1a)" />
+            <line x1="485" y1="310" x2="457" y2="310" stroke="#6b7a90" stroke-width="2" marker-end="url(#d1a)" />
+            <line x1="340" y1="380" x2="340" y2="352" stroke="#6b7a90" stroke-width="2" marker-end="url(#d1a)" />
+            <line x1="600" y1="350" x2="600" y2="378" stroke="#6b7a90" stroke-width="2" marker-end="url(#d1a)" />
+
+            @* 외부 시스템: Oracle의 연계 테이블로 주고받는다 *@
+            <text x="850" y="290" class="d-h">외부 시스템</text>
+            @Node(850, 300, 140, 56, "ERP", "수주 · 품목 · 납기", "#d68928")
+            @Node(850, 400, 140, 56, "MES", "재공 · 설비 상태", "#2ea06e")
+            <polyline points="850,328 790,328 790,398 717,398" fill="none" stroke="#6b7a90" stroke-width="2" marker-end="url(#d1a)" />
+            <text x="798" y="368" class="d-t">수주</text>
+            <line x1="848" y1="428" x2="717" y2="428" stroke="#6b7a90" stroke-width="2" marker-start="url(#d1a)" marker-end="url(#d1a)" />
+            <text x="797" y="420" class="d-t" text-anchor="middle">재공 · 작업 지시</text>
         </svg>
-        <figcaption>그림 1-1. 시스템 구성 — 사용자는 Cloudflare Tunnel을 거쳐 운영 PC의 웹(localhost:5013)에 접속하고, 웹은 엔진·데이터 계층을 거쳐 Oracle을 사용한다.</figcaption>
+        <figcaption>그림 1-1. 시스템 구성 — 사용자는 Cloudflare Tunnel을 거쳐 운영 PC의 웹(localhost:5013)에 접속한다. ERP·MES와는 Oracle의 연계 테이블로 데이터를 주고받는다.</figcaption>
     </figure>
 
     <h3 class="g-h3">1.2 솔루션 구성 (프로젝트 · 책임)</h3>
     <table class="g-table">
-        <thead><tr><th style="width:24%">프로젝트</th><th style="width:16%">종류</th><th>책임</th><th style="width:18%">참조</th></tr></thead>
+        <thead><tr><th style="width:22%">프로젝트</th><th style="width:17%">종류</th><th>책임</th><th style="width:22%">참조</th></tr></thead>
         <tbody>
             <tr><th>APSFlow.Engine</th><td>클래스 라이브러리</td><td>공장 모델, DES 시뮬레이터, 디스패칭 규칙, 계획(생산·수주), What-if(시나리오·실험·최적화·돌발 대응), 분석(지연·Capacity·데이터 점검), ERP·MES 업무 데이터 모델, 운영·샘플 데이터</td><td>없음 (순수 C#)</td></tr>
             <tr><th>APSFlow.Data</th><td>클래스 라이브러리</td><td>Oracle 연결, 기준 정보·연계 데이터 읽기/쓰기, 결과 저장, 문의 저장, 스키마 생성·마이그레이션 (SQL은 포함 리소스)</td><td>Engine, Oracle.ManagedDataAccess.Core</td></tr>
@@ -90,13 +90,20 @@
         결과 테이블(SIM_*)은 실행 당시의 스냅샷이므로 기준 정보 테이블과 FK로 묶지 않습니다 — 기준 정보를 바꿔도 과거 계획은 남아야 하기 때문입니다.
     </p>
     <figure class="g-fig d-svg">
-        <svg viewBox="0 0 1060 760" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="DB ERD">
+        <svg viewBox="0 0 1060 748" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="DB ERD">
+            <defs>
+                @* 자식 쪽 = 까마귀발(N), 부모 쪽 = 세로 막대(1) *@
+                <marker id="d2n" viewBox="0 0 12 12" refX="12" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+                    <path d="M0,6 L12,0 M0,6 L12,6 M0,6 L12,12" fill="none" stroke="#6b7a90" stroke-width="1.3" />
+                </marker>
+                <marker id="d2o" viewBox="0 0 12 12" refX="12" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto">
+                    <path d="M7,0 L7,12" fill="none" stroke="#6b7a90" stroke-width="1.6" />
+                </marker>
+            </defs>
             @foreach (var (child, parent, logical) in Relations)
             {
-                var c = Tables.First(t => t.Name == child);
-                var p = Tables.First(t => t.Name == parent);
-                <line x1="@Fmt.N(c.X + 90)" y1="@Fmt.N(c.Y + c.Height / 2)" x2="@Fmt.N(p.X + 90)" y2="@Fmt.N(p.Y + p.Height / 2)"
-                      stroke="@(logical ? "#9aa7b8" : "#6b7a90")" stroke-width="1.6" stroke-dasharray="@(logical ? "5 4" : "none")" />
+                <polyline points="@Connector(child, parent)" fill="none" stroke="@(logical ? "#9aa7b8" : "#6b7a90")" stroke-width="1.5"
+                          stroke-dasharray="@(logical ? "5 4" : "none")" marker-start="url(#d2n)" marker-end="url(#d2o)" />
             }
             @foreach (var t in Tables)
             {
@@ -118,15 +125,17 @@
             @foreach (var (area, color) in AreaColors)
             {
                 <g>
-                    <rect x="@lx" y="732" width="14" height="14" rx="3" fill="@color" />
-                    <text x="@(lx + 20)" y="744" class="d-t">@area</text>
+                    <rect x="@lx" y="722" width="14" height="14" rx="3" fill="@color" />
+                    <text x="@(lx + 20)" y="734" class="d-t">@area</text>
                 </g>
-                lx += 120;
+                lx += 105;
             }
-            <line x1="760" y1="739" x2="800" y2="739" stroke="#6b7a90" stroke-width="1.6" /><text x="806" y="744" class="d-t">FK</text>
-            <line x1="850" y1="739" x2="890" y2="739" stroke="#9aa7b8" stroke-width="1.6" stroke-dasharray="5 4" /><text x="896" y="744" class="d-t">논리 참조 (FK 없음)</text>
+            <polyline points="670,729 720,729" fill="none" stroke="#6b7a90" stroke-width="1.5" marker-start="url(#d2n)" marker-end="url(#d2o)" />
+            <text x="728" y="734" class="d-t">FK (N : 1)</text>
+            <polyline points="830,729 880,729" fill="none" stroke="#9aa7b8" stroke-width="1.5" stroke-dasharray="5 4" marker-start="url(#d2n)" marker-end="url(#d2o)" />
+            <text x="888" y="734" class="d-t">논리 참조 (FK 없음)</text>
         </svg>
-        <figcaption>그림 2-1. ERD — 기준 정보(파랑) · ERP(주황) · MES(초록) · 연계(보라) · 계획 결과(분홍) · 고객지원(회색)</figcaption>
+        <figcaption>그림 2-1. ERD — 기준 정보(파랑) · ERP(주황) · MES(초록) · 연계(보라) · 계획 결과(분홍) · 고객지원(회색). 선의 갈래 쪽이 자식(N), 막대 쪽이 부모(1).</figcaption>
     </figure>
 
     <h3 class="g-h3">2.1 테이블 정의</h3>
@@ -199,23 +208,22 @@
     <table class="g-table">
         <thead><tr><th style="width:24%">컴포넌트</th><th style="width:30%">입력 (Parameter)</th><th>역할</th></tr></thead>
         <tbody>
-            <tr><th>GanttChart</th><td>Result</td><td>장비별 작업 막대(셋업 빗금, Hot 테두리), 정지 구간, 실제 시각 눈금(간격 자동), 확대·축소, 막대 클릭 시 선택 사유 팝업</td></tr>
+            <tr><th>GanttChart</th><td>Result</td><td>장비별 작업 막대(셋업 빗금, Hot 테두리), 정지 구간, 실제 시각 눈금, 확대·축소, 선택 사유 팝업</td></tr>
             <tr><th>KpiCards</th><td>Result</td><td>납기 준수율, 지연 합계, CT, Makespan(시간 단위), 셋업, Q-time, 병목 장비</td></tr>
             <tr><th>UtilizationTable</th><td>Result</td><td>장비·그룹별 SEMI E10 상태(생산·계획 정지·고장·대기) 시간과 가용률·가동률</td></tr>
             <tr><th>WeightEditor</th><td>Weights, OnChanged</td><td>WEIGHTED 규칙의 요인 가중치(0~5) 편집</td></tr>
             <tr><th>DetailModal</th><td>Title, Rows, ChildContent</td><td>탭·클릭 상세 팝업 (휴대폰에서도 동작)</td></tr>
             <tr><th>PageHeading · Icon</th><td>Href / Name, Size</td><td>메뉴 정의의 제목을 h1·탭 제목으로, 단색 SVG 아이콘</td></tr>
             <tr><th>CountryCodePicker</th><td>Value, ValueChanged</td><td>검색 가능한 국가번호 선택 (문의 화면)</td></tr>
-            <tr><th>GuideContent · DevSpecContent</th><td>-</td><td>사용자 가이드 · 개발 명세 본문 (웹과 PDF가 같은 본문을 사용)</td></tr>
         </tbody>
     </table>
 
     <h3 class="g-h3">3.5 화면 상태와 표시 규칙</h3>
     <ul class="g-list">
-        <li><b>데이터 스냅샷</b>: SimulationService(싱글톤)는 FabModel·EnterpriseData를 하나의 불변 레코드로 들고 있다가 Reload 때 통째로 교체합니다. 화면은 읽기만 하므로 동시 접속에서도 일관됩니다.</li>
-        <li><b>화면 상태</b>: 규칙, 가중치, 시나리오 입력, 결과는 각 페이지 컴포넌트의 필드에 둡니다 (회로 = 사용자 탭 단위).</li>
-        <li><b>시간 표시</b>: 엔진 시간은 경과 시간이므로 Fmt.At(t) = 계획 시작 + t → <code>MM/dd HH:mm</code>, Fmt.Dur(t) = <code>45분 · 3시간 20분</code>, KPI는 시간 단위(소수 1자리). 표 머리글에 단위를 적습니다.</li>
-        <li><b>입력 검증</b>: 화면은 HTML 속성(min/max/step)과 즉시 안내로 막고, 엔진이 계산 직전에 같은 규칙(Scenario 상한, WhatIfFactor.Check)으로 다시 검사합니다.</li>
+        <li><b>데이터 스냅샷</b>: SimulationService(싱글톤)는 FabModel·EnterpriseData를 불변 레코드 하나로 들고 있다가 Reload 때 통째로 교체합니다. 화면은 읽기만 하므로 동시 접속에도 일관됩니다.</li>
+        <li><b>화면 상태</b>: 규칙, 가중치, 시나리오 입력, 결과는 페이지 컴포넌트의 필드에 둡니다 (회로 = 브라우저 탭 단위).</li>
+        <li><b>시간 표시</b>: 시각은 Fmt.At(예: 12/01 14:30), 기간은 Fmt.Dur(예: 3시간 20분), KPI는 시간 단위.</li>
+        <li><b>입력 검증</b>: 화면에서 먼저 막고, 엔진이 계산 직전에 같은 규칙으로 다시 검사합니다.</li>
     </ul>
 </section>
 
@@ -328,27 +336,49 @@ dotnet run --project src/APSFlow.ConsoleRunner -- seed   # 운영 데이터 적�
         ["연계"] = "#885cc4", ["계획 결과"] = "#c0466b", ["고객지원"] = "#6b7380",
     };
 
-    // 열 x: 20, 230, 440, 650, 860 / 행 y: 20, 210, 400, 580
+    // 관계가 있는 테이블은 같은 행(좌우) 또는 같은 열(상하)에 붙여 둬서 선이 다른 상자를 지나지 않게 한다.
+    // 열 x: 20, 230, 440, 650, 860 (폭 180, 간격 30) / 행 y: 20, 184, 348, 544 (행 간격 40)
+    private const double BusY = 686; // 계획 결과 테이블 → SIM_RUN 공통 연결선 높이
     private static readonly TableBox[] Tables =
     [
-        new("TOOL_GROUP", "기준 정보", 20, 20, ["PK TOOL_GROUP_ID", "NAME", "SETUP_MIN", "SORT_ORDER"]),
+        new("TOOL_EVENT", "MES", 20, 20, ["PF TOOL_ID", "PK START_MIN", "DURATION_MIN", "EVENT_KIND", "NOTE"]),
         new("TOOL", "기준 정보", 230, 20, ["PK TOOL_ID", "FK TOOL_GROUP_ID"]),
-        new("TOOL_EVENT", "MES", 440, 20, ["PF TOOL_ID", "PK START_MIN", "DURATION_MIN", "EVENT_KIND", "NOTE"]),
-        new("APS_CONFIG", "연계", 650, 20, ["PK CONFIG_KEY", "CONFIG_VALUE"]),
-        new("IF_LOG", "연계", 860, 20, ["PK IF_ID", "RUN_AT", "SYSTEM_NAME", "DIRECTION", "IF_NAME", "STATUS", "REF_ID"]),
-        new("ROUTE", "기준 정보", 20, 210, ["PK ROUTE_ID"]),
-        new("ROUTE_STEP", "기준 정보", 230, 210, ["PF ROUTE_ID", "PK STEP_ID", "SEQ", "FK TOOL_GROUP_ID", "PROCESS_MIN", "SETUP_KEY"]),
-        new("QTIME_CONSTRAINT", "기준 정보", 440, 210, ["PF ROUTE_ID", "PF FROM_STEP_ID", "PF TO_STEP_ID", "LIMIT_MIN"]),
-        new("PRODUCT", "ERP", 650, 210, ["PK PRODUCT_ID", "NAME", "FAMILY", "FK ROUTE_ID"]),
-        new("SUPPORT_INQUIRY", "고객지원", 860, 210, ["PK INQUIRY_ID", "NAME", "PHONE…", "EMAIL", "CONTENT", "POLICY_VERSION"]),
-        new("LOT", "기준 정보", 230, 400, ["PK LOT_ID", "FK ROUTE_ID", "LK ORDER_ID", "RELEASE_MIN", "DUE_MIN", "PRIORITY", "START_SEQ", "LOT_SOURCE"]),
-        new("SALES_ORDER", "ERP", 650, 400, ["PK ORDER_ID", "CUSTOMER", "FK PRODUCT_ID", "LOT_QTY", "DUE_MIN", "ORDER_TYPE"]),
-        new("SIM_RUN", "계획 결과", 20, 580, ["PK RUN_ID", "RULE_NAME", "RUN_AT", "MAKESPAN_MIN", "AVG_CT_MIN"]),
-        new("SIM_OPERATION", "계획 결과", 230, 580, ["PF RUN_ID", "PK LOT_ID", "PK STEP_ID", "TOOL_ID", "START_MIN", "END_MIN"]),
-        new("SIM_LOT_RESULT", "계획 결과", 440, 580, ["PF RUN_ID", "PK LOT_ID", "RELEASE_MIN", "COMPLETION_MIN"]),
-        new("SIM_TOOL_RESULT", "계획 결과", 650, 580, ["PF RUN_ID", "PK TOOL_ID", "BUSY_MIN", "UTILIZATION"]),
-        new("SIM_QTIME_VIOLATION", "계획 결과", 860, 580, ["PF RUN_ID", "PK LOT_ID", "LIMIT_MIN", "ACTUAL_MIN"]),
+        new("TOOL_GROUP", "기준 정보", 440, 20, ["PK TOOL_GROUP_ID", "NAME", "SETUP_MIN", "SORT_ORDER"]),
+        new("SUPPORT_INQUIRY", "고객지원", 860, 20, ["PK INQUIRY_ID", "NAME", "PHONE…", "EMAIL", "CONTENT", "POLICY_VERSION"]),
+        new("QTIME_CONSTRAINT", "기준 정보", 230, 184, ["PF ROUTE_ID", "PF FROM_STEP_ID", "PF TO_STEP_ID", "LIMIT_MIN"]),
+        new("ROUTE_STEP", "기준 정보", 440, 184, ["PF ROUTE_ID", "PK STEP_ID", "SEQ", "FK TOOL_GROUP_ID", "PROCESS_MIN", "SETUP_KEY"]),
+        new("ROUTE", "기준 정보", 650, 184, ["PK ROUTE_ID"]),
+        new("PRODUCT", "ERP", 860, 184, ["PK PRODUCT_ID", "NAME", "FAMILY", "FK ROUTE_ID"]),
+        new("IF_LOG", "연계", 20, 348, ["PK IF_ID", "RUN_AT", "SYSTEM_NAME", "DIRECTION", "IF_NAME", "STATUS", "LK REF_ID"]),
+        new("APS_CONFIG", "연계", 230, 348, ["PK CONFIG_KEY", "CONFIG_VALUE"]),
+        new("LOT", "기준 정보", 650, 348, ["PK LOT_ID", "FK ROUTE_ID", "LK ORDER_ID", "RELEASE_MIN", "DUE_MIN", "PRIORITY", "START_SEQ", "LOT_SOURCE"]),
+        new("SALES_ORDER", "ERP", 860, 348, ["PK ORDER_ID", "CUSTOMER", "FK PRODUCT_ID", "LOT_QTY", "DUE_MIN", "ORDER_TYPE"]),
+        new("SIM_RUN", "계획 결과", 20, 544, ["PK RUN_ID", "RULE_NAME", "RUN_AT", "MAKESPAN_MIN", "AVG_CT_MIN"]),
+        new("SIM_OPERATION", "계획 결과", 230, 544, ["PF RUN_ID", "PK LOT_ID", "PK STEP_ID", "TOOL_ID", "START_MIN", "END_MIN"]),
+        new("SIM_LOT_RESULT", "계획 결과", 440, 544, ["PF RUN_ID", "PK LOT_ID", "RELEASE_MIN", "COMPLETION_MIN"]),
+        new("SIM_TOOL_RESULT", "계획 결과", 650, 544, ["PF RUN_ID", "PK TOOL_ID", "BUSY_MIN", "UTILIZATION"]),
+        new("SIM_QTIME_VIOLATION", "계획 결과", 860, 544, ["PF RUN_ID", "PK LOT_ID", "LIMIT_MIN", "ACTUAL_MIN"]),
     ];
+
+    /// <summary>
+    /// 자식 → 부모 연결선의 꺾은선 좌표. 같은 행이면 머리글 높이에서 가로로, 같은 열이면 세로로,
+    /// 계획 결과 테이블은 아래 공통선(BusY)을 거쳐 SIM_RUN으로 잇는다.
+    /// </summary>
+    private static string Connector(string child, string parent)
+    {
+        var c = Tables.First(t => t.Name == child);
+        var p = Tables.First(t => t.Name == parent);
+        (double X, double Y)[] pts;
+        if (child.StartsWith("SIM_"))
+            pts = [(c.X + 90, c.Y + c.Height), (c.X + 90, BusY), (p.X + 90, BusY), (p.X + 90, p.Y + p.Height)];
+        else if (c.Y == p.Y)
+            pts = c.X < p.X ? [(c.X + 180, c.Y + 12), (p.X, p.Y + 12)] : [(c.X, c.Y + 12), (p.X + 180, p.Y + 12)];
+        else if (c.X == p.X)
+            pts = c.Y > p.Y ? [(c.X + 90, c.Y), (p.X + 90, p.Y + p.Height)] : [(c.X + 90, c.Y + c.Height), (p.X + 90, p.Y)];
+        else
+            throw new InvalidOperationException($"{child} → {parent}: 같은 행이나 열에 두어야 합니다.");
+        return string.Join(" ", pts.Select(pt => $"{Fmt.N(pt.X)},{Fmt.N(pt.Y)}"));
+    }
 
     // (자식, 부모, 논리 참조 여부)
     private static readonly (string Child, string Parent, bool Logical)[] Relations =
