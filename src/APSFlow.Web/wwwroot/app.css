@@ -620,7 +620,7 @@ html:has(.modal-backdrop), html:has(.modal-backdrop) body { overflow: hidden; }
 .stepper-btns button:hover { background: #eaeef3; color: var(--text); }
 .stepper-btns button:active { background: var(--accent-bg); color: var(--accent); }
 .stepper-btns svg { width: 10px; height: 6px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.stepper:focus-within .stepper-btns { border-color: var(--accent); }
+.stepper-btns button:focus { outline: none; }
 .weights .stepper { width: 100%; }
 .table.form .stepper { width: 100%; min-width: 96px; max-width: 150px; }
 .stepper:has(input.short) { width: 100px; }
