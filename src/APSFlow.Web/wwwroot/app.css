@@ -574,7 +574,10 @@ select:focus, input:focus { outline: 2px solid rgba(47, 111, 208, .35); outline-
 .modal { overscroll-behavior: contain; }
 .modal-backdrop { overscroll-behavior: contain; touch-action: none; }
 .modal-backdrop .modal { touch-action: pan-y; }
-html:has(.modal-backdrop), html:has(.modal-backdrop) body { overflow: hidden; }
+/* html 만 잠금: body 까지 hidden 이면 body 가 스크롤 컨테이너가 되어 sticky 메뉴·도움말이 위로 튄다 */
+html:has(.modal-backdrop) { overflow: hidden; }
+/* 스크롤바가 사라지며 본문이 옆으로 밀리지 않게 자리 유지 */
+html { scrollbar-gutter: stable; }
 
 /* ───────── 버튼 진행 표시 · 알림 ───────── */
 .spinner {
