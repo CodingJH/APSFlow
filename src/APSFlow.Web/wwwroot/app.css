@@ -265,7 +265,7 @@ select:focus, input:focus { outline: 2px solid rgba(47, 111, 208, .35); outline-
 .table.form select { width: 100%; max-width: 220px; }
 
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
-.tag { display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 4px; background: #eef1f5; color: #4b5563; vertical-align: 1px; }
+.tag { display: inline-block; margin-left: 6px; font-size: 11px; line-height: 1.5; padding: 1px 6px; border-radius: 4px; background: #eef1f5; color: #4b5563; vertical-align: 1px; white-space: nowrap; }
 .tag.hot { background: #fde4e7; color: var(--hot); font-weight: 700; }
 
 /* ───────── 누적 막대 / 범례 ───────── */
@@ -307,7 +307,7 @@ select:focus, input:focus { outline: 2px solid rgba(47, 111, 208, .35); outline-
 .step:not(:last-child)::after { content: "→"; position: absolute; right: -15px; top: 50%; transform: translateY(-50%); color: var(--muted); }
 .step b { font-size: var(--fs-sm); }
 .step span { color: var(--muted); font-size: var(--fs-xs); }
-.step .tag { align-self: flex-start; margin-top: 2px; }
+.step .tag { align-self: flex-start; margin: 2px 0 0; }
 
 /* ───────── Gantt ───────── */
 .gantt-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px 12px; flex-wrap: wrap; }
@@ -372,6 +372,7 @@ select:focus, input:focus { outline: 2px solid rgba(47, 111, 208, .35); outline-
 .commit { border: 1px solid var(--line); border-left: 4px solid var(--good); border-radius: 6px; padding: 7px 9px; font-size: var(--fs-xs); display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 .commit.late { border-left-color: var(--bad); background: #fff7f8; }
 .commit .margin { margin-left: auto; font-weight: 700; }
+.commit .tag { margin-left: 2px; }
 .commit.late .margin { color: var(--bad); }
 .commit.ok .margin { color: var(--good); }
 
