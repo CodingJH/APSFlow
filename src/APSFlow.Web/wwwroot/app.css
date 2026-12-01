@@ -82,7 +82,8 @@ input, select, button, textarea { font: inherit; color: inherit; }
     color: #c6d0dd; font-size: var(--fs-sm); cursor: pointer; white-space: nowrap; user-select: none;
 }
 .help-toggle:hover { border-color: #5a6b82; color: #fff; }
-.help-switch { position: absolute; opacity: 0; pointer-events: none; }
+/* 숨긴 체크박스는 화면에 고정: 버튼을 누를 때 포커스가 가도 페이지 맨 위로 스크롤되지 않게 */
+.help-switch { position: fixed; top: 0; left: 0; opacity: 0; pointer-events: none; }
 /* 단색 SVG 아이콘 */
 .icon { display: inline-block; flex: none; vertical-align: -3px; }
 .btn .icon { vertical-align: 0; }
@@ -92,7 +93,7 @@ input, select, button, textarea { font: inherit; color: inherit; }
 .shell { display: block; min-height: calc(100vh - var(--topbar-h)); }
 
 /* 메뉴: PC 미만에서는 햄버거 버튼으로 여는 왼쪽 서랍 */
-.nav-switch { position: absolute; opacity: 0; pointer-events: none; }
+.nav-switch { position: fixed; top: 0; left: 0; opacity: 0; pointer-events: none; }
 .nav-toggle {
     flex: none; display: inline-flex; flex-direction: column; justify-content: center; gap: 4px;
     width: 40px; height: 40px; margin-left: -8px; padding: 0 9px; border-radius: 8px; cursor: pointer;
