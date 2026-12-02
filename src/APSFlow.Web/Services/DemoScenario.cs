@@ -4,7 +4,7 @@ using APSFlow.Engine.WhatIf;
 
 namespace APSFlow.Web.Services;
 
-/// <summary>시연(자동 시연 · 시연 대본)에서 쓰는 고정 돌발 상황.</summary>
+/// <summary>원클릭 데모 · 업무 활용 화면에서 쓰는 고정 돌발 상황.</summary>
 /// <param name="Text">사람이 읽는 설명 (예: "긴급 주문 LG28 2 Lot + CV01 4시간 고장").</param>
 public sealed record DemoScenario(Scenario Baseline, Scenario Disrupted, IReadOnlyList<string> AffectedGroups, string Text)
 {

@@ -881,7 +881,7 @@ input.short { width: 72px; }
 .table.events label.inline input { width: 70px; }
 .table.responses td:first-child { min-width: 230px; }
 
-/* 5분 시연 투어 (/demo) */
+/* 5분 투어 (/demo) */
 .tour { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--gap); margin-bottom: var(--gap); }
 .tour > .tour-step { margin-bottom: 0; display: flex; flex-direction: column; }
 .tour-step > .btn { margin-top: auto; align-self: flex-start; }
@@ -894,7 +894,7 @@ input.short { width: 72px; }
 .tour-point b { margin-right: 6px; color: var(--accent); }
 @media (min-width: 1024px) { .tour { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
-/* 원클릭 자동 시연 (/demo/auto) */
+/* 원클릭 데모 (/demo/auto) */
 .auto-stages { list-style: none; margin: 0 0 var(--gap); padding: 0; display: grid; gap: 8px; }
 .auto-stage { display: flex; gap: 12px; align-items: flex-start; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; font-size: var(--fs-sm); }
 .auto-stage .muted { margin-top: 2px; line-height: 1.5; }
@@ -907,7 +907,7 @@ input.short { width: 72px; }
 .tag.good { background: var(--good-bg); color: var(--good); font-weight: 700; }
 @media (min-width: 1024px) { .auto-stages { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
-/* 시연 대본 (/demo/script) */
+/* 업무 활용 (/demo/script) */
 .script-setting p { font-size: var(--fs-sm); line-height: 1.75; margin: 0 0 8px; }
 .script { list-style: none; margin: 0 0 var(--gap); padding: 0; display: grid; gap: var(--gap); }
 .script > .script-scene { margin-bottom: 0; }

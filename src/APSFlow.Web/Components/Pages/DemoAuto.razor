@@ -9,7 +9,7 @@
 <div class="page-head">
     <PageHeading Href="demo/auto" />
     <div class="toolbar">
-        <ActionButton Class="primary" OnClick="Run" BusyText="시연 실행 중…" DoneText="시연 완료"><Icon Name="play" Size="14" />시연 실행</ActionButton>
+        <ActionButton Class="primary" OnClick="Run" BusyText="데모 실행 중…" DoneText="데모 완료"><Icon Name="play" Size="14" />데모 실행</ActionButton>
     </div>
     <p class="sub">버튼 한 번으로 ① 데이터 점검 → ② 디스패칭 규칙 비교 → ③ 돌발 상황(긴급 주문 + 장비 고장) 대응안 추천을 차례로 실행하고 결과를 요약합니다. 지금 데이터(@Sim.DataSource, Lot @(Sim.Fab.Lots.Count)개 · 장비 @(Sim.Fab.Tools.Count)대)를 쓰며, DB에는 아무것도 기록하지 않습니다.</p>
 </div>
@@ -190,7 +190,7 @@
 
         _elapsedMs = sw.ElapsedMilliseconds;
         var failed = _stages.Any(s => s.State == StageState.Failed);
-        Toast.Show(failed ? "시연 중 일부 단계가 실패했습니다." : $"시연 완료 ({_elapsedMs:N0}ms)", failed ? ToastKind.Bad : ToastKind.Ok);
+        Toast.Show(failed ? "데모 중 일부 단계가 실패했습니다." : $"데모 완료 ({_elapsedMs:N0}ms)", failed ? ToastKind.Bad : ToastKind.Ok);
     }
 
     private async Task Step(Stage stage, Func<Task<string>> work)
