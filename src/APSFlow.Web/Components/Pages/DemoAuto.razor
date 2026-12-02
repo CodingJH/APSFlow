@@ -1,0 +1,216 @@
+@page "/demo/auto"
+@using APSFlow.Engine.Analysis
+@using APSFlow.Engine.WhatIf
+@inject SimulationService Sim
+@inject HeavyRunGate Heavy
+@inject ToastService Toast
+
+
+<div class="page-head">
+    <PageHeading Href="demo/auto" />
+    <div class="toolbar">
+        <ActionButton Class="primary" OnClick="Run" BusyText="시연 실행 중…" DoneText="시연 완료"><Icon Name="play" Size="14" />시연 실행</ActionButton>
+    </div>
+    <p class="sub">버튼 한 번으로 ① 데이터 점검 → ② 디스패칭 규칙 비교 → ③ 돌발 상황(긴급 주문 + 장비 고장) 대응안 추천을 차례로 실행하고 결과를 요약합니다. 지금 데이터(@Sim.DataSource, Lot @(Sim.Fab.Lots.Count)개 · 장비 @(Sim.Fab.Tools.Count)대)를 쓰며, DB에는 아무것도 기록하지 않습니다.</p>
+</div>
+
+<ol class="auto-stages">
+    @foreach (var (stage, i) in _stages.Select((s, i) => (s, i)))
+    {
+        <li class="auto-stage @stage.State.ToString().ToLowerInvariant()">
+            <span class="auto-mark">
+                @switch (stage.State)
+                {
+                    case StageState.Running: <span class="spinner" aria-hidden="true"></span> break;
+                    case StageState.Done: <Icon Name="check" Size="18" /> break;
+                    case StageState.Failed: <Icon Name="alert" Size="18" /> break;
+                    default: <b>@(i + 1)</b> break;
+                }
+            </span>
+            <div>
+                <b>@stage.Title</b>
+                <div class="muted">@(stage.Message ?? stage.Pending)</div>
+            </div>
+        </li>
+    }
+</ol>
+
+@if (_ran)
+{
+    <section class="card">
+        <h2>요약 <small>@($"실행 {_elapsedMs:N0}ms")</small></h2>
+        <ul class="insights">
+            @if (_errors is not null)
+            {
+                <li>데이터 점검: 오류 <b>@_errors</b>건 · 경고 <b>@_warnings</b>건. @(_errors == 0 ? "계획에 쓸 수 있는 상태입니다." : "오류를 먼저 고쳐야 결과를 믿을 수 있습니다.")</li>
+            }
+            @if (_fifo is not null && _best is not null)
+            {
+                <li>규칙 비교: 납기 준수율 FIFO <b>@_fifo.OnTimeRate.ToString("P0")</b> → @_best.RuleName <b>@_best.OnTimeRate.ToString("P0")</b>, 납기 지연 합계 @Fmt.Hours(_fifo.TotalTardiness)시간 → @Fmt.Hours(_best.TotalTardiness)시간.</li>
+            }
+            @if (_disruption is not null)
+            {
+                <li>돌발 상황(@_eventText): 대응하지 않으면 종합 지수 <b>@Score(_disruption.Disrupted.Score)</b>(기준 100), 추천안 <b>@_disruption.Best.Name</b>으로 <b>@Score(_disruption.Best.Score)</b> — 충격의 <b>@DemoScenario.Recovery(_disruption)%</b>를 회복합니다.</li>
+            }
+        </ul>
+    </section>
+}
+
+@if (_results.Count > 0)
+{
+    <section class="card">
+        <h2>② 디스패칭 규칙 비교 <small>같은 공장, 규칙만 바꿔 실행 · 초록색이 열별 최선</small></h2>
+        <div class="scroll-x">
+            <table class="table compare">
+                <thead>
+                    <tr>
+                        <th>규칙</th>
+                        @foreach (var c in Columns)
+                        {
+                            <th class="num">@c.Title <small>(@c.Unit)</small></th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in _results)
+                    {
+                        <tr>
+                            <td><a href="simulation?rule=@r.RuleName">@r.RuleName</a></td>
+                            @foreach (var c in Columns)
+                            {
+                                var v = c.Value(r);
+                                var best = c.HigherIsBetter ? _results.Max(c.Value) : _results.Min(c.Value);
+                                <td class="num @(v == best ? "best" : "")">@c.Format(v)</td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+
+@if (_disruption is not null)
+{
+    <section class="card">
+        <h2>③ 돌발 상황 대응안 <small>@_eventText · 종합 지수: 기준 = 100, 낮을수록 좋음</small></h2>
+        <div class="scroll-x">
+            <table class="table">
+                <thead><tr><th>대응안</th><th class="num">종합 지수</th><th class="num">납기 준수율</th></tr></thead>
+                <tbody>
+                    <tr class="muted"><td>돌발 없음 (기준 계획)</td><td class="num">100</td><td class="num">@_disruption.Baseline.OnTimeRate.ToString("P0")</td></tr>
+                    @foreach (var r in _disruption.Responses.Take(5).Prepend(_disruption.Disrupted))
+                    {
+                        <tr>
+                            <td><b>@r.Name</b> @if (r == _disruption.Best) { <span class="tag good">추천</span> }<br /><small class="muted">@r.Description</small></td>
+                            <td class="num">@Score(r.Score)</td>
+                            <td class="num">@r.Kpis.OnTimeRate.ToString("P0")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <p class="note">대응안 전체와 KPI별 비교, 긴급 Lot의 완료 시각은 <a href="whatif">What-if › 돌발 상황 대응</a>에서 직접 조건을 넣어 볼 수 있습니다.</p>
+    </section>
+}
+
+@code {
+    private enum StageState { Waiting, Running, Done, Failed }
+
+    private sealed class Stage(string title, string pending)
+    {
+        public string Title { get; } = title;
+        public string Pending { get; } = pending;
+        public StageState State { get; set; }
+        public string? Message { get; set; }
+    }
+
+    private record Column(string Title, string Unit, Func<SimulationResult, double> Value, Func<double, string> Format, bool HigherIsBetter = false);
+
+    private static readonly Column[] Columns =
+    [
+        new("납기 준수율", "%", r => Math.Round(r.OnTimeRate * 100), v => Fmt.N(v), true),
+        new("지연 Lot", "Lot", r => r.LateLotCount, v => Fmt.N(v)),
+        new("납기 지연 합계", "시간", r => Math.Round(r.TotalTardiness.TotalHours, 1), v => Fmt.N(v)),
+        new("평균 CT", "시간", r => Math.Round(r.AverageCycleTime.TotalHours, 1), v => Fmt.N(v)),
+        new("셋업", "회", r => r.TotalSetupCount, v => Fmt.N(v)),
+        new("Q-time 위반", "건", r => r.QTimeViolations.Count, v => Fmt.N(v)),
+    ];
+
+    private List<Stage> _stages = NewStages();
+    private bool _ran;
+    private long _elapsedMs;
+    private int? _errors, _warnings;
+    private List<SimulationResult> _results = [];
+    private SimulationResult? _fifo, _best;
+    private DisruptionAnalysis? _disruption;
+    private string _eventText = "";
+
+    private static List<Stage> NewStages() =>
+    [
+        new("데이터 점검", "기준 정보의 오류 · 누락 · 이상치를 점검합니다."),
+        new("디스패칭 규칙 비교", "FIFO · SPT · PRIORITY · QTIME · SETUP · WEIGHTED를 같은 공장에서 실행합니다."),
+        new("돌발 상황 대응", "긴급 주문 2 Lot과 병목 그룹 장비 고장을 넣고 대응안을 시뮬레이션해 추천합니다."),
+    ];
+
+    private async Task Run()
+    {
+        _stages = NewStages();
+        _ran = true;
+        _errors = _warnings = null;
+        _results = [];
+        _fifo = _best = null;
+        _disruption = null;
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        var fab = Sim.Fab;
+
+        await Step(_stages[0], async () =>
+        {
+            var issues = await Task.Run(() => DataHealthCheck.Run(fab, TimeSpan.FromHours(24)));
+            _errors = issues.Count(i => i.Severity == IssueSeverity.Error);
+            _warnings = issues.Count(i => i.Severity == IssueSeverity.Warning);
+            return $"오류 {_errors}건 · 경고 {_warnings}건";
+        });
+
+        await Step(_stages[1], async () =>
+        {
+            _results = await Task.Run(Sim.RunAll);
+            _fifo = _results.First(r => r.RuleName == "FIFO");
+            _best = _results.MaxBy(r => (r.OnTimeRate, -r.TotalTardiness.TotalHours))!;
+            return $"{_results.Count}개 규칙 실행 · 최선 {_best.RuleName} (납기 준수율 {_best.OnTimeRate:P0}, FIFO {_fifo.OnTimeRate:P0})";
+        });
+
+        await Step(_stages[2], async () =>
+        {
+            var scenario = DemoScenario.Build(fab);
+            _eventText = scenario.Text;
+            _disruption = await Heavy.RunAsync(() => scenario.Analyze(fab));
+            return $"대응안 {_disruption.Responses.Count}개 비교 · 추천 {_disruption.Best.Name} (종합 지수 {Score(_disruption.Disrupted.Score)} → {Score(_disruption.Best.Score)})";
+        });
+
+        _elapsedMs = sw.ElapsedMilliseconds;
+        var failed = _stages.Any(s => s.State == StageState.Failed);
+        Toast.Show(failed ? "시연 중 일부 단계가 실패했습니다." : $"시연 완료 ({_elapsedMs:N0}ms)", failed ? ToastKind.Bad : ToastKind.Ok);
+    }
+
+    private async Task Step(Stage stage, Func<Task<string>> work)
+    {
+        stage.State = StageState.Running;
+        StateHasChanged();
+        await Task.Yield();
+        try
+        {
+            stage.Message = await work();
+            stage.State = StageState.Done;
+        }
+        catch (Exception ex)
+        {
+            stage.Message = ex.Message;
+            stage.State = StageState.Failed;
+        }
+        StateHasChanged();
+    }
+
+    private static string Score(double s) => Fmt.N(Math.Round(s, 1));
+
+}
