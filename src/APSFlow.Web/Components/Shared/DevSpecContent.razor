@@ -200,15 +200,16 @@
     <table class="g-table">
         <thead><tr><th style="width:22%">경로</th><th style="width:20%">화면</th><th>로직</th></tr></thead>
         <tbody>
+            <tr><th>/demo · /demo/script · /demo/auto · /guide</th><td>시작하기</td><td>5분 투어(단계 카드), 업무 활용(장면별 대본), 원클릭 데모(점검 · 규칙 비교 · 돌발 대응 연속 실행, DemoScenario 공유), 사용자 가이드</td></tr>
+            <tr><th>/integration</th><td>ERP·MES 연계</td><td>EnterpriseData(수주, Lot-수주, IF_LOG)와 FabModel(재공 위치, 설비 이벤트)을 흐름도·표로 표시</td></tr>
+            <tr><th>/master · /health</th><td>기준 정보 · 데이터 점검</td><td>FabModel 조회, DataHealthCheck(규칙 기반 점검)</td></tr>
+            <tr><th>/capacity</th><td>Capacity 점검</td><td>CapacityAnalysis(RCCP): 그룹별 필요 ÷ 가용 시간, 필요 장비 수, 대응안</td></tr>
             <tr><th>/ (dashboard)</th><td>생산 계획 대시보드</td><td>Run → ProductionPlan.From(구간) + OrderPlan.From(수주). 투입·산출 막대 + 재공 꺾은선 SVG, E10 그룹 상태, Move 히트맵, 수주·Lot 납기 약속</td></tr>
             <tr><th>/simulation</th><td>작업 계획</td><td>규칙·가중치 변경 시 즉시 재계산하고 이전 결과와 차이를 안내. 최신 데이터로 재계획(Reload), 계획 확정(ReleasePlan: SIM_RUN 저장 + IF_LOG OUT)</td></tr>
-            <tr><th>/integration</th><td>ERP·MES 연계</td><td>EnterpriseData(수주, Lot-수주, IF_LOG)와 FabModel(재공 위치, 설비 이벤트)을 흐름도·표로 표시</td></tr>
             <tr><th>/compare</th><td>규칙 비교</td><td>RunAll()로 6개 규칙 실행, 지표별 최선값 강조</td></tr>
             <tr><th>/delay</th><td>납기 지연 원인</td><td>DelayAnalysis: Lot별 CT를 공정·셋업·대기·고장으로 분해, 지연 Lot 대기의 그룹별 기여도, Lot 이력 타임라인</td></tr>
             <tr><th>/whatif</th><td>What-if</td><td>① DisruptionPlanner(긴급 주문·고장·반납 대응안 비교) ② Scenario.Build 후 기준과 비교 ③ ExperimentDesign(요인 종류별 수준 입력 → LevelSpec) 병렬 실행 ④ WeightOptimizer. 무거운 실행은 HeavyRunGate로 한 번에 하나</td></tr>
-            <tr><th>/master · /health · /capacity</th><td>기준 정보 · 데이터 점검 · Capacity</td><td>FabModel 조회, DataHealthCheck(규칙 기반 점검), CapacityAnalysis(RCCP)</td></tr>
             <tr><th>/history</th><td>실행 이력</td><td>ResultRepository.ListRuns() — 확정한 계획 목록</td></tr>
-            <tr><th>/demo · /demo/script · /demo/auto · /guide</th><td>시작하기</td><td>5분 투어(단계 카드), 업무 활용(장면별 대본), 원클릭 데모(점검 · 규칙 비교 · 돌발 대응 연속 실행, DemoScenario 공유), 사용자 가이드</td></tr>
             <tr><th>/support · /dev/spec · /opensource</th><td>고객지원 · 개발자</td><td>문의(EditForm + DataAnnotations + 서버 재검증), 개발 명세(가이드처럼 웹 본문과 인쇄 본문을 같은 컴포넌트로 공유), 오픈소스 고지</td></tr>
         </tbody>
     </table>

@@ -53,7 +53,7 @@
         <thead><tr><th style="width:22%">영역</th><th>설명</th></tr></thead>
         <tbody>
             <tr><th>상단 바</th><td>왼쪽은 <b>APSFlow 로고</b>(누르면 생산 계획 대시보드로 이동)와 현재 위치(모듈 › 화면), 오른쪽은 기준 정보 출처와 <b>도움말</b> 버튼입니다.</td></tr>
-            <tr><th>메뉴</th><td>업무 모듈별로 묶여 있습니다 — <b>시작하기 · 계획 · 연계 · 분석 · What-if · 기준 정보 · 이력 · 고객지원 · 개발자</b>. 처음 보는 분을 위한 시작하기 메뉴와 개발자 메뉴는 구분선으로 업무 메뉴 · 고객지원과 나뉘어 있습니다. 위쪽 검색창에 "지연", "PM"처럼 입력하면 관련 메뉴만 보입니다.</td></tr>
+            <tr><th>메뉴</th><td>업무 모듈별로 묶여 있습니다 — <b>시작하기 · 데이터 · 계획 · 분석 · What-if · 이력 · 고객지원 · 개발자</b>. 처음 보는 분을 위한 시작하기 메뉴와 개발자 메뉴는 구분선으로 업무 메뉴 · 고객지원과 나뉘어 있습니다. 위쪽 검색창에 "지연", "PM"처럼 입력하면 관련 메뉴만 보입니다.</td></tr>
             <tr><th>본문</th><td>화면 제목(메뉴 이름과 같음), 조회 조건(툴바), KPI 카드, 차트와 표로 구성됩니다.</td></tr>
             <tr><th>도움말 패널</th><td>지금 화면의 설명, 이 화면에서 볼 것, 용어, 함께 보면 좋은 메뉴를 안내합니다.</td></tr>
             <tr><th>상세 팝업</th><td>Gantt 막대, 차트 구간, 카드 등을 누르면 상세 내용이 팝업으로 열립니다. 배경을 누르거나 ✕로 닫습니다.</td></tr>
@@ -125,7 +125,7 @@
     <table class="g-table">
         <thead><tr><th style="width:22%">메뉴</th><th>내용</th></tr></thead>
         <tbody>
-            <tr><th>5분 투어</th><td>핵심 화면(대시보드 → ERP·MES 연계 → 데이터 점검 → 작업 계획 → 규칙 비교 → What-if → 계획 확정)을 7단계 카드로 안내합니다. 단계마다 볼 것, 포인트(지금 데이터로 계산한 수치), <b>화면 열기</b> 버튼이 있습니다.</td></tr>
+            <tr><th>5분 투어</th><td>핵심 화면(ERP·MES 연계 → 데이터 점검 → 생산 계획 대시보드 → 작업 계획 → 규칙 비교 → What-if → 계획 확정)을 7단계 카드로 안내합니다. 단계마다 볼 것, 포인트(지금 데이터로 계산한 수치), <b>화면 열기</b> 버튼이 있습니다.</td></tr>
             <tr><th>업무 활용</th><td>계획 담당자의 하루(데이터 수신 → 점검 → 계획 → 규칙 비교 → 돌발 대응 → 확정)를 장면별로 따라가며 APSFlow를 실제 업무에 어떻게 쓰는지 설명합니다. 장면마다 화면 · 할 일 · 설명 · 이해 포인트가 있고, 맨 아래에 용어 정리가 있습니다.</td></tr>
             <tr><th>원클릭 데모</th><td><b>데모 실행</b> 버튼 하나로 데이터 점검 → 디스패칭 규칙 비교 → 돌발 상황(긴급 주문 + 장비 고장) 대응안 추천을 차례로 실행하고 결과를 요약합니다. DB에는 아무것도 기록하지 않습니다.</td></tr>
             <tr><th>사용자 가이드</th><td>지금 보고 계신 문서입니다. 화면 오른쪽 위 <b>PDF 내려받기</b>로 같은 내용을 PDF로 받을 수 있습니다.</td></tr>
@@ -137,7 +137,34 @@
     </div>
     <figure class="g-fig"><img src="guide/img/demo-auto.jpg" alt="원클릭 데모" loading="lazy" /><figcaption>그림 4-3. 원클릭 데모 — 데모 실행 후 단계별 결과, 요약, 규칙 비교, 돌발 상황 대응안</figcaption></figure>
 
-    <h3 class="g-h3">4.2 계획 › 생산 계획 대시보드</h3>
+    <h3 class="g-h3">4.2 데이터 › ERP·MES 연계</h3>
+    <figure class="g-fig">
+        <img src="guide/img/integration.jpg" alt="ERP·MES 연계" loading="lazy" />
+        <figcaption>그림 4-4. ERP·MES 연계 — 데이터 흐름, 수주, MES 재공 위치, 설비 상태, 연계 이력</figcaption>
+    </figure>
+    <ul class="g-list">
+        <li><b>데이터 흐름</b>: ERP → APS(수주 · 납기 · 품목), MES → APS(재공 위치 · 설비 상태), APS → MES(작업 지시), APS → ERP(납기 회신).</li>
+        <li><b>ERP 수주</b>: 고객, 제품, 수량(Lot · 웨이퍼), 납기, 접수 시각. 긴급 수주는 Hot Lot으로 계획됩니다.</li>
+        <li><b>MES 재공 위치</b>: 계획 시작 시점에 장비 그룹마다 기다리는 Lot 수. <b>설비 상태</b>: 고장(수리 중) · PM 예정.</li>
+        <li><b>연계 이력</b>: 인터페이스 실행 시각, 방향, 건수, 상태(OK · WARN · FAIL). 계획을 만들기 전에 경고가 없는지 확인하세요. <b>다시 수신</b>으로 최신 데이터를 읽습니다.</li>
+    </ul>
+
+    <h3 class="g-h3">4.3 데이터 › 기준 정보 · 데이터 점검</h3>
+    <table class="g-table">
+        <thead><tr><th style="width:22%">메뉴</th><th>내용</th></tr></thead>
+        <tbody>
+            <tr><th>기준 정보</th><td>장비 그룹(셋업 시간), 장비, MES 설비 이벤트(고장 · PM), Lot(수주, 재공 위치 또는 투입 예정 시각, 남은 공정 시간, 납기, 우선순위), Route별 공정 흐름과 Q-time 제약을 보여 줍니다. DB 데이터를 바꾼 뒤에는 <b>다시 읽기</b>를 누릅니다.</td></tr>
+            <tr><th>데이터 점검</th><td>시뮬레이션 전에 기준 정보의 오류와 이상을 자동으로 찾습니다 — 참조 오류, 지킬 수 없는 Q-time · 납기, 셋업 설정 누락, 공정 시간 이상치, Capacity 부족. 항목마다 <b>수정 제안</b>이 함께 나옵니다. 점검 대상을 <b>오류 예시 데이터</b>로 바꾸면 점검 규칙이 잡는 문제를 미리 볼 수 있습니다.</td></tr>
+        </tbody>
+    </table>
+    <figure class="g-fig"><img src="guide/img/master.jpg" alt="기준 정보" loading="lazy" /><figcaption>그림 4-5. 기준 정보 — 장비 그룹 · 장비, 설비 이벤트, Lot</figcaption></figure>
+    <figure class="g-fig"><img src="guide/img/health.jpg" alt="데이터 점검" loading="lazy" /><figcaption>그림 4-6. 데이터 점검 (오류 예시 데이터)</figcaption></figure>
+
+    <h3 class="g-h3">4.4 계획 › Capacity 점검</h3>
+    <p>계획을 세우기 전에 능력을 개략 점검합니다(RCCP). 계획 기간과 목표 가동률을 정하면 그룹별 <b>부하율</b>(필요 시간 ÷ 가용 시간), 필요 장비 수, 상태(여유 / 빠듯함 / 부족)와 <b>대응안</b>(장비 증설, Shift 연장, 셋업 묶음, 물량 이동)을 보여 줍니다.</p>
+    <figure class="g-fig"><img src="guide/img/capacity.jpg" alt="Capacity 점검" loading="lazy" /><figcaption>그림 4-7. Capacity 점검</figcaption></figure>
+
+    <h3 class="g-h3">4.5 계획 › 생산 계획 대시보드</h3>
     <p>접속하면 처음 보이는 화면입니다(그림 2-1). 한 번의 시뮬레이션에서 나온 생산 계획을 한눈에 봅니다. 시각은 모두 실제 날짜·시각(예: 12/01 14:30)으로 표시됩니다.</p>
     <ol class="g-steps">
         <li>툴바에서 <b>디스패칭 규칙</b>과 <b>계획 구간</b>(2 · 4 · 8시간)을 고릅니다. 제목 아래에 계획 시작 시각, 데이터 출처, 최근 확정한 계획 번호가 나옵니다.</li>
@@ -146,12 +173,12 @@
         <li><b>수주별 납기 약속</b>: ERP 수주마다 마지막 Lot의 예상 완료와 납기, <b>여유시간</b>을 보여 줍니다. 여유시간이 음수면 지연되고 있는 것입니다.</li>
         <li><b>Lot별 납기 약속</b> 카드는 여유시간이 적은 Lot부터 나옵니다. 빨간 카드를 누르면 상세와 함께 지연 원인 화면으로 이동할 수 있습니다.</li>
     </ol>
-    <figure class="g-fig"><img src="guide/img/dashboard-plan.jpg" alt="수주별 · Lot별 납기 약속" loading="lazy" /><figcaption>그림 4-4. 수주별 납기 약속(여유시간이 적은 주문부터)과 Lot별 납기 약속 카드</figcaption></figure>
+    <figure class="g-fig"><img src="guide/img/dashboard-plan.jpg" alt="수주별 · Lot별 납기 약속" loading="lazy" /><figcaption>그림 4-8. 수주별 납기 약속(여유시간이 적은 주문부터)과 Lot별 납기 약속 카드</figcaption></figure>
 
-    <h3 class="g-h3">4.3 계획 › 작업 계획 (시뮬레이션)</h3>
+    <h3 class="g-h3">4.6 계획 › 작업 계획 (시뮬레이션)</h3>
     <figure class="g-fig">
         <img src="guide/img/simulation-detail.jpg" alt="작업 계획과 상세 팝업" loading="lazy" />
-        <figcaption>그림 4-5. 작업 계획 — Gantt 막대를 누르면 수주 · 대기 · 셋업 · 공정 시간과 선택 사유가 보입니다</figcaption>
+        <figcaption>그림 4-9. 작업 계획 — Gantt 막대를 누르면 수주 · 대기 · 셋업 · 공정 시간과 선택 사유가 보입니다</figcaption>
     </figure>
     <ol class="g-steps">
         <li>디스패칭 규칙을 고릅니다. 규칙이나 WEIGHTED 가중치를 바꾸면 <b>바로 다시 계산</b>하고, 제목 아래에 이전 결과와 달라진 점(납기 준수율, 지연 합계, 평균 CT)을 알려 줍니다.</li>
@@ -162,29 +189,17 @@
         <li>계획이 괜찮으면 <b>계획 확정 · MES 전송</b>을 누릅니다. 계획이 실행 이력에 RUN_ID로 저장되고(작업 · Lot · 장비 · Q-time 결과 포함), 작업 지시를 MES로 보낸 기록이 연계 이력에 남습니다. 기준 정보와 수주는 바뀌지 않습니다.</li>
     </ol>
 
-    <h3 class="g-h3">4.4 연계 › ERP·MES 연계</h3>
-    <figure class="g-fig">
-        <img src="guide/img/integration.jpg" alt="ERP·MES 연계" loading="lazy" />
-        <figcaption>그림 4-6. ERP·MES 연계 — 데이터 흐름, 수주, MES 재공 위치, 설비 상태, 연계 이력</figcaption>
-    </figure>
-    <ul class="g-list">
-        <li><b>데이터 흐름</b>: ERP → APS(수주 · 납기 · 품목), MES → APS(재공 위치 · 설비 상태), APS → MES(작업 지시), APS → ERP(납기 회신).</li>
-        <li><b>ERP 수주</b>: 고객, 제품, 수량(Lot · 웨이퍼), 납기, 접수 시각. 긴급 수주는 Hot Lot으로 계획됩니다.</li>
-        <li><b>MES 재공 위치</b>: 계획 시작 시점에 장비 그룹마다 기다리는 Lot 수. <b>설비 상태</b>: 고장(수리 중) · PM 예정.</li>
-        <li><b>연계 이력</b>: 인터페이스 실행 시각, 방향, 건수, 상태(OK · WARN · FAIL). 계획을 만들기 전에 경고가 없는지 확인하세요. <b>다시 수신</b>으로 최신 데이터를 읽습니다.</li>
-    </ul>
-
-    <h3 class="g-h3">4.5 분석 › 규칙 비교</h3>
+    <h3 class="g-h3">4.7 분석 › 규칙 비교</h3>
     <figure class="g-fig">
         <img src="guide/img/compare.jpg" alt="규칙 비교" loading="lazy" />
-        <figcaption>그림 4-7. 규칙 비교 — 같은 공장을 규칙만 바꿔 실행한 결과 (초록색 = 열별 최선 값, 시간 지표는 시간 단위)</figcaption>
+        <figcaption>그림 4-10. 규칙 비교 — 같은 공장을 규칙만 바꿔 실행한 결과 (초록색 = 열별 최선 값, 시간 지표는 시간 단위)</figcaption>
     </figure>
     <p>6개 규칙을 같은 조건으로 한 번에 실행해 KPI를 나란히 비교합니다. 모든 지표는 작을수록 좋습니다. 아래 <b>해석</b>에서 지표별로 가장 좋은 규칙을 알려 주며, 규칙 이름을 누르면 그 규칙의 작업 계획으로 이동합니다.</p>
 
-    <h3 class="g-h3">4.6 분석 › 납기 지연 원인</h3>
+    <h3 class="g-h3">4.8 분석 › 납기 지연 원인</h3>
     <figure class="g-fig">
         <img src="guide/img/delay.jpg" alt="납기 지연 원인" loading="lazy" />
-        <figcaption>그림 4-8. 납기 지연 원인 — 지연 기여도와 Lot 이력</figcaption>
+        <figcaption>그림 4-11. 납기 지연 원인 — 지연 기여도와 Lot 이력</figcaption>
     </figure>
     <ol class="g-steps">
         <li><b>지연 기여도</b>: 지연된 Lot들이 장비 그룹별로 기다린 시간의 합입니다. 한 그룹에 몰려 있으면 그 그룹이 병목입니다.</li>
@@ -192,11 +207,11 @@
         <li><b>Lot 이력</b>: Step마다 대기열 진입 → 셋업 → 공정 흐름과 납기선(점선)을 보여 줍니다. Step 줄을 누르면 상세가 열립니다.</li>
     </ol>
 
-    <h3 class="g-h3">4.7 What-if › What-if 시뮬레이션</h3>
+    <h3 class="g-h3">4.9 What-if › What-if 시뮬레이션</h3>
     <p>지금 계획은 그대로 둔 채 조건을 바꿔 시뮬레이션하고 결과를 비교합니다. 탭 4개로 구성되며, 화면을 열면 가장 자주 쓰는 <b>돌발 상황 대응</b>이 먼저 나옵니다. 결과 표의 시간 지표는 시간 단위이며, 각 지표 옆에 단위가 표시됩니다.</p>
     <figure class="g-fig">
         <img src="guide/img/whatif-disruption.jpg" alt="돌발 상황 대응" loading="lazy" />
-        <figcaption>그림 4-9. ① 돌발 상황 대응 — 긴급 주문 + DEPO 장비 고장 시 대응안 비교</figcaption>
+        <figcaption>그림 4-12. ① 돌발 상황 대응 — 긴급 주문 + DEPO 장비 고장 시 대응안 비교</figcaption>
     </figure>
     <table class="g-table">
         <thead><tr><th style="width:22%">탭</th><th>사용법</th></tr></thead>
@@ -209,37 +224,24 @@
     </table>
     <figure class="g-fig">
         <img src="guide/img/whatif-scenario.jpg" alt="시나리오 비교" loading="lazy" />
-        <figcaption>그림 4-10. ② 시나리오 비교 — 병목 DEPO 장비를 3대에서 4대로 늘렸을 때</figcaption>
+        <figcaption>그림 4-13. ② 시나리오 비교 — 병목 DEPO 장비를 3대에서 4대로 늘렸을 때</figcaption>
     </figure>
     <div class="g-row2">
-        <figure class="g-fig"><img src="guide/img/whatif-experiment.jpg" alt="실험 설계 입력" loading="lazy" /><figcaption>그림 4-11. ③ 실험 설계 — DEPO 장비 수(값 고르기) × PHOTO 셋업 시간 × 투입 Lot 수(범위 입력)</figcaption></figure>
-        <figure class="g-fig"><img src="guide/img/whatif-experiment-result.jpg" alt="실험 설계 결과" loading="lazy" /><figcaption>그림 4-12. ③ 실험 설계 결과 — 요인별 주효과와 조합 순위</figcaption></figure>
+        <figure class="g-fig"><img src="guide/img/whatif-experiment.jpg" alt="실험 설계 입력" loading="lazy" /><figcaption>그림 4-14. ③ 실험 설계 — DEPO 장비 수(값 고르기) × PHOTO 셋업 시간 × 투입 Lot 수(범위 입력)</figcaption></figure>
+        <figure class="g-fig"><img src="guide/img/whatif-experiment-result.jpg" alt="실험 설계 결과" loading="lazy" /><figcaption>그림 4-15. ③ 실험 설계 결과 — 요인별 주효과와 조합 순위</figcaption></figure>
     </div>
-    <figure class="g-fig"><img src="guide/img/whatif-optimize.jpg" alt="가중치 최적화" loading="lazy" /><figcaption>그림 4-13. ④ 가중치 최적화 — 수렴 과정과 기본 vs 최적 가중치</figcaption></figure>
+    <figure class="g-fig"><img src="guide/img/whatif-optimize.jpg" alt="가중치 최적화" loading="lazy" /><figcaption>그림 4-16. ④ 가중치 최적화 — 수렴 과정과 기본 vs 최적 가중치</figcaption></figure>
     <p class="g-note">돌발 상황 대응 · 실험 설계 · 가중치 최적화 탭의 <b>평가 기준</b>에서 어떤 지표를 더 중요하게 볼지 가중치로 정합니다. 가중치가 0인 지표는 평가에서 빠지므로 오히려 나빠질 수 있습니다(지표 간 Trade-off).</p>
 
-    <h3 class="g-h3">4.8 기준 정보 › 기준 정보 · 데이터 점검 · Capacity 점검</h3>
-    <table class="g-table">
-        <thead><tr><th style="width:22%">메뉴</th><th>내용</th></tr></thead>
-        <tbody>
-            <tr><th>기준 정보</th><td>장비 그룹(셋업 시간), 장비, MES 설비 이벤트(고장 · PM), Lot(수주, 재공 위치 또는 투입 예정 시각, 남은 공정 시간, 납기, 우선순위), Route별 공정 흐름과 Q-time 제약을 보여 줍니다. DB 데이터를 바꾼 뒤에는 <b>다시 읽기</b>를 누릅니다.</td></tr>
-            <tr><th>데이터 점검</th><td>시뮬레이션 전에 기준 정보의 오류와 이상을 자동으로 찾습니다 — 참조 오류, 지킬 수 없는 Q-time · 납기, 셋업 설정 누락, 공정 시간 이상치, Capacity 부족. 항목마다 <b>수정 제안</b>이 함께 나옵니다. 점검 대상을 <b>오류 예시 데이터</b>로 바꾸면 점검 규칙이 잡는 문제를 미리 볼 수 있습니다.</td></tr>
-            <tr><th>Capacity 점검</th><td>계획 기간과 목표 가동률을 정하면 그룹별 <b>부하율</b>(필요 시간 ÷ 가용 시간), 필요 장비 수, 상태(여유 / 빠듯함 / 부족)와 <b>대응안</b>(장비 증설, Shift 연장, 셋업 묶음, 물량 이동)을 보여 줍니다.</td></tr>
-        </tbody>
-    </table>
-    <figure class="g-fig"><img src="guide/img/master.jpg" alt="기준 정보" loading="lazy" /><figcaption>그림 4-14. 기준 정보 — 장비 그룹 · 장비, 설비 이벤트, Lot</figcaption></figure>
-    <figure class="g-fig"><img src="guide/img/health.jpg" alt="데이터 점검" loading="lazy" /><figcaption>그림 4-15. 데이터 점검 (오류 예시 데이터)</figcaption></figure>
-    <figure class="g-fig"><img src="guide/img/capacity.jpg" alt="Capacity 점검" loading="lazy" /><figcaption>그림 4-16. Capacity 점검</figcaption></figure>
-
-    <h3 class="g-h3">4.9 이력 › 실행 이력</h3>
+    <h3 class="g-h3">4.10 이력 › 실행 이력</h3>
     <p>작업 계획 화면에서 <b>계획 확정 · MES 전송</b>으로 확정한 계획의 요약(RUN_ID, 확정 시각, 규칙, Makespan · 평균 CT(시간), 셋업, Q-time 위반)을 최근 순으로 보여 줍니다. 같은 RUN_ID가 ERP·MES 연계 이력의 작업 지시 배포 기록에도 남습니다. DB가 연결된 경우에만 사용할 수 있습니다.</p>
     <figure class="g-fig"><img src="guide/img/history.jpg" alt="실행 이력" loading="lazy" /><figcaption>그림 4-17. 실행 이력 — 확정한 계획을 RUN_ID별로 최근 순으로 표시</figcaption></figure>
 
-    <h3 class="g-h3">4.10 고객지원 › 문의</h3>
+    <h3 class="g-h3">4.11 고객지원 › 문의</h3>
     <p>성함, 소속(선택), 연락처, 이메일, 문의 내용을 입력하고 개인정보 수집 · 이용과 처리방침에 동의하면 문의가 등록됩니다. 연락처는 왼쪽 칸에서 국가번호(기본: 한국 +82)를 고른 뒤 하이픈 없이 숫자만 7~15자리로 입력합니다. 성함은 자음·모음 낱자로 입력할 수 없고, 이메일은 형식(예: name@example.com)에 맞아야 합니다. 등록된 문의는 담당자가 확인한 뒤 입력한 이메일로 답변합니다.</p>
     <figure class="g-fig"><img src="guide/img/support.jpg" alt="문의" loading="lazy" /><figcaption>그림 4-18. 문의 — 문의 내용과 개인정보 동의</figcaption></figure>
 
-    <h3 class="g-h3">4.11 개발자</h3>
+    <h3 class="g-h3">4.12 개발자</h3>
     <table class="g-table">
         <thead><tr><th style="width:22%">메뉴</th><th>내용</th></tr></thead>
         <tbody>
@@ -273,24 +275,25 @@
 
     <h3 class="g-h3">선택 사유 읽기</h3>
     <div class="g-code">PRIORITY 1.00×3 + SETUP 1.00×1 + DUE 0.54×2 = 5.08 (후보 2)</div>
-    <p>"우선순위 점수 1.00에 가중치 3, 동일 셋업 1.00에 가중치 1, 납기 여유 점수 0.54에 가중치 2를 더해 총점 5.08로, 대기 중이던 후보 2개 중 가장 높아 선택됐다"는 뜻입니다. 작업 계획에서 Gantt 막대를 누르면 나오는 팝업(그림 4-5)에서 볼 수 있습니다.</p>
+    <p>"우선순위 점수 1.00에 가중치 3, 동일 셋업 1.00에 가중치 1, 납기 여유 점수 0.54에 가중치 2를 더해 총점 5.08로, 대기 중이던 후보 2개 중 가장 높아 선택됐다"는 뜻입니다. 작업 계획에서 Gantt 막대를 누르면 나오는 팝업(그림 4-9)에서 볼 수 있습니다.</p>
 
     <h3 class="g-h3">종합 지수</h3>
-    <p>각 KPI를 기준 결과 대비 비율로 바꾼 뒤 가중 평균한 값입니다. <b>100 = 기준과 같음</b>, 90이면 가중치를 고려해 기준보다 10% 좋다는 뜻입니다. 어떤 KPI를 중요하게 볼지는 What-if 화면의 <b>평가 기준</b>(지표별 가중치)으로 정합니다. 돌발 상황 대응에서는 돌발 상황이 없을 때(평상시)가 100입니다(그림 4-9). 가중치 최적화는 이 값이 가장 낮아지는 가중치를 찾습니다(그림 4-13).</p>
+    <p>각 KPI를 기준 결과 대비 비율로 바꾼 뒤 가중 평균한 값입니다. <b>100 = 기준과 같음</b>, 90이면 가중치를 고려해 기준보다 10% 좋다는 뜻입니다. 어떤 KPI를 중요하게 볼지는 What-if 화면의 <b>평가 기준</b>(지표별 가중치)으로 정합니다. 돌발 상황 대응에서는 돌발 상황이 없을 때(평상시)가 100입니다(그림 4-12). 가중치 최적화는 이 값이 가장 낮아지는 가중치를 찾습니다(그림 4-16).</p>
 </section>
 
 <section id="g6" class="g-chapter">
     <h2 class="g-h2"><span class="g-num">6</span>업무 흐름으로 따라 하기</h2>
     <p>APS 담당자가 하루 계획을 세우고 개선안을 찾는 순서대로 APSFlow를 사용해 봅니다.</p>
     <ol class="g-flow">
-        <li><b>연계 데이터 확인</b> <span>연계 › ERP·MES 연계 (그림 4-6)</span><p>ERP 수주와 MES 재공 · 설비 상태가 최신으로 들어왔는지, 연계 이력에 경고(WARN · FAIL)가 없는지 확인합니다. 고장 중인 설비와 PM 예정도 여기서 봅니다.</p></li>
-        <li><b>기준 정보 점검</b> <span>기준 정보 › 데이터 점검 (그림 4-15)</span><p>오류(Error)가 있으면 결과를 믿을 수 없습니다. 먼저 0건인지 확인하고, 경고는 수정 제안을 참고해 검토합니다.</p></li>
-        <li><b>능력 1차 점검</b> <span>기준 정보 › Capacity 점검 (그림 4-16)</span><p>계획 기간(예: 24시간) 동안 부하율이 목표를 넘는 그룹이 있는지 봅니다. 운영 데이터에서는 재공이 몰린 DEPO가 137%로 부족합니다.</p></li>
-        <li><b>계획 수립</b> <span>계획 › 작업 계획 (그림 4-5)</span><p>WEIGHTED 규칙으로 계산하고 Gantt와 KPI를 확인합니다. 필요하면 가중치를 조정합니다.</p></li>
-        <li><b>계획 확인</b> <span>계획 › 생산 계획 대시보드 (그림 2-1 · 4-4)</span><p>수주별 납기 약속에서 여유시간이 음수인 주문을 찾고, 구간별 투입 · 산출 · 재공을 확인합니다.</p></li>
-        <li><b>원인 분석</b> <span>분석 › 납기 지연 원인 (그림 4-8)</span><p>지연 기여도로 병목 그룹을 찾고, Lot 이력으로 어느 Step에서 기다렸는지 확인합니다.</p></li>
-        <li><b>대안 평가</b> <span>What-if › 시나리오 비교 · 실험 설계 · 돌발 상황 대응 (그림 4-9 ~ 4-12)</span><p>"병목 장비 1대 추가", "셋업 시간 단축", "PM 일정 변경"을 시나리오로 비교하고, 긴급 주문이나 장비 고장이 생기면 돌발 상황 대응으로 대응안을 고릅니다.</p></li>
-        <li><b>규칙 최적화</b> <span>What-if › 가중치 최적화 (그림 4-13)</span><p>목표(평가 기준의 지표별 가중치)에 맞는 디스패칭 가중치를 찾아 작업 계획에 적용합니다.</p></li>
+        <li><b>연계 데이터 확인</b> <span>데이터 › ERP·MES 연계 (그림 4-4)</span><p>ERP 수주와 MES 재공 · 설비 상태가 최신으로 들어왔는지, 연계 이력에 경고(WARN · FAIL)가 없는지 확인합니다. 고장 중인 설비와 PM 예정도 여기서 봅니다.</p></li>
+        <li><b>기준 정보 점검</b> <span>데이터 › 기준 정보 · 데이터 점검 (그림 4-5 · 4-6)</span><p>오류(Error)가 있으면 결과를 믿을 수 없습니다. 먼저 0건인지 확인하고, 경고는 수정 제안을 참고해 검토합니다.</p></li>
+        <li><b>능력 1차 점검</b> <span>계획 › Capacity 점검 (그림 4-7)</span><p>계획 기간(예: 24시간) 동안 부하율이 목표를 넘는 그룹이 있는지 봅니다. 운영 데이터에서는 재공이 몰린 DEPO가 137%로 부족합니다.</p></li>
+        <li><b>생산 계획 확인</b> <span>계획 › 생산 계획 대시보드 (그림 2-1 · 4-8)</span><p>시뮬레이션으로 만든 계획의 구간별 투입 · 산출 · 재공과 수주별 납기 약속을 보고, 여유시간이 음수인 주문을 찾습니다.</p></li>
+        <li><b>작업 계획 수립</b> <span>계획 › 작업 계획 (그림 4-9)</span><p>WEIGHTED 규칙으로 계산한 장비별 작업 순서(Gantt)와 KPI를 확인합니다. 필요하면 가중치를 조정합니다.</p></li>
+        <li><b>규칙 선택</b> <span>분석 › 규칙 비교 (그림 4-10)</span><p>같은 조건에서 규칙만 바꾼 KPI를 비교해, 납기 · CT · 셋업 등 우선하는 목표에 맞는 규칙을 고릅니다.</p></li>
+        <li><b>원인 분석</b> <span>분석 › 납기 지연 원인 (그림 4-11)</span><p>지연 기여도로 병목 그룹을 찾고, Lot 이력으로 어느 Step에서 기다렸는지 확인합니다.</p></li>
+        <li><b>대안 평가</b> <span>What-if › 돌발 상황 대응 · 시나리오 비교 · 실험 설계 (그림 4-12 ~ 4-15)</span><p>긴급 주문이나 장비 고장이 생기면 돌발 상황 대응으로 대응안을 고르고, "병목 장비 1대 추가", "셋업 시간 단축", "PM 일정 변경"은 시나리오 · 실험으로 비교합니다.</p></li>
+        <li><b>규칙 최적화</b> <span>What-if › 가중치 최적화 (그림 4-16)</span><p>목표(평가 기준의 지표별 가중치)에 맞는 디스패칭 가중치를 찾아 작업 계획에 적용합니다.</p></li>
         <li><b>계획 확정 · 지시</b> <span>작업 계획 › 계획 확정 · MES 전송 → 이력 › 실행 이력 (그림 4-17)</span><p>채택한 계획을 확정하면 실행 이력에 저장되고 작업 지시가 MES로 전송됩니다(연계 이력에 기록).</p></li>
     </ol>
     <div class="g-callout">
