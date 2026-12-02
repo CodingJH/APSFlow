@@ -181,15 +181,15 @@
     <table class="g-table">
         <thead><tr><th style="width:24%">구성</th><th>역할 · 동작</th></tr></thead>
         <tbody>
-            <tr><th>MainLayout</th><td>상단 바(로고, 위치, 데이터 출처, 도움말), 왼쪽 메뉴(모듈별 그룹 + 검색, 안내용 시작하기 모듈 뒤에 구분선), 본문, 오른쪽 도움말 패널. 메뉴·도움말 서랍은 숨긴 체크박스(#nav-switch, #help-switch)와 CSS로 열고 닫아 JavaScript 없이 동작</td></tr>
-            <tr><th>AppMenu</th><td>메뉴·화면 제목·도움말(설명, 볼 것, 용어, 함께 보기)의 단일 정의. 사이드 메뉴, 상단 위치, 도움말, 검색, PageHeading이 모두 이 목록을 사용. 시작하기(StartModule)는 처음 보는 사람을 위한 안내 모듈</td></tr>
+            <tr><th>MainLayout</th><td>상단 바(로고, 위치, 데이터 출처, 도움말), 왼쪽 메뉴(모듈별 그룹 + 검색, 시작하기 뒤와 고객지원 뒤에 구분선 = AppMenu.DividerAfter), 본문, 오른쪽 도움말 패널. 메뉴·도움말 서랍은 숨긴 체크박스(#nav-switch, #help-switch)와 CSS로 열고 닫아 JavaScript 없이 동작</td></tr>
+            <tr><th>AppMenu</th><td>메뉴·화면 제목·도움말(설명, 볼 것, 용어, 함께 보기)의 단일 정의. 사이드 메뉴, 상단 위치, 도움말, 검색, PageHeading이 모두 이 목록을 사용. 시작하기(StartModule)는 처음 보는 사람을 위한 안내 모듈이고, DividerAfter는 뒤에 구분선을 긋는 모듈 목록</td></tr>
             <tr><th>PrintLayout</th><td>인쇄·PDF 전용 레이아웃(메뉴 없음). 사용자 가이드·개발 명세의 /print 화면이 사용</td></tr>
             <tr><th>반응형 CSS</th><td>모바일 우선. 기준 = 휴대폰, 768px(태블릿) · 1024px(PC, 메뉴 고정) · 1200px · 1440px(도움말 패널 고정). 좁은 화면에서 표는 카드형(.cards-sm + data-label)</td></tr>
         </tbody>
     </table>
 
     <div class="g-row2">
-        <figure class="g-fig"><img src="guide/img/dashboard.jpg" alt="PC 화면 골격" loading="lazy" /><figcaption>그림 3-1. PC(1440px) — 상단 바, 고정 메뉴(시작하기 뒤 구분선), 본문, 고정 도움말 패널</figcaption></figure>
+        <figure class="g-fig"><img src="guide/img/dashboard.jpg" alt="PC 화면 골격" loading="lazy" /><figcaption>그림 3-1. PC(1440px) — 상단 바, 고정 메뉴(시작하기 · 고객지원 뒤 구분선), 본문, 고정 도움말 패널</figcaption></figure>
         <div class="g-row2">
             <figure class="g-fig"><img src="guide/img/mobile-dashboard.jpg" alt="휴대폰 화면" loading="lazy" /><figcaption>그림 3-2. 휴대폰 — 표는 카드형</figcaption></figure>
             <figure class="g-fig"><img src="guide/img/mobile-menu.jpg" alt="메뉴 서랍" loading="lazy" /><figcaption>그림 3-3. 메뉴 서랍(#nav-switch)</figcaption></figure>

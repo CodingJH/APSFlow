@@ -165,8 +165,11 @@ public static class AppMenu
             ["guide"]),
     ];
 
-    /// <summary>처음 보는 사람을 위한 안내 모듈. 사이드 메뉴에서 업무 모듈과 구분선으로 나눈다.</summary>
+    /// <summary>처음 보는 사람을 위한 안내 모듈.</summary>
     public const string StartModule = "시작하기";
+
+    /// <summary>사이드 메뉴에서 뒤에 구분선을 긋는 모듈: 안내(시작하기) | 업무 메뉴 | 고객지원 | 개발자.</summary>
+    public static readonly IReadOnlySet<string> DividerAfter = new HashSet<string> { StartModule, "고객지원" };
 
     public static IEnumerable<IGrouping<string, MenuItem>> Modules => Items.GroupBy(i => i.Module);
 
