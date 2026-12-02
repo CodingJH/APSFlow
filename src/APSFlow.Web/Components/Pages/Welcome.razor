@@ -1,0 +1,113 @@
+@page "/"
+@page "/welcome"
+@inject SimulationService Sim
+
+<PageTitle>APSFlow · 반도체 Fab 계획 · 스케줄링</PageTitle>
+
+<div class="welcome">
+    <header class="wl-hero">
+        <h1 class="wl-logo">APS<span>Flow</span></h1>
+        <p class="wl-tagline">주문에서 생산까지, 흐름을 계획합니다</p>
+        <p class="wl-sub">반도체 Fab 계획 · 스케줄링 시뮬레이터 (Advanced Planning &amp; Scheduling)</p>
+    </header>
+
+    <section class="wl-video">
+        <video controls playsinline preload="metadata" poster="video/apsflow-intro.jpg" aria-label="APSFlow 소개 영상">
+            <source src="video/apsflow-intro.mp4" type="video/mp4" />
+            이 브라우저는 동영상 재생을 지원하지 않습니다.
+        </video>
+        <p class="wl-caption">APSFlow 소개 영상 · 약 1분 20초</p>
+    </section>
+
+    <section class="wl-section">
+        <h2>ERP가 약속하고, APS가 계획하고, MES가 실행합니다</h2>
+        <div class="wl-flow">
+            <div class="wl-sys">
+                <b>ERP</b>
+                <span class="wl-full">전사 자원 관리</span>
+                <p>무엇을, 언제까지 만들지 <strong>약속</strong>합니다.</p>
+                <small>수주 · 품목 · 납기</small>
+            </div>
+            <span class="wl-arrow" aria-hidden="true">→</span>
+            <div class="wl-sys aps">
+                <b>APS</b>
+                <span class="wl-full">APSFlow</span>
+                <p>어떤 장비에서 어떤 순서로 만들지 <strong>계획</strong>합니다.</p>
+                <small>시뮬레이션 · 디스패칭 · What-if</small>
+            </div>
+            <span class="wl-arrow" aria-hidden="true">→</span>
+            <div class="wl-sys">
+                <b>MES</b>
+                <span class="wl-full">제조 실행 시스템</span>
+                <p>계획대로 공장에서 <strong>실행</strong>하고 상태를 알려 줍니다.</p>
+                <small>작업 지시 · 재공 · 설비 상태</small>
+            </div>
+        </div>
+    </section>
+
+    <section class="wl-section">
+        <h2>APSFlow를 쓰면</h2>
+        <div class="wl-effects">
+            <div class="wl-effect">
+                <span>납기 준수율</span>
+                <strong>@_fifo.OnTimeRate.ToString("P0") → @_best.OnTimeRate.ToString("P0")</strong>
+                <small>도착 순서(FIFO)로 처리할 때보다 더 많은 주문을 납기 안에</small>
+            </div>
+            <div class="wl-effect">
+                <span>납기 지연 합계</span>
+                <strong>@Fmt.Hours(_fifo.TotalTardiness) → @Fmt.Hours(_best.TotalTardiness)<small>시간</small></strong>
+                <small>늦어지는 시간을 줄여 고객 약속을 지킵니다</small>
+            </div>
+            <div class="wl-effect">
+                <span>돌발 상황 대응</span>
+                <strong class="text">미리 시뮬레이션</strong>
+                <small>긴급 주문 · 장비 고장이 생기면 대응안을 모두 계산해 추천</small>
+            </div>
+            <div class="wl-effect">
+                <span>계획 계산</span>
+                <strong>@(_elapsedMs < 1000 ? "1초 안에" : $"{_elapsedMs / 1000.0:0.#}초")</strong>
+                <small>공장 전체(장비 @(Sim.Fab.Tools.Count)대 · Lot @(Sim.Fab.Lots.Count)개)를 다시 계획</small>
+            </div>
+        </div>
+        <p class="wl-note">* 지금 데이터(@Sim.DataSource)로 방금 계산한 값입니다. 납기는 FIFO 대비 @_best.RuleName 규칙 기준입니다.</p>
+    </section>
+
+    <section class="wl-section">
+        <h2>어디서부터 볼까요?</h2>
+        <div class="wl-start">
+            @foreach (var (href, text) in Starts)
+            {
+                var item = AppMenu.ByHref(href)!;
+                <a class="wl-link" href="@href">
+                    <Icon Name="@item.Icon" Size="22" />
+                    <b>@item.Title</b>
+                    <span>@text</span>
+                </a>
+            }
+        </div>
+    </section>
+</div>
+
+@code {
+    private static readonly (string Href, string Text)[] Starts =
+    [
+        ("demo", "핵심 흐름을 5분 동안 순서대로"),
+        ("demo/script", "계획 담당자의 하루로 이해하기"),
+        ("demo/auto", "버튼 한 번으로 결과 요약"),
+        ("guide", "화면별 사용법 · PDF"),
+    ];
+
+    private SimulationResult _fifo = null!;
+    private SimulationResult _best = null!;
+    private long _elapsedMs;
+
+    protected override void OnInitialized()
+    {
+        var results = Sim.RunAll();
+        _fifo = results.First(r => r.RuleName == "FIFO");
+        _best = results.MaxBy(r => (r.OnTimeRate, -r.TotalTardiness.TotalHours))!;
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        Sim.Run(_best.RuleName);
+        _elapsedMs = sw.ElapsedMilliseconds;
+    }
+}

@@ -18,6 +18,16 @@ public static class AppMenu
 {
     public static IReadOnlyList<MenuItem> Items { get; } =
     [
+        new("시작하기", "환영합니다", "", "home", "환영 홈 첫 화면 소개 동영상 영상 ERP APS MES 도입 효과 시작",
+            "APSFlow가 무엇인지 한눈에 소개합니다. 소개 영상, ERP · APS · MES의 역할, 도입 효과, 처음 둘러볼 곳을 안내합니다.",
+            ["소개 영상(약 1분 20초)으로 전체 흐름을 먼저 보세요.",
+             "도입 효과 숫자는 지금 데이터로 방금 계산한 값입니다.",
+             "처음이라면 아래 '어디서부터 볼까요?'의 5분 투어부터 시작하세요."],
+            [("ERP", "Enterprise Resource Planning. 수주·품목·납기를 관리"),
+             ("APS", "Advanced Planning & Scheduling. 제약을 고려해 생산 계획과 작업 일정을 세우는 시스템"),
+             ("MES", "Manufacturing Execution System. 공장의 Lot 진행과 설비 상태를 기록·지시")],
+            ["demo", "guide"]),
+
         new("시작하기", "5분 투어", "demo", "run", "5분 투어 시연 데모 소개 처음 둘러보기 demo",
             "APSFlow의 핵심 흐름(ERP·MES 연계 → 데이터 점검 → 생산 계획 대시보드 → 작업 계획 → 규칙 비교 → What-if → 계획 확정)을 약 5분 동안 순서대로 둘러봅니다.",
             ["단계별로 '화면 열기'를 눌러 이동하고, 설명된 부분을 확인한 뒤 돌아오세요.",
@@ -50,7 +60,7 @@ public static class AppMenu
             ["오른쪽 위 'PDF 내려받기'로 같은 내용을 PDF 문서로 받을 수 있습니다.",
              "처음이라면 '6. 업무 흐름으로 따라 하기'부터 읽어 보세요."],
             [("APS", "Advanced Planning & Scheduling. 제약을 고려해 생산 계획과 작업 일정을 세우는 시스템")],
-            ["", "support"]),
+            ["", "demo"]),
 
         new("데이터", "ERP·MES 연계", "integration", "link", "ERP MES 인터페이스 수주 재공 WIP 설비 상태 작업 지시 연동",
             "APS가 ERP(수주·품목)와 MES(재공 위치·설비 상태)에서 받은 데이터와, 확정한 계획을 MES로 보낸 기록을 한눈에 봅니다.",
@@ -85,7 +95,7 @@ public static class AppMenu
              ("RCCP", "Rough-Cut Capacity Planning, 개략 능력 계획")],
             ["whatif", "health"]),
 
-        new("계획", "생산 계획 대시보드", "", "dashboard", "투입 산출 재공 WIP 납기 약속 동기화",
+        new("계획", "생산 계획 대시보드", "dashboard", "dashboard", "투입 산출 재공 WIP 납기 약속 동기화",
             "하나의 시뮬레이션에서 생산 계획(구간별 투입·산출·재공), 장비 그룹 상태, Lot별 납기 약속을 함께 보여줍니다.",
             ["계획 구간(2/4/8시간)을 바꾸면 같은 결과를 다른 단위로 묶어 봅니다.",
              "수주별 납기 약속은 여유시간이 적은 주문부터, Lot 카드는 여유시간이 적은 Lot부터 나옵니다. 빨간색이 지연 예상입니다.",
@@ -177,7 +187,6 @@ public static class AppMenu
     public static MenuItem? Find(string relativePath)
     {
         var path = relativePath.Split('?', '#')[0].Trim('/');
-        if (path == "dashboard") path = ""; // 대시보드는 기본 화면(/)과 같은 메뉴
         return Items.FirstOrDefault(i => i.Href == path);
     }
 
