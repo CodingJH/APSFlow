@@ -50,8 +50,8 @@
                 {
                     <tr>
                         <td>@c.ToolGroupId</td>
-                        <td class="num">@Fmt.N(Math.Round(c.ExpectedLoad.TotalHours, 1))</td>
-                        <td class="num">@Fmt.N(Math.Round(c.Available.TotalHours, 1))</td>
+                        <td class="num">@Fmt.N(Fmt.R1(c.ExpectedLoad.TotalHours))</td>
+                        <td class="num">@Fmt.N(Fmt.R1(c.Available.TotalHours))</td>
                         <td class="num">@c.RequiredTools / @c.ToolCount</td>
                         <td><span class="sev @(c.Status switch { CapacityStatus.Short => "error", CapacityStatus.Tight => "warning", _ => "ok" })">@(c.Status switch { CapacityStatus.Short => "부족", CapacityStatus.Tight => "빠듯함", _ => "여유" })</span></td>
                     </tr>

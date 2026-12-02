@@ -50,7 +50,7 @@
             }
             @if (_disruption is not null)
             {
-                <li>돌발 상황(@_eventText): 대응하지 않으면 종합 지수 <b>@Score(_disruption.Disrupted.Score)</b>(기준 100), 추천안 <b>@_disruption.Best.Name</b>으로 <b>@Score(_disruption.Best.Score)</b> — 충격의 <b>@DemoScenario.Recovery(_disruption)%</b>를 회복합니다.</li>
+                <li>돌발 상황(@_eventText): 대응하지 않으면 종합 지수 <b>@Score(_disruption.Disrupted.Score)</b>(평상시 100), 추천안 <b>@_disruption.Best.Name</b>으로 <b>@Score(_disruption.Best.Score)</b> — 충격의 <b>@DemoScenario.Recovery(_disruption)%</b>를 회복합니다.</li>
             }
         </ul>
     </section>
@@ -93,12 +93,12 @@
 @if (_disruption is not null)
 {
     <section class="card">
-        <h2>③ 돌발 상황 대응안 <small>@_eventText · 종합 지수: 기준 = 100, 낮을수록 좋음</small></h2>
+        <h2>③ 돌발 상황 대응안 <small>@_eventText · 종합 지수: 평상시(돌발 없음) = 100, 낮을수록 좋음</small></h2>
         <div class="scroll-x">
             <table class="table">
                 <thead><tr><th>대응안</th><th class="num">종합 지수</th><th class="num">납기 준수율</th></tr></thead>
                 <tbody>
-                    <tr class="muted"><td>돌발 없음 (기준 계획)</td><td class="num">100</td><td class="num">@_disruption.Baseline.OnTimeRate.ToString("P0")</td></tr>
+                    <tr class="muted"><td>평상시 <small>돌발 상황이 없을 때의 기준 계획</small></td><td class="num">100</td><td class="num">@_disruption.Baseline.OnTimeRate.ToString("P0")</td></tr>
                     @foreach (var r in _disruption.Responses.Take(5).Prepend(_disruption.Disrupted))
                     {
                         <tr>
@@ -129,10 +129,10 @@
 
     private static readonly Column[] Columns =
     [
-        new("납기 준수율", "%", r => Math.Round(r.OnTimeRate * 100), v => Fmt.N(v), true),
+        new("납기 준수율", "%", r => Fmt.R0(r.OnTimeRate * 100), v => Fmt.N(v), true),
         new("지연 Lot", "Lot", r => r.LateLotCount, v => Fmt.N(v)),
-        new("납기 지연 합계", "시간", r => Math.Round(r.TotalTardiness.TotalHours, 1), v => Fmt.N(v)),
-        new("평균 CT", "시간", r => Math.Round(r.AverageCycleTime.TotalHours, 1), v => Fmt.N(v)),
+        new("납기 지연 합계", "시간", r => Fmt.R1(r.TotalTardiness.TotalHours), v => Fmt.N(v)),
+        new("평균 CT", "시간", r => Fmt.R1(r.AverageCycleTime.TotalHours), v => Fmt.N(v)),
         new("셋업", "회", r => r.TotalSetupCount, v => Fmt.N(v)),
         new("Q-time 위반", "건", r => r.QTimeViolations.Count, v => Fmt.N(v)),
     ];
@@ -211,6 +211,6 @@
         StateHasChanged();
     }
 
-    private static string Score(double s) => Fmt.N(Math.Round(s, 1));
+    private static string Score(double s) => Fmt.N(Fmt.R1(s));
 
 }

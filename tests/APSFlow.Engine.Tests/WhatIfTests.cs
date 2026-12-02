@@ -92,4 +92,14 @@ public class WhatIfTests
         Assert.Equal(4, a.History.Count);
         Assert.All(a.BestWeights.Values, w => Assert.InRange(w, 0, WeightOptimizer.MaxWeight));
     }
+
+    [Theory]
+    [InlineData(1515, 25.3)] // 25.25시간: 은행가 반올림(25.2)이 아니라 0.5 올림 — 화면마다 같은 값이 보이도록
+    [InlineData(1509, 25.2)]
+    [InlineData(1521, 25.4)]
+    public void Display_RoundsTimeHalfUp(double minutes, double expectedHours) =>
+        Assert.Equal(expectedHours, Kpis.Display(KpiId.Tardiness, minutes));
+
+    [Fact]
+    public void Display_RoundsCountHalfUp() => Assert.Equal(3, Kpis.Display(KpiId.LateLots, 2.5));
 }

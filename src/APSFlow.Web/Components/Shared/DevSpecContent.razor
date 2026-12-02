@@ -181,8 +181,8 @@
     <table class="g-table">
         <thead><tr><th style="width:24%">구성</th><th>역할 · 동작</th></tr></thead>
         <tbody>
-            <tr><th>MainLayout</th><td>상단 바(로고, 위치, 데이터 출처, 도움말), 왼쪽 메뉴(모듈별 그룹 + 검색), 본문, 오른쪽 도움말 패널. 메뉴·도움말 서랍은 숨긴 체크박스(#nav-switch, #help-switch)와 CSS로 열고 닫아 JavaScript 없이 동작</td></tr>
-            <tr><th>AppMenu</th><td>메뉴·화면 제목·도움말(설명, 볼 것, 용어, 함께 보기)의 단일 정의. 사이드 메뉴, 상단 위치, 도움말, 검색, PageHeading이 모두 이 목록을 사용</td></tr>
+            <tr><th>MainLayout</th><td>상단 바(로고, 위치, 데이터 출처, 도움말), 왼쪽 메뉴(모듈별 그룹 + 검색, 안내용 시작하기 모듈 뒤에 구분선), 본문, 오른쪽 도움말 패널. 메뉴·도움말 서랍은 숨긴 체크박스(#nav-switch, #help-switch)와 CSS로 열고 닫아 JavaScript 없이 동작</td></tr>
+            <tr><th>AppMenu</th><td>메뉴·화면 제목·도움말(설명, 볼 것, 용어, 함께 보기)의 단일 정의. 사이드 메뉴, 상단 위치, 도움말, 검색, PageHeading이 모두 이 목록을 사용. 시작하기(StartModule)는 처음 보는 사람을 위한 안내 모듈</td></tr>
             <tr><th>PrintLayout</th><td>인쇄·PDF 전용 레이아웃(메뉴 없음). 사용자 가이드·개발 명세의 /print 화면이 사용</td></tr>
             <tr><th>반응형 CSS</th><td>모바일 우선. 기준 = 휴대폰, 768px(태블릿) · 1024px(PC, 메뉴 고정) · 1200px · 1440px(도움말 패널 고정). 좁은 화면에서 표는 카드형(.cards-sm + data-label)</td></tr>
         </tbody>
@@ -223,7 +223,7 @@
     <ul class="g-list">
         <li><b>데이터 스냅샷</b>: SimulationService(싱글톤)는 FabModel·EnterpriseData를 불변 레코드 하나로 들고 있다가 Reload 때 통째로 교체합니다. 화면은 읽기만 하므로 동시 접속에도 일관됩니다.</li>
         <li><b>화면 상태</b>: 규칙, 가중치, 시나리오 입력, 결과는 페이지 컴포넌트의 필드에 둡니다 (회로 = 브라우저 탭 단위).</li>
-        <li><b>시간 표시</b>: 시각은 Fmt.At(예: 12/01 14:30), 기간은 Fmt.Dur(예: 3시간 20분), KPI는 시간 단위.</li>
+        <li><b>시간 표시</b>: 시각은 Fmt.At(예: 12/01 14:30), 기간은 Fmt.Dur(예: 3시간 20분), KPI는 시간 단위(Fmt.Hours). 화면에 보이는 반올림은 모두 Fmt.R1 · R0(0.5는 올림)으로 통일해, 같은 값이 화면마다 다르게 보이지 않습니다.</li>
         <li><b>입력 검증</b>: 화면에서 먼저 막고, 엔진이 계산 직전에 같은 규칙으로 다시 검사합니다.</li>
     </ul>
 </section>

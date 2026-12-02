@@ -58,7 +58,7 @@
 
     private record Metric(string Title, string Unit, Func<SimulationResult, double> Value);
 
-    private static double H(TimeSpan t) => Math.Round(t.TotalHours, 1);
+    private static double H(TimeSpan t) => Fmt.R1(t.TotalHours);
 
     private static readonly Metric[] Metrics =
     [

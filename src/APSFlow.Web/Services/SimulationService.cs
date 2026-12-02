@@ -144,7 +144,7 @@ public static class Fmt
     /// <summary>계획 시작 시각 (기준 데이터를 읽을 때 SimulationService가 설정).</summary>
     public static DateTime PlanStart { get; set; } = DateTime.Today.AddHours(6);
 
-    public static int Min(TimeSpan t) => (int)Math.Round(t.TotalMinutes);
+    public static int Min(TimeSpan t) => (int)R0(t.TotalMinutes);
     public static string Pct(double ratio) => ratio.ToString("P1");
 
     /// <summary>시점: 계획 시작 + t → "MM'/'dd HH:mm".</summary>
@@ -160,8 +160,14 @@ public static class Fmt
         return m < 60 ? $"{m}분" : m % 60 == 0 ? $"{m / 60}시간" : $"{m / 60}시간 {m % 60}분";
     }
 
-    /// <summary>시간 단위 숫자 (소수 1자리). KPI 카드처럼 단위를 따로 붙일 때.</summary>
-    public static string Hours(TimeSpan t) => (t.TotalHours).ToString("0.0");
+    /// <summary>시간 단위 숫자 (소수 1자리). KPI 카드처럼 단위를 따로 붙일 때. 반올림은 R1과 같다.</summary>
+    public static string Hours(TimeSpan t) => R1(t.TotalHours).ToString("0.0");
+
+    /// <summary>화면 표시용 소수 1자리 반올림 (0.5는 올림). 모든 화면이 같은 값을 보이도록 Math.Round 기본값(은행가 반올림) 대신 이것을 쓴다.</summary>
+    public static double R1(double v) => Math.Round(v, 1, MidpointRounding.AwayFromZero);
+
+    /// <summary>화면 표시용 정수 반올림 (0.5는 올림).</summary>
+    public static double R0(double v) => Math.Round(v, MidpointRounding.AwayFromZero);
 
     /// <summary>SVG 좌표용 숫자 (문화권과 상관없이 소수점 '.')</summary>
     public static string N(double v) => v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);

@@ -43,7 +43,7 @@ public static class Kpis
     };
 
     /// <summary>화면 표시 값 (시간 지표는 분 → 시간, 소수 1자리).</summary>
-    public static double Display(KpiId id, double value) => IsTime(id) ? Math.Round(value / 60, 1) : Math.Round(value);
+    public static double Display(KpiId id, double value) => IsTime(id) ? Math.Round(value / 60, 1, MidpointRounding.AwayFromZero) : Math.Round(value, MidpointRounding.AwayFromZero);
 
     /// <summary>"평균 CT (시간)"처럼 단위를 붙인 이름.</summary>
     public static string LabelWithUnit(KpiId id) => $"{Label(id)} ({DisplayUnit(id)})";
