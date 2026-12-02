@@ -45,12 +45,11 @@ public static class InterviewToc
     public static IReadOnlyList<(string Id, string Title)> Chapters { get; } =
     [
         ("i1", "1. 슬라이드 보기"),
-        ("i2", "2. 핵심 메시지 · 면접 흐름"),
-        ("i3", "3. APSFlow 어필 포인트"),
-        ("i4", "4. 예상 질문과 답변"),
-        ("i5", "5. 3분 시연 시나리오"),
+        ("i2", "2. 면접 구성 · 1분 자기소개"),
+        ("i3", "3. 이력서 기반 (10분)"),
+        ("i4", "4. APSFlow (5분)"),
+        ("i5", "5. 부록: 예상 질문과 답변"),
         ("i6", "6. 당일 체크리스트"),
-        ("i7", "7. 성과 정리 · 1분 자기소개"),
     ];
 }
 

@@ -6,9 +6,10 @@ namespace APSFlow.Web.Services;
 /// <param name="Tips">이 화면에서 볼 것 / 사용법.</param>
 /// <param name="Terms">이 화면에 나오는 용어 설명.</param>
 /// <param name="Related">함께 보면 좋은 메뉴의 Href.</param>
+/// <param name="Hidden">true면 사이드 메뉴·검색에서 숨김 (주소로 직접 열면 화면과 도움말은 그대로 동작).</param>
 public sealed record MenuItem(
     string Module, string Title, string Href, string Icon, string Keywords, // Icon = Icon.razor의 아이콘 이름
-    string Help, string[] Tips, (string Term, string Meaning)[] Terms, string[] Related);
+    string Help, string[] Tips, (string Term, string Meaning)[] Terms, string[] Related, bool Hidden = false);
 
 /// <summary>
 /// 화면 메뉴 구성 (업무 모듈별 그룹) + 화면별 도움말.
@@ -143,10 +144,13 @@ public static class AppMenu
              "'새 창으로 보기'에서 전체 화면(F)으로 발표하거나 Ctrl+P로 PDF로 저장할 수 있습니다."],
             [("APS", "Advanced Planning & Scheduling. 제약 속에서 실행 가능한 생산 계획을 세우는 시스템"),
              ("STAR", "상황(Situation) · 과제(Task) · 행동(Action) · 결과(Result) 순서로 경험을 말하는 방법")],
-            ["dev/spec", "guide"]),
+            ["dev/spec", "guide"], Hidden: true), // 개인 면접 자료라 메뉴에서 숨김 (주소로만 접근)
     ];
 
-    public static IEnumerable<IGrouping<string, MenuItem>> Modules => Items.GroupBy(i => i.Module);
+    /// <summary>사이드 메뉴에 보이는 항목 (Hidden 제외).</summary>
+    public static IEnumerable<MenuItem> Visible => Items.Where(i => !i.Hidden);
+
+    public static IEnumerable<IGrouping<string, MenuItem>> Modules => Visible.GroupBy(i => i.Module);
 
     /// <summary>현재 주소(상대 경로)에 해당하는 메뉴.</summary>
     public static MenuItem? Find(string relativePath)
@@ -160,6 +164,6 @@ public static class AppMenu
 
     public static IEnumerable<MenuItem> Search(string query) =>
         string.IsNullOrWhiteSpace(query)
-            ? Items
-            : Items.Where(i => $"{i.Module} {i.Title} {i.Keywords} {i.Help}".Contains(query.Trim(), StringComparison.OrdinalIgnoreCase));
+            ? Visible
+            : Visible.Where(i => $"{i.Module} {i.Title} {i.Keywords} {i.Help}".Contains(query.Trim(), StringComparison.OrdinalIgnoreCase));
 }

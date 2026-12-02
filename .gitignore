@@ -494,3 +494,7 @@ db/local/
 
 # 참고 자료 (외부 배포 금지 문서 포함, 저장소에 올리지 않음)
 docs/vms/
+
+# 개인 면접 자료 (이력 내용 포함, 이 PC에만 보관)
+src/APSFlow.Web/Components/Pages/Interview.razor
+src/APSFlow.Web/wwwroot/interview/
