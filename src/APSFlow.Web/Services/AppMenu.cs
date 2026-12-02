@@ -136,6 +136,14 @@ public static class AppMenu
             [("DES", "Discrete Event Simulation. 사건이 일어나는 시각으로만 건너뛰며 진행하는 시뮬레이션"),
              ("ERD", "Entity Relationship Diagram. 테이블과 관계를 그린 그림")],
             ["guide"]),
+
+        new("개발자", "VMS솔루션스 실무면접", "dev/interview", "slides", "면접 준비 VMS 실무면접 예상 질문 슬라이드 PPT 발표 자기소개 시연",
+            "VMS솔루션스 실무면접 준비 자료입니다. 슬라이드로 전체 흐름을 보고, 예상 질문과 답변 포인트, 시연 순서, 당일 체크리스트를 확인합니다.",
+            ["슬라이드는 화살표 키·스와이프로 넘기고, 'N' 키로 발표 메모를 켭니다.",
+             "'새 창으로 보기'에서 전체 화면(F)으로 발표하거나 Ctrl+P로 PDF로 저장할 수 있습니다."],
+            [("APS", "Advanced Planning & Scheduling. 제약 속에서 실행 가능한 생산 계획을 세우는 시스템"),
+             ("STAR", "상황(Situation) · 과제(Task) · 행동(Action) · 결과(Result) 순서로 경험을 말하는 방법")],
+            ["dev/spec", "guide"]),
     ];
 
     public static IEnumerable<IGrouping<string, MenuItem>> Modules => Items.GroupBy(i => i.Module);

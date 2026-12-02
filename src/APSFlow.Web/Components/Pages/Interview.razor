@@ -1,0 +1,237 @@
+@page "/dev/interview"
+@* VMS솔루션스 실무면접 준비. 슬라이드(wwwroot/interview/slides.html)를 화면 안에서 넘겨 보고, 아래에 질문·가이드를 글로 정리한다. *@
+
+<div class="page-head">
+    <PageHeading Href="dev/interview" />
+    <div class="toolbar">
+        <a class="btn" href="@InterviewToc.Slides" target="_blank" rel="noopener"><Icon Name="slides" Size="16" />새 창으로 보기</a>
+        <a class="btn" href="@InterviewToc.Slides" download="VMS-Interview-Slides.html"><Icon Name="download" Size="16" />슬라이드 내려받기</a>
+    </div>
+    <p class="sub">2026년 12월 3일 VMS솔루션스 실무면접 준비 자료입니다. 슬라이드로 흐름을 보고, 아래에서 예상 질문·시연 순서·체크리스트를 확인합니다.</p>
+</div>
+
+<div class="guide-layout">
+    <nav class="guide-toc card" aria-label="목차">
+        <b>목차</b>
+        <ol>
+            @foreach (var (id, title) in InterviewToc.Chapters)
+            {
+                <li><a href="dev/interview#@id">@title</a></li>
+            }
+        </ol>
+    </nav>
+
+    <div class="card guide-body">
+        <article class="guide">
+
+        <section id="i1" class="g-chapter">
+            <h2 class="g-h2"><span class="g-num">1</span>슬라이드 보기</h2>
+            <div class="deck-frame">
+                <iframe src="@InterviewToc.Slides" title="면접 준비 슬라이드" allow="fullscreen" allowfullscreen></iframe>
+            </div>
+            <p class="g-note">
+                화면 오른쪽을 누르거나 → 키로 다음, 왼쪽을 누르거나 ← 키로 이전 슬라이드입니다. 휴대폰은 좌우로 밀어 넘깁니다.
+                <b>N</b> 키(또는 '발표 메모')로 슬라이드마다 적어 둔 말할 내용을, <b>F</b> 키로 전체 화면을 켭니다.
+                '새 창으로 보기'에서 Ctrl+P를 누르면 슬라이드 18장을 한 장씩 PDF로 저장할 수 있습니다.
+            </p>
+        </section>
+
+        <section id="i2" class="g-chapter">
+            <h2 class="g-h2"><span class="g-num">2</span>핵심 메시지 · 면접 흐름</h2>
+            <div class="g-callout">
+                <b>한 문장</b>
+                “APS가 무엇을 풀어야 하는지 알고, 그것을 C#으로 끝까지 만들어 본 사람”
+            </div>
+            <table class="g-table">
+                <thead><tr><th>강점</th><th>근거 (APSFlow)</th></tr></thead>
+                <tbody>
+                    <tr><th>도메인 이해</th><td>재진입 공정, 셋업, Q-time, 납기, 설비 고장까지 Fab 스케줄링 제약을 모델에 직접 넣음</td></tr>
+                    <tr><th>구현력</th><td>C# 이산 사건 시뮬레이션 엔진, 디스패칭 규칙 6종, What-if 실험을 라이브러리로 분리하고 테스트</td></tr>
+                    <tr><th>끝까지 하는 실행력</th><td>Oracle 연동, 웹 화면, 모바일 대응, 사용자 가이드, 실제 도메인 배포까지 혼자 완성</td></tr>
+                </tbody>
+            </table>
+
+            <h3 class="g-h3">2.1 면접 흐름과 전략</h3>
+            <ol class="g-flow">
+                <li><b>1분 자기소개</b><p>경력 한 줄 + APSFlow 한 줄 + 지원 이유 한 줄</p></li>
+                <li><b>프로젝트 설명</b><p>휴대폰이나 노트북으로 apsflow.com을 3분 안에 시연</p></li>
+                <li><b>기술 질문</b><p>C#, DB, 알고리즘은 코드에서 한 일로 답변</p></li>
+                <li><b>인성 · 컬처핏</b><p>혼자 끝까지 만든 경험, 배우는 방식</p></li>
+                <li><b>역질문</b><p>현장 적용, 팀 구성, 입사 후 첫 과제</p></li>
+            </ol>
+            <div class="g-callout">
+                <b>답변 원칙: 결론 먼저 → 근거 숫자 → 한계와 다음 단계</b>
+                예) “WEIGHTED 규칙이 납기 지연을 가장 줄였습니다(3.8시간). 대신 Q-time 위반은 QTIME 규칙이 더 적어서, 가중치로 균형을 맞췄습니다.”
+            </div>
+
+            <h3 class="g-h3">2.2 회사 · 직무 이해</h3>
+            <ul class="g-list">
+                <li><b>APS가 푸는 문제</b> — 장비 능력, 공정 순서, 셋업, 납기 같은 제약 속에서 무엇을 언제 어느 장비에서 할지, 실행 가능한 계획을 빠르게 다시 세우는 것</li>
+                <li><b>왜 시뮬레이션인가</b> — 재진입 흐름과 돌발 상황이 많은 Fab은 공장을 그대로 돌려 보는 방식이 계획과 실행의 차이를 줄임</li>
+                <li><b>C# 개발자의 역할</b> — 고객 공장의 규칙을 모델과 로직으로 옮기고, ERP·MES와 연계하고, 현장이 쓰는 화면을 만드는 것</li>
+            </ul>
+            <p class="g-note">면접 전: 회사 홈페이지와 채용 공고의 직무 설명, 주요 산업, 최근 소식을 한 번 더 읽고 한 줄로 정리합니다. 회사 소개는 외우기보다 “제가 이해한 바로는”으로 시작해 APSFlow 경험과 연결합니다.</p>
+        </section>
+
+        <section id="i3" class="g-chapter">
+            <h2 class="g-h2"><span class="g-num">3</span>APSFlow 어필 포인트</h2>
+            <table class="g-table">
+                <thead><tr><th>숫자</th><th>의미</th></tr></thead>
+                <tbody>
+                    <tr><th class="r">6</th><td>디스패칭 규칙 (요인 점수 × 가중치의 가중합 규칙 포함)</td></tr>
+                    <tr><th class="r">58 · 19</th><td>샘플 공장의 Lot 58개, 장비 19대</td></tr>
+                    <tr><th class="r">119</th><td>자동 테스트 통과 (xUnit)</td></tr>
+                    <tr><th class="r">14</th><td>웹 화면 (PC · 모바일, 메뉴 기준)</td></tr>
+                </tbody>
+            </table>
+
+            <h3 class="g-h3">3.1 규칙 비교 결과 — 트레이드오프를 말하기</h3>
+            <table class="g-table">
+                <thead><tr><th>규칙</th><th class="r">납기 지연 합계(시간)</th><th class="r">지연 Lot</th><th class="r">Q-time 위반</th></tr></thead>
+                <tbody>
+                    <tr><th>FIFO</th><td class="r">25.2</td><td class="r">12</td><td class="r">38</td></tr>
+                    <tr><th>PRIORITY</th><td class="r">23.6</td><td class="r">10</td><td class="r">41</td></tr>
+                    <tr><th>SPT</th><td class="r">17.6</td><td class="r">4</td><td class="r">17</td></tr>
+                    <tr><th>QTIME</th><td class="r">51.1</td><td class="r">9</td><td class="r"><b>1</b></td></tr>
+                    <tr><th>SETUP</th><td class="r">25.7</td><td class="r">12</td><td class="r">39</td></tr>
+                    <tr><th>WEIGHTED</th><td class="r"><b>3.8</b></td><td class="r"><b>2</b></td><td class="r">13</td></tr>
+                </tbody>
+            </table>
+            <p class="g-note">“한 지표만 좋은 규칙은 없어서, 고객 공장이 무엇을 중요하게 보는지에 따라 가중치를 바꿔야 하고, 그걸 찾는 가중치 최적화 기능도 만들었습니다.” 실제 공장 성과가 아니라 같은 샘플 공장에서의 시뮬레이션 비교임을 함께 말합니다.</p>
+
+            <h3 class="g-h3">3.2 돌발 상황 대응</h3>
+            <p>
+                계획 시작 2시간 후 DR1X 긴급 주문 2 Lot, 같은 시각 DEPO 장비 CV01 고장 240분.
+                대응안 6가지(가중치 변경, DEPO 장비 1대 지원, 규칙 SPT/PRIORITY/QTIME/FIFO)를 모두 시뮬레이션해 종합 지수가 가장 낮은 안을 추천합니다.
+            </p>
+            <ul class="g-list">
+                <li>대응하지 않을 때 종합 지수 <b>237.7</b> (평상시 = 100) → 추천안 “긴급·납기 우선 가중치” <b>132.4</b>, 영향의 <b>76%</b> 회복</li>
+                <li>납기 준수율 <b>80% → 87%</b></li>
+                <li>“현장에서 가장 자주 생기는 질문, ‘지금 무엇을 바꾸면 되나’에 답하려고 만든 기능입니다.”</li>
+            </ul>
+
+            <h3 class="g-h3">3.3 문제를 찾고 고친 경험 (STAR로 말하기)</h3>
+            <table class="g-table">
+                <thead><tr><th>구분</th><th>무엇을</th><th>어떻게 고쳤나</th></tr></thead>
+                <tbody>
+                    <tr><th>결과 검증</th><td>SPT가 이긴 건 샘플 데이터 착시</td><td>짧은 Lot이 한 제품에 몰려 셋업이 줄어든 탓. 병목이 생기도록 샘플을 다시 설계</td></tr>
+                    <tr><th>지표 정의</th><td>가동률을 SEMI E10으로 나눔</td><td>“바쁜 시간 ÷ 전체”를 생산 · 셋업 · 대기 · 정지로 분해해 원인이 보이게 함</td></tr>
+                    <tr><th>로직 편향</th><td>한 장비만 노는 문제</td><td>장비 Id 순서로 배정돼 ET02가 덜 쓰임. 가장 오래 쉰 장비부터 배정</td></tr>
+                    <tr><th>운영 안전</th><td>테스트가 운영 DB를 덮어씀</td><td>테스트 전용 계정과 환경 변수로 분리하고, 같은 계정이면 실행을 막음</td></tr>
+                </tbody>
+            </table>
+            <p class="g-note">예: 상황(규칙 비교에서 SPT가 너무 좋게 나옴) → 과제(진짜 규칙 효과인지 확인) → 행동(Lot·셋업 로그를 보고 샘플 구조 문제 발견, 재설계) → 결과(DEPO가 병목이 되는 현실적인 샘플, 규칙 간 차이가 의미 있게 나옴).</p>
+        </section>
+
+        <section id="i4" class="g-chapter">
+            <h2 class="g-h2"><span class="g-num">4</span>예상 질문과 답변</h2>
+
+            <h3 class="g-h3">4.1 APS · 도메인 — 개념을 물으면 APSFlow 사례로</h3>
+            <dl class="g-faq">
+                <dt>APS와 MES는 어떻게 다른가요?</dt>
+                <dd>MES는 실행과 기록, APS는 앞으로의 계획. “MES가 지금 공장에서 무슨 일이 일어났는지를 기록한다면, APS는 그 상태에서 출발해 앞으로 무엇을 어느 장비에서 할지 정합니다. APSFlow도 MES 재공 위치와 설비 상태를 받아 계획을 만들고, 확정하면 작업 지시를 MES 연계 테이블에 씁니다.”</dd>
+                <dt>디스패칭 규칙은 어떻게 고르나요?</dt>
+                <dd>정답 규칙은 없고 KPI 사이의 균형 문제. 그래서 요인 점수 × 가중치 규칙과 규칙 비교 화면을 만들었습니다.</dd>
+                <dt>반도체 Fab 스케줄링이 어려운 이유는?</dt>
+                <dd>재진입 흐름, 셋업, Q-time, 고장. 한 장비의 순서 결정이 뒤 공정 전체로 퍼집니다.</dd>
+                <dt>가용률과 가동률의 차이는?</dt>
+                <dd>SEMI E10 기준 쓸 수 있던 시간 비율과 실제 생산한 비율. 이전 가동률 프로젝트 경험과 연결합니다.</dd>
+                <dt>시뮬레이션 기반 계획의 한계는?</dt>
+                <dd>입력 데이터 품질에 좌우됨(그래서 데이터 점검 기능을 만듦), 변동성, 계산 시간. 한계를 먼저 인정합니다.</dd>
+            </dl>
+
+            <h3 class="g-h3">4.2 기술 · C# — 구현한 방식과 이유를 함께</h3>
+            <dl class="g-faq">
+                <dt>시뮬레이터는 어떻게 동작하나요?</dt>
+                <dd>PriorityQueue에 (시각, 순번)으로 이벤트를 넣고 순서대로 처리. 순번 덕분에 같은 입력이면 항상 같은 결과입니다. 꼬리 질문 “왜 순번이 필요하죠?” → 같은 시각 이벤트의 처리 순서가 실행마다 달라지면 결과가 흔들리기 때문.</dd>
+                <dt>시나리오가 많으면 느리지 않나요?</dt>
+                <dd>실험 설계 · 가중치 최적화 · 돌발 대응은 Parallel.For로 병렬 실행하고, 취소 토큰으로 중간에 멈출 수 있습니다. 꼬리 질문 “공유 상태는?” → 시나리오마다 독립 실행하고 결과만 모읍니다 (면접 전 Experiment.cs 확인).</dd>
+                <dt>Blazor Server를 고른 이유는?</dt>
+                <dd>C# 하나로 엔진과 화면을 연결. 무거운 계산은 별도 작업으로 돌려 화면이 멈추지 않게 했습니다.</dd>
+                <dt>DB는 어떻게 다뤘나요?</dt>
+                <dd>Oracle 관리 드라이버로 직접 SQL, 스키마 변경은 SchemaManager로 관리. 테스트는 전용 계정으로 분리했습니다.</dd>
+                <dt>테스트는 어떻게 했나요?</dt>
+                <dd>xUnit 119개로 규칙 · 시뮬레이션 · 분석 검증. 버그는 재현 테스트부터 쓰고 고쳤습니다.</dd>
+            </dl>
+
+            <h3 class="g-h3">4.3 프로젝트 심층 · 압박 — 한계는 먼저, 다음 단계로</h3>
+            <dl class="g-faq">
+                <dt>실제 Fab과 무엇이 다른가요?</dt>
+                <dd>배치 장비, 레티클 같은 보조 자원, 공정 시간 변동은 아직 단순화. 다음엔 배치 장비부터 넣겠습니다.</dd>
+                <dt>왜 수리 최적화가 아니라 시뮬레이션인가요?</dt>
+                <dd>돌발이 잦은 Fab은 빨리 다시 계획하는 게 중요하고, 규칙은 선택 사유를 설명할 수 있습니다. 최적성은 가중치 탐색으로 보완했습니다.</dd>
+                <dt>혼자 만들었나요? AI 도구는?</dt>
+                <dd>AI 코딩 도구를 적극 썼고, 요구 정의 · 결과 검증 · 원인 판단은 직접 했습니다. SPT 착시를 찾은 것이 그 예입니다. 숨기지 말고 먼저 말하되, Simulator.cs(이벤트 처리), WeightedRule(선택 사유), DelayAnalysis(지연 원인) 세 파일은 직접 설명할 수 있게 준비합니다.</dd>
+                <dt>가장 어려웠던 점은?</dt>
+                <dd>그럴듯한 결과가 맞는지 검증하는 일. 로그와 지표를 다시 보고 샘플과 지표 정의를 고쳤습니다.</dd>
+                <dt>입사하면 바로 무엇을 할 수 있나요?</dt>
+                <dd>C# 화면 · 연계 개발, 고객 데이터 점검. Fab 용어와 APS 흐름은 이미 익숙합니다.</dd>
+            </dl>
+
+            <h3 class="g-h3">4.4 인성 · 컬처핏과 역질문</h3>
+            <ul class="g-list">
+                <li><b>지원 동기</b> — 가동률 프로젝트에서 “계획”의 중요성을 느껴 APS를 직접 만들어 봄</li>
+                <li><b>이직 · 지원 사유</b> — [이력서 받은 뒤 정리]</li>
+                <li><b>협업 · 갈등 경험</b> — [이력서 받은 뒤 사례 선정]</li>
+                <li><b>고객사 출장 · 상주</b> — 가능 범위를 미리 정해 두고 솔직하게</li>
+                <li><b>새 기술을 익히는 방법</b> — Blazor · Oracle을 APSFlow에서 3일 만에 적용 (Git 기록 기준 11/30 ~ 12/02, 커밋 43개)</li>
+            </ul>
+            <div class="g-callout">
+                <b>역질문 (2~3개 고르기)</b>
+                입사 후 첫 3개월에 주로 맡게 되는 일은 무엇인가요? · 고객 현장 프로젝트와 제품 개발의 비중은 어떤가요? ·
+                도메인 지식은 팀에서 어떻게 익히나요? · 이 직무에서 잘하는 분들의 공통점은 무엇인가요?
+            </div>
+            <p class="g-note">모르는 질문: “정확히는 모르겠습니다. 다만 제가 이해한 바로는 …이고, 확인한다면 …부터 보겠습니다.” 침묵보다 사고 과정을 보여 줍니다.</p>
+        </section>
+
+        <section id="i5" class="g-chapter">
+            <h2 class="g-h2"><span class="g-num">5</span>3분 시연 시나리오</h2>
+            <ol class="g-flow">
+                <li><a href="">생산 계획 대시보드</a><span>30초</span><p>한 번의 시뮬레이션으로 계획 · 장비 상태 · 납기 약속</p></li>
+                <li><a href="simulation">작업 계획 Gantt</a><span>40초</span><p>막대를 눌러 선택 사유(요인 × 가중치) 보여주기</p></li>
+                <li><a href="compare">규칙 비교</a><span>30초</span><p>WEIGHTED 3.8시간 vs QTIME의 Q-time 1건</p></li>
+                <li><a href="delay">납기 지연 원인</a><span>30초</span><p>지연 Lot이 DIFF에서 대기한 이력</p></li>
+                <li><a href="whatif">What-if 돌발 대응</a><span>40초</span><p>대응안 비교 실행 → 추천안</p></li>
+                <li><b>휴대폰 화면</b><span>10초</span><p>같은 화면이 모바일에서도 동작</p></li>
+            </ol>
+            <p class="g-note">모든 기능을 다 말하지 말고 질문자 관심에 맞춰 2개만 깊게. 개발자 면접관이면 선택 사유와 DES, 현업 관점이면 돌발 상황 대응과 지연 원인. 시연 중에는 “지금 누르는 것은 …입니다”로 계속 설명합니다. 네트워크가 안 되면 사용자 가이드 PDF로 대체합니다.</p>
+        </section>
+
+        <section id="i6" class="g-chapter">
+            <h2 class="g-h2"><span class="g-num">6</span>당일 체크리스트</h2>
+            <table class="g-table">
+                <thead><tr><th>시점</th><th>할 일</th></tr></thead>
+                <tbody>
+                    <tr><th>전날</th><td>PC 서버 · 터널 확인 / 시연 순서 2번 연습 / 세 파일 코드 다시 읽기 / 1분 소개 소리 내어 3번</td></tr>
+                    <tr><th>당일 아침</th><td>apsflow.com 접속 확인 / 휴대폰 · 노트북 탭 열기 / 가이드 PDF 오프라인 저장 / 역질문 2개 고르기</td></tr>
+                    <tr><th>면접 중</th><td>결론 먼저, 숫자로 근거 / 모르면 “모른다 + 찾는 법” / 한계 먼저 인정 / APSFlow로 연결</td></tr>
+                    <tr><th>끝난 뒤</th><td>받은 질문 바로 기록 / 막힌 답변 다시 정리 / 다음 단계 일정 확인</td></tr>
+                </tbody>
+            </table>
+            <p class="g-note">Claude 세션이 재시작되면 웹 서버가 꺼질 수 있으니 전날 밤과 당일 아침에 apsflow.com이 열리는지 꼭 확인합니다.</p>
+        </section>
+
+        <section id="i7" class="g-chapter">
+            <h2 class="g-h2"><span class="g-num">7</span>성과 정리 · 1분 자기소개</h2>
+            <p>성과는 <b>“문제 → 한 일 → 숫자”</b>로 정리합니다. 경력 성과는 이력서를 받은 뒤 채웁니다.</p>
+            <table class="g-table">
+                <thead><tr><th>구분</th><th>문제</th><th>한 일</th><th>결과</th></tr></thead>
+                <tbody>
+                    <tr><th>설비 가동률 프로젝트</th><td>[__]</td><td>[__]</td><td>[가동률 __% → __%]</td></tr>
+                    <tr><th>[프로젝트 이름]</th><td>[__]</td><td>[C# WinForms __]</td><td>[__]</td></tr>
+                    <tr><th>APSFlow (개인)</th><td>규칙마다 결과가 다른 Fab 계획</td><td>DES 엔진 · 웹 · 배포</td><td>납기 지연 25.2 → 3.8시간 (FIFO 대비, 시뮬레이션)</td></tr>
+                </tbody>
+            </table>
+
+            <h3 class="g-h3">7.1 1분 자기소개 (초안)</h3>
+            <div class="g-callout">
+                <b>앞부분 약 40초</b>
+                “저는 C#으로 설비 가동률 시스템을 만들며 현장 데이터를 다뤄 온 개발자입니다. 가동률을 보다 보니 결국 무엇을 언제 돌릴지가 문제라는 걸 느꼈고,
+                그래서 반도체 Fab 스케줄링 시뮬레이터 APSFlow를 직접 만들었습니다. 지금 apsflow.com에서 보실 수 있습니다.”
+            </div>
+            <p>나머지 20초: “VMS솔루션스에서 고객 공장의 규칙을 모델과 화면으로 옮기는 일을 하고 싶습니다.” 같은 한 문장을 붙입니다. 경력 연수와 가동률 개선 수치는 이력서를 받은 뒤 넣습니다.</p>
+        </section>
+
+        </article>
+    </div>
+</div>
