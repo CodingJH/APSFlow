@@ -859,7 +859,7 @@ input.short { width: 72px; }
 .range-input input { width: 90px; }
 .level-summary { font-size: var(--fs-xs); color: var(--muted); }
 
-.flow-diagram { max-width: 760px; }
+.flow-diagram { max-width: 860px; margin-inline: auto; }
 
 /* 개발 명세 (/dev/spec) — SVG 도면 글자 (인쇄용은 dev-spec-print.css) */
 .spec .d-svg svg { display: block; width: 100%; height: auto; }
