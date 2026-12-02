@@ -776,6 +776,8 @@ html { scrollbar-gutter: stable; }
     .guide-toc li { margin-bottom: 2px; }
     .guide-toc a { display: flex; border: 0; border-radius: 6px; min-height: 32px; padding: 0 8px; background: transparent; font-size: var(--fs-sm); }
     .guide-toc a:hover { background: #eef2f7; }
+    /* 지금 보고 있는 장 (js/toc.js) — 왼쪽 메뉴의 선택 표시와 같은 모양 */
+    .guide-toc a.on { background: var(--accent-bg); color: var(--accent); font-weight: 700; }
 }
 
 /* ───── 연락처: 국가번호 콤보박스 + 번호 입력 ───── */
