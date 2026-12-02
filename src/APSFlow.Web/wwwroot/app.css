@@ -120,6 +120,9 @@ html:has(.nav-switch:checked) body, html:has(.help-switch:checked) body { overfl
 .menu-search { width: 100%; margin-bottom: 12px; }
 .module { margin-bottom: 14px; }
 .module-title { font-size: var(--fs-xs); font-weight: 700; color: var(--muted); letter-spacing: .5px; padding: 4px 10px; }
+/* 시작하기(안내)와 업무 메뉴 사이 구분선: 가운데가 진하고 양 끝이 흐려지는 얇은 선 */
+.module.module-start { position: relative; padding-bottom: 14px; margin-bottom: 16px; }
+.module.module-start::after { content: ""; position: absolute; left: 6px; right: 6px; bottom: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--line) 15%, var(--line) 85%, transparent); }
 .sidenav a {
     display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 10px; border-radius: 8px;
     color: var(--text); text-decoration: none; font-size: var(--fs); white-space: nowrap;

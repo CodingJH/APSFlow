@@ -53,7 +53,7 @@
         <thead><tr><th style="width:22%">영역</th><th>설명</th></tr></thead>
         <tbody>
             <tr><th>상단 바</th><td>왼쪽은 <b>APSFlow 로고</b>(누르면 생산 계획 대시보드로 이동)와 현재 위치(모듈 › 화면), 오른쪽은 기준 정보 출처와 <b>도움말</b> 버튼입니다.</td></tr>
-            <tr><th>메뉴</th><td>업무 모듈별로 묶여 있습니다 — <b>계획 · 연계 · 분석 · What-if · 기준 정보 · 이력 · 고객지원 · 개발자</b>. 위쪽 검색창에 "지연", "PM"처럼 입력하면 관련 메뉴만 보입니다.</td></tr>
+            <tr><th>메뉴</th><td>업무 모듈별로 묶여 있습니다 — <b>시작하기 · 계획 · 연계 · 분석 · What-if · 기준 정보 · 이력 · 고객지원 · 개발자</b>. 처음 보는 분을 위한 시작하기 메뉴는 구분선으로 업무 메뉴와 나뉘어 있습니다. 위쪽 검색창에 "지연", "PM"처럼 입력하면 관련 메뉴만 보입니다.</td></tr>
             <tr><th>본문</th><td>화면 제목(메뉴 이름과 같음), 조회 조건(툴바), KPI 카드, 차트와 표로 구성됩니다.</td></tr>
             <tr><th>도움말 패널</th><td>지금 화면의 설명, 이 화면에서 볼 것, 용어, 함께 보면 좋은 메뉴를 안내합니다.</td></tr>
             <tr><th>상세 팝업</th><td>Gantt 막대, 차트 구간, 카드 등을 누르면 상세 내용이 팝업으로 열립니다. 배경을 누르거나 ✕로 닫습니다.</td></tr>
@@ -120,7 +120,19 @@
 <section id="g4" class="g-chapter">
     <h2 class="g-h2"><span class="g-num">4</span>메뉴별 사용법</h2>
 
-    <h3 class="g-h3">4.1 계획 › 생산 계획 대시보드</h3>
+    <h3 class="g-h3">4.1 시작하기</h3>
+    <p>APSFlow를 처음 보는 분을 위한 메뉴입니다. 위에서부터 차례로 보면 전체 흐름을 빠르게 이해할 수 있습니다.</p>
+    <table class="g-table">
+        <thead><tr><th style="width:22%">메뉴</th><th>내용</th></tr></thead>
+        <tbody>
+            <tr><th>5분 투어</th><td>핵심 화면(대시보드 → ERP·MES 연계 → 데이터 점검 → 작업 계획 → 규칙 비교 → What-if → 계획 확정)을 7단계 카드로 안내합니다. 단계마다 볼 것, 포인트(지금 데이터로 계산한 수치), <b>화면 열기</b> 버튼이 있습니다.</td></tr>
+            <tr><th>업무 활용</th><td>계획 담당자의 하루(데이터 수신 → 점검 → 계획 → 규칙 비교 → 돌발 대응 → 확정)를 장면별로 따라가며 APSFlow를 실제 업무에 어떻게 쓰는지 설명합니다. 장면마다 화면 · 할 일 · 설명 · 이해 포인트가 있고, 맨 아래에 용어 정리가 있습니다.</td></tr>
+            <tr><th>원클릭 데모</th><td><b>데모 실행</b> 버튼 하나로 데이터 점검 → 디스패칭 규칙 비교 → 돌발 상황(긴급 주문 + 장비 고장) 대응안 추천을 차례로 실행하고 결과를 요약합니다. DB에는 아무것도 기록하지 않습니다.</td></tr>
+            <tr><th>사용자 가이드</th><td>지금 보고 계신 문서입니다. 화면 오른쪽 위 <b>PDF 내려받기</b>로 같은 내용을 PDF로 받을 수 있습니다.</td></tr>
+        </tbody>
+    </table>
+
+    <h3 class="g-h3">4.2 계획 › 생산 계획 대시보드</h3>
     <p>접속하면 처음 보이는 화면입니다. 한 번의 시뮬레이션에서 나온 생산 계획을 한눈에 봅니다. 시각은 모두 실제 날짜·시각(예: 12/01 14:30)으로 표시됩니다.</p>
     <ol class="g-steps">
         <li>툴바에서 <b>디스패칭 규칙</b>과 <b>계획 구간</b>(2 · 4 · 8시간)을 고릅니다. 제목 아래에 계획 시작 시각, 데이터 출처, 최근 확정한 계획 번호가 나옵니다.</li>
@@ -130,7 +142,7 @@
         <li><b>Lot별 납기 약속</b> 카드는 여유시간이 적은 Lot부터 나옵니다. 빨간 카드를 누르면 상세와 함께 지연 원인 화면으로 이동할 수 있습니다.</li>
     </ol>
 
-    <h3 class="g-h3">4.2 계획 › 작업 계획 (시뮬레이션)</h3>
+    <h3 class="g-h3">4.3 계획 › 작업 계획 (시뮬레이션)</h3>
     <figure class="g-fig">
         <img src="guide/img/simulation-detail.jpg" alt="작업 계획과 상세 팝업" loading="lazy" />
         <figcaption>그림 4-1. 작업 계획 — Gantt 막대를 누르면 수주 · 대기 · 셋업 · 공정 시간과 선택 사유가 보입니다</figcaption>
@@ -144,7 +156,7 @@
         <li>계획이 괜찮으면 <b>계획 확정 · MES 전송</b>을 누릅니다. 계획이 실행 이력에 RUN_ID로 저장되고(작업 · Lot · 장비 · Q-time 결과 포함), 작업 지시를 MES로 보낸 기록이 연계 이력에 남습니다. 기준 정보와 수주는 바뀌지 않습니다.</li>
     </ol>
 
-    <h3 class="g-h3">4.3 연계 › ERP·MES 연계</h3>
+    <h3 class="g-h3">4.4 연계 › ERP·MES 연계</h3>
     <figure class="g-fig">
         <img src="guide/img/integration.jpg" alt="ERP·MES 연계" loading="lazy" />
         <figcaption>그림 4-2. ERP·MES 연계 — 데이터 흐름, 수주, MES 재공 위치, 설비 상태, 연계 이력</figcaption>
@@ -156,14 +168,14 @@
         <li><b>연계 이력</b>: 인터페이스 실행 시각, 방향, 건수, 상태(OK · WARN · FAIL). 계획을 만들기 전에 경고가 없는지 확인하세요. <b>다시 수신</b>으로 최신 데이터를 읽습니다.</li>
     </ul>
 
-    <h3 class="g-h3">4.4 분석 › 규칙 비교</h3>
+    <h3 class="g-h3">4.5 분석 › 규칙 비교</h3>
     <figure class="g-fig">
         <img src="guide/img/compare.jpg" alt="규칙 비교" loading="lazy" />
         <figcaption>그림 4-3. 규칙 비교 — 같은 공장을 규칙만 바꿔 실행한 결과 (초록색 = 열별 최선 값, 시간 지표는 시간 단위)</figcaption>
     </figure>
     <p>6개 규칙을 같은 조건으로 한 번에 실행해 KPI를 나란히 비교합니다. 모든 지표는 작을수록 좋습니다. 아래 <b>해석</b>에서 지표별로 가장 좋은 규칙을 알려 주며, 규칙 이름을 누르면 그 규칙의 작업 계획으로 이동합니다.</p>
 
-    <h3 class="g-h3">4.5 분석 › 납기 지연 원인</h3>
+    <h3 class="g-h3">4.6 분석 › 납기 지연 원인</h3>
     <figure class="g-fig">
         <img src="guide/img/delay.jpg" alt="납기 지연 원인" loading="lazy" />
         <figcaption>그림 4-4. 납기 지연 원인 — 지연 기여도와 Lot 이력</figcaption>
@@ -174,7 +186,7 @@
         <li><b>Lot 이력</b>: Step마다 대기열 진입 → 셋업 → 공정 흐름과 납기선(점선)을 보여 줍니다. Step 줄을 누르면 상세가 열립니다.</li>
     </ol>
 
-    <h3 class="g-h3">4.6 What-if › What-if 시뮬레이션</h3>
+    <h3 class="g-h3">4.7 What-if › What-if 시뮬레이션</h3>
     <p>지금 계획은 그대로 둔 채 조건을 바꿔 시뮬레이션하고 결과를 비교합니다. 탭 4개로 구성되며, 화면을 열면 가장 자주 쓰는 <b>돌발 상황 대응</b>이 먼저 나옵니다. 결과 표의 시간 지표는 시간 단위이며, 각 지표 옆에 단위가 표시됩니다.</p>
     <figure class="g-fig">
         <img src="guide/img/whatif-disruption.jpg" alt="돌발 상황 대응" loading="lazy" />
@@ -199,7 +211,7 @@
     </figure>
     <p class="g-note">돌발 상황 대응 · 실험 설계 · 가중치 최적화 탭의 <b>평가 기준</b>에서 어떤 지표를 더 중요하게 볼지 가중치로 정합니다. 가중치가 0인 지표는 평가에서 빠지므로 오히려 나빠질 수 있습니다(지표 간 Trade-off).</p>
 
-    <h3 class="g-h3">4.7 기준 정보 › 기준 정보 · 데이터 점검 · Capacity 점검</h3>
+    <h3 class="g-h3">4.8 기준 정보 › 기준 정보 · 데이터 점검 · Capacity 점검</h3>
     <table class="g-table">
         <thead><tr><th style="width:22%">메뉴</th><th>내용</th></tr></thead>
         <tbody>
@@ -211,21 +223,20 @@
     <figure class="g-fig"><img src="guide/img/health.jpg" alt="데이터 점검" loading="lazy" /><figcaption>그림 4-8. 데이터 점검 (오류 예시 데이터)</figcaption></figure>
     <figure class="g-fig"><img src="guide/img/capacity.jpg" alt="Capacity 점검" loading="lazy" /><figcaption>그림 4-9. Capacity 점검</figcaption></figure>
 
-    <h3 class="g-h3">4.8 이력 › 실행 이력</h3>
+    <h3 class="g-h3">4.9 이력 › 실행 이력</h3>
     <p>작업 계획 화면에서 <b>계획 확정 · MES 전송</b>으로 확정한 계획의 요약(RUN_ID, 확정 시각, 규칙, Makespan · 평균 CT(시간), 셋업, Q-time 위반)을 최근 순으로 보여 줍니다. 같은 RUN_ID가 ERP·MES 연계 이력의 작업 지시 배포 기록에도 남습니다. DB가 연결된 경우에만 사용할 수 있습니다.</p>
 
-    <h3 class="g-h3">4.9 고객지원</h3>
+    <h3 class="g-h3">4.10 고객지원 › 문의</h3>
+    <p>성함, 소속(선택), 연락처, 이메일, 문의 내용을 입력하고 개인정보 수집 · 이용과 처리방침에 동의하면 문의가 등록됩니다. 연락처는 왼쪽 칸에서 국가번호(기본: 한국 +82)를 고른 뒤 하이픈 없이 숫자만 7~15자리로 입력합니다. 성함은 자음·모음 낱자로 입력할 수 없고, 이메일은 형식(예: name@example.com)에 맞아야 합니다. 등록된 문의는 담당자가 확인한 뒤 입력한 이메일로 답변합니다.</p>
+
+    <h3 class="g-h3">4.11 개발자</h3>
     <table class="g-table">
         <thead><tr><th style="width:22%">메뉴</th><th>내용</th></tr></thead>
         <tbody>
-            <tr><th>문의</th><td>성함, 소속(선택), 연락처, 이메일, 문의 내용을 입력하고 개인정보 수집 · 이용과 처리방침에 동의하면 문의가 등록됩니다. 연락처는 왼쪽 칸에서 국가번호(기본: 한국 +82)를 고른 뒤 하이픈 없이 숫자만 7~15자리로 입력합니다. 성함은 자음·모음 낱자로 입력할 수 없고, 이메일은 형식(예: name@example.com)에 맞아야 합니다. 등록된 문의는 담당자가 확인한 뒤 입력한 이메일로 답변합니다.</td></tr>
-            <tr><th>사용자 가이드</th><td>지금 보고 계신 문서입니다. 화면 오른쪽 위 <b>PDF 내려받기</b>로 같은 내용을 PDF로 받을 수 있습니다.</td></tr>
-            <tr><th>오픈소스 사용 내역</th><td>APSFlow에 사용된 오픈소스와 라이선스를 안내합니다.</td></tr>
+            <tr><th>APS Flow 개발 명세</th><td>개발자를 위한 산출물입니다. 시스템 아키텍처, DB ERD, Front-End 화면 · 컴포넌트 구조, Back-End(시뮬레이션 엔진 · 디스패칭 · What-if · 데이터 접근) 로직, 테스트 · 운영 방법을 설명합니다. 사용자 가이드처럼 <b>PDF 내려받기</b>와 <b>인쇄용 보기</b>를 제공합니다.</td></tr>
+            <tr><th>오픈소스 사용 내역</th><td>APSFlow에 사용된 오픈소스와 라이선스를 안내합니다. 라이선스 이름을 누르면 원문 페이지로 이동합니다.</td></tr>
         </tbody>
     </table>
-
-    <h3 class="g-h3">4.10 개발자 › APS Flow 개발 명세</h3>
-    <p>개발자를 위한 산출물입니다. 시스템 아키텍처, DB ERD, Front-End 화면 · 컴포넌트 구조, Back-End(시뮬레이션 엔진 · 디스패칭 · What-if · 데이터 접근) 로직, 테스트 · 운영 방법을 설명합니다. 사용자 가이드처럼 <b>PDF 내려받기</b>와 <b>인쇄용 보기</b>를 제공합니다.</p>
 </section>
 
 <section id="g5" class="g-chapter">

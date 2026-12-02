@@ -31,7 +31,7 @@
         {
             var items = AppMenu.Search(_query).Where(i => i.Module == module.Key).ToList();
             if (items.Count == 0) continue;
-            <div class="module">
+            <div class="module @(module.Key == AppMenu.StartModule ? "module-start" : "")">
                 <div class="module-title">@module.Key</div>
                 @foreach (var item in items)
                 {
