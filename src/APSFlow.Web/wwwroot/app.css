@@ -407,7 +407,6 @@ select:focus, input:focus { outline: 2px solid rgba(47, 111, 208, .35); outline-
 .blazor-error-boundary { background: #b32121; padding: 1rem; color: white; }
 .blazor-error-boundary::after { content: "오류가 발생했습니다."; }
 
-
 /* =====================================================================
    태블릿 (768px~)
    ===================================================================== */
@@ -762,10 +761,6 @@ html { scrollbar-gutter: stable; }
 .g-faq dt { font-weight: 700; margin-top: 14px; color: #17345f; }
 .g-faq dt::before { content: "Q. "; color: var(--accent); }
 .g-faq dd { margin: 4px 0 0; padding-left: 22px; font-size: var(--fs-sm); color: #4b5563; }
-
-/* 면접 준비 슬라이드 보기 (wwwroot/interview/slides.html): 16:9 화면 + 아래 조작 막대(약 50px) */
-.deck-frame { position: relative; width: 100%; padding-top: calc(56.25% + 53px); margin: 4px 0 10px; border-radius: 10px; overflow: hidden; background: #0E1722; }
-.deck-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 
 @media (min-width: 768px) {
     .guide-body { padding: 24px 28px; }

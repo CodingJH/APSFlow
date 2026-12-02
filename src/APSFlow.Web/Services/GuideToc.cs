@@ -37,22 +37,6 @@ public static class DevSpecToc
     ];
 }
 
-/// <summary>VMS솔루션스 실무면접 준비 목차 (Interview 페이지의 장 id와 제목).</summary>
-public static class InterviewToc
-{
-    public const string Slides = "interview/slides.html";
-
-    public static IReadOnlyList<(string Id, string Title)> Chapters { get; } =
-    [
-        ("i1", "1. 슬라이드 보기"),
-        ("i2", "2. 면접 구성 · 1분 자기소개"),
-        ("i3", "3. 이력서 기반 (10분)"),
-        ("i4", "4. APSFlow (5분)"),
-        ("i5", "5. 부록: 예상 질문과 답변"),
-        ("i6", "6. 당일 체크리스트"),
-    ];
-}
-
 /// <summary>배포되는 개발 명세 PDF (tools/build-guide-pdf.ps1로 생성).</summary>
 public static class DevSpecPdf
 {
