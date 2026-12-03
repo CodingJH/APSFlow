@@ -1023,8 +1023,9 @@ input.short { width: 72px; }
 .des-toc a:hover { border-color: var(--accent); }
 .des .d-svg.scroll-x.scrollable::before { content: "그림을 옆으로 밀어서 더 볼 수 있습니다 ›"; }
 .des-code { margin: 0 0 14px; }
-.des-src { display: inline-block; padding: 3px 10px; border-radius: 6px 6px 0 0; background: #2c3747; color: #b9c7da; font-family: Consolas, "Courier New", monospace; font-size: 11.5px; }
-.des-code pre.g-code { margin: 0; border-top-left-radius: 0; font-size: 12.5px; }
+.des-src { display: inline-block; white-space: nowrap; padding: 3px 10px; border-radius: 6px 6px 0 0; background: #2c3747; color: #b9c7da; font-family: Consolas, "Courier New", monospace; font-size: 11.5px; }
+.des-code pre.g-code { margin: 0; border-top-left-radius: 0; font-size: 12.5px; overflow-x: visible; width: max-content; min-width: 100%; }
+.des-code.scroll-x.scrollable::before { content: "코드를 옆으로 밀어서 더 볼 수 있습니다 ›"; }
 .des-kpis { margin-top: 6px; }
 .des-kpis .kpi > small { display: block; margin-top: 2px; }
 .des-trace { min-width: 560px; }

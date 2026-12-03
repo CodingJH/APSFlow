@@ -29,8 +29,8 @@ public static class DevSpecToc
 {
     public static IReadOnlyList<(string Id, string Title)> Chapters { get; } =
     [
-        ("d1", "1. APS Flow Architecture"),
-        ("d2", "2. APS Flow DB ERD"),
+        ("d1", "1. APSFlow Architecture"),
+        ("d2", "2. APSFlow DB ERD"),
         ("d3", "3. Front-End Logic / UI Component"),
         ("d4", "4. Back-End Logic"),
         ("d5", "5. 품질 · 빌드 · 운영"),
