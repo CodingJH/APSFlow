@@ -37,10 +37,10 @@
                 @foreach (var ev in _events)
                 {
                     <tr>
-                        <td>
+                        <td data-label="종류">
                             <Dropdown TValue="EventKind" AriaLabel="종류" Options="EventKindOptions" @bind-Value="ev.Kind" />
                         </td>
-                        <td>
+                        <td data-label="대상">
                             @if (ev.Kind == EventKind.UrgentOrder)
                             {
                                 <Dropdown TValue="string" AriaLabel="제품" Options="RouteOptions" @bind-Value="ev.RouteId" />
@@ -50,8 +50,8 @@
                                 <Dropdown TValue="string" AriaLabel="장비" Options="ToolOptions" @bind-Value="ev.ToolId" />
                             }
                         </td>
-                        <td class="num"><span class="stepper" data-step="0.5"><input type="number" min="0" max="240" step="0.5" @bind="ev.AtHours" /><StepButtons /></span><small class="muted at">@Fmt.At(TimeSpan.FromHours(ev.AtHours))</small></td>
-                        <td>
+                        <td class="num" data-label="발생 시각"><span class="stepper" data-step="0.5"><input type="number" min="0" max="240" step="0.5" @bind="ev.AtHours" /><StepButtons /></span><small class="muted at">@Fmt.At(TimeSpan.FromHours(ev.AtHours))</small></td>
+                        <td data-label="상세">
                             @switch (ev.Kind)
                             {
                                 case EventKind.UrgentOrder:
@@ -67,7 +67,7 @@
                                     break;
                             }
                         </td>
-                        <td><button class="btn small" @onclick="() => _events.Remove(ev)">삭제</button></td>
+                        <td class="del"><button class="btn small" @onclick="() => _events.Remove(ev)">삭제</button></td>
                     </tr>
                 }
             </tbody>
