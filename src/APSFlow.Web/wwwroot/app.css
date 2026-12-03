@@ -1013,3 +1013,25 @@ input.short { width: 72px; }
     -webkit-mask-image: linear-gradient(to right, rgba(0, 0, 0, .45), #000 24px, #000 calc(100% - 24px), rgba(0, 0, 0, .45));
     mask-image: linear-gradient(to right, rgba(0, 0, 0, .45), #000 24px, #000 calc(100% - 24px), rgba(0, 0, 0, .45));
 }
+
+/* APSFlow DES (/des) — 설명 그림 · 소스 코드 · 사건 추적 */
+.des .d-svg svg { min-width: 640px; }
+.des-toc { margin: 0 0 22px; padding: 12px 14px; background: #f6f8fb; border: 1px solid var(--line); border-radius: 8px; }
+.des-toc b { display: block; margin-bottom: 6px; font-size: var(--fs-sm); }
+.des-toc ol { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 0; padding: 0; list-style: none; }
+.des-toc a { display: inline-block; padding: 3px 10px; border-radius: 999px; background: #fff; border: 1px solid var(--line); font-size: var(--fs-sm); text-decoration: none; }
+.des-toc a:hover { border-color: var(--accent); }
+.des .d-svg.scroll-x.scrollable::before { content: "그림을 옆으로 밀어서 더 볼 수 있습니다 ›"; }
+.des-code { margin: 0 0 14px; }
+.des-src { display: inline-block; padding: 3px 10px; border-radius: 6px 6px 0 0; background: #2c3747; color: #b9c7da; font-family: Consolas, "Courier New", monospace; font-size: 11.5px; }
+.des-code pre.g-code { margin: 0; border-top-left-radius: 0; font-size: 12.5px; }
+.des-kpis { margin-top: 6px; }
+.des-kpis .kpi > small { display: block; margin-top: 2px; }
+.des-trace { min-width: 560px; }
+.des-trace td.r { white-space: nowrap; color: var(--muted); }
+.des-trace td:nth-child(2) { white-space: nowrap; }
+.ev { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: var(--fs-xs); font-weight: 700; font-family: Consolas, "Courier New", monospace; }
+.ev.arr { background: #e6f0fb; color: #2f6fd0; }
+.ev.dis { background: #fdf0de; color: #a8641a; font-family: inherit; }
+.ev.fin { background: #e3f4ec; color: #237a54; }
+.des .scroll-x > .g-table { min-width: 560px; }

@@ -28,6 +28,17 @@ public static class AppMenu
              ("MES", "Manufacturing Execution System. 공장의 Lot 진행과 설비 상태를 기록·지시")],
             ["demo", "guide"]),
 
+        new("시작하기", "APSFlow DES", "des", "events", "DES 이산 사건 시뮬레이션 Discrete Event Simulation 엔진 원리 Time Horizon 계획 기간 수평선 Rolling 소스 구현 사건 큐",
+            "APSFlow 계획 엔진인 이산 사건 시뮬레이션(DES)을 설명합니다. DES의 개념, 계획 기간(Time Horizon), APS 업무와의 연결, 엔진 소스의 구현 방식을 그림과 코드로 보여 줍니다.",
+            ["처음이라면 '1. DES란?'의 그림 1 · 2로 개념부터 잡으세요.",
+             "'5. 엔진 구현'의 코드는 APSFlow.Engine의 실제 소스를 옮긴 것입니다 (일부 요약).",
+             "'6. 지금 데이터로 본 DES'의 숫자와 사건 추적은 지금 데이터로 방금 계산한 값입니다."],
+            [("DES", "Discrete Event Simulation. 사건이 일어나는 시각으로만 건너뛰며 진행하는 시뮬레이션"),
+             ("사건 큐", "앞으로 일어날 사건을 시각 순으로 모아 둔 목록 (Future Event List)"),
+             ("Time Horizon", "계획이 내다보는 기간. 계획 시작(MES 스냅샷)부터 수평선 끝까지"),
+             ("Rolling Horizon", "주기마다 새 공장 상태에서 수평선을 앞으로 밀어 다시 계획하는 방식")],
+            ["simulation", "dev/spec"]),
+
         new("시작하기", "5분 투어", "demo", "run", "5분 투어 시연 데모 소개 처음 둘러보기 demo",
             "APSFlow의 핵심 흐름(ERP·MES 연계 → 데이터 점검 → 생산 계획 대시보드 → 작업 계획 → 규칙 비교 → What-if → 계획 확정)을 약 5분 동안 순서대로 둘러봅니다.",
             ["단계별로 '화면 열기'를 눌러 이동하고, 설명된 부분을 확인한 뒤 돌아오세요.",

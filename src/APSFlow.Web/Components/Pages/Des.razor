@@ -1,0 +1,606 @@
+@page "/des"
+@using APSFlow.Engine.Simulation
+@inject SimulationService Sim
+
+<div class="page-head">
+    <PageHeading Href="des" />
+    <p class="sub">APSFlow 계획 엔진의 심장인 <b>이산 사건 시뮬레이션(DES, Discrete Event Simulation)</b>을 설명합니다. DES가 무엇인지, 계획 기간(Time Horizon)과 APS 업무에 어떻게 녹아드는지, 그리고 엔진 소스에서 실제로 어떻게 구현했는지를 그림과 코드로 따라가 봅니다. 숫자는 지금 데이터(@Sim.DataSource)로 방금 계산한 값입니다.</p>
+</div>
+
+<div class="card guide-body spec des">
+    <nav class="des-toc" aria-label="목차">
+        <b>목차</b>
+        <ol>
+            @foreach (var (id, title) in Chapters)
+            {
+                <li><a href="des#@id">@title</a></li>
+            }
+        </ol>
+    </nav>
+
+<section id="x1" class="g-chapter">
+    <h2 class="g-h2"><span class="g-num">1</span>DES란?</h2>
+    <p><b>이산 사건 시뮬레이션</b>은 시스템의 상태가 <b>"사건(Event)이 일어나는 순간"에만 바뀐다</b>고 보고, 시계를 1분씩 흘리는 대신 <b>다음 사건이 일어나는 시각으로 바로 건너뛰며</b> 진행하는 시뮬레이션입니다. 공장에서 의미 있는 변화는 Lot 투입, 가공 시작, 가공 완료, 장비 고장·복구처럼 띄엄띄엄 일어나므로, 그 사이를 일일이 계산할 필요가 없습니다.</p>
+
+    <figure class="g-fig">
+        <div class="d-svg scroll-x">
+            <svg viewBox="0 0 760 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="1분 단위 진행과 이산 사건 진행 비교">
+                <text x="30" y="28" class="d-h">① 1분 단위 진행 (Time-stepped)</text>
+                <line x1="40" y1="70" x2="720" y2="70" stroke="#9aa6b6" stroke-width="2" />
+                @for (var x = 40; x <= 720; x += 10)
+                {
+                    <line x1="@x" y1="63" x2="@x" y2="77" stroke="#c3ccd8" stroke-width="1.5" />
+                }
+                @foreach (var x in EventXs)
+                {
+                    <circle cx="@x" cy="70" r="5" fill="#d68928" />
+                }
+                <text x="40" y="102" class="d-t">매 분마다 모든 장비 · Lot 상태를 확인합니다. 대부분의 확인은 "변화 없음"으로 끝납니다.</text>
+
+                <text x="30" y="140" class="d-h">② 이산 사건 진행 (DES)</text>
+                @for (var i = 0; i < EventXs.Length - 1; i++)
+                {
+                    var (a, b) = (EventXs[i], EventXs[i + 1]);
+                    <path d="M@(a + 6) 188 Q@((a + b) / 2) 150 @(b - 6) 188" fill="none" stroke="#3478c6" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#desArr)" />
+                }
+                <line x1="40" y1="195" x2="720" y2="195" stroke="#9aa6b6" stroke-width="2" />
+                @for (var i = 0; i < EventXs.Length; i++)
+                {
+                    <g>
+                    <circle cx="@EventXs[i]" cy="195" r="7" fill="#3478c6" />
+                    <text x="@EventXs[i]" y="220" class="d-t" text-anchor="middle">@EventNames[i]</text>
+                    </g>
+                }
+                <text x="40" y="244" class="d-t">사건이 있는 시각으로만 건너뜁니다. 같은 결과를 훨씬 적은 계산으로 얻습니다.</text>
+                <defs>
+                    <marker id="desArr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3478c6" /></marker>
+                    <marker id="desA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7a90" /></marker>
+                    <pattern id="desHatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#fbe3e7" /><line x1="0" y1="0" x2="0" y2="8" stroke="#e0607a" stroke-width="3" /></pattern>
+                </defs>
+            </svg>
+        </div>
+        <figcaption>그림 1. 시간 진행 방식 비교 — 주황 점(①)과 파란 점(②)은 같은 사건입니다. DES는 점과 점 사이를 건너뜁니다.</figcaption>
+    </figure>
+
+    <h3 class="g-h3">DES를 이루는 네 가지</h3>
+    <div class="scroll-x">
+    <table class="g-table">
+        <thead><tr><th style="width:22%">구성 요소</th><th>뜻</th><th style="width:34%">APSFlow에서는</th></tr></thead>
+        <tbody>
+            <tr><th>시계 (Clock)</th><td>지금 시뮬레이션 시각. 사건이 일어날 때만 앞으로 갑니다.</td><td><code>now</code> (계획 시작부터의 경과 시간, TimeSpan)</td></tr>
+            <tr><th>상태 (State)</th><td>사건과 사건 사이에는 변하지 않는 시스템의 모습</td><td>장비 그룹별 대기열, 빈 장비, 장비 셋업, Lot의 현재 Step</td></tr>
+            <tr><th>사건 (Event)</th><td>상태를 바꾸는 일과 그 일이 일어나는 시각</td><td><code>LotArrived</code> · <code>ToolFinished</code> · <code>ToolUp</code></td></tr>
+            <tr><th>사건 큐 (Future Event List)</th><td>앞으로 일어날 사건을 시각 순으로 모아 둔 목록</td><td><code>PriorityQueue&lt;SimEvent, (Time, Seq)&gt;</code></td></tr>
+        </tbody>
+    </table>
+    </div>
+
+    <figure class="g-fig">
+        <div class="d-svg scroll-x">
+            <svg viewBox="0 0 760 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="DES 기본 순환">
+                @Node(20, 110, 180, 80, "사건 큐", "(시각, 순번) 우선순위 큐", "#885cc4")
+                @Node(290, 20, 200, 70, "① 가장 이른 사건 꺼내기", "시계 now ← 사건 시각", "#3478c6")
+                @Node(560, 110, 180, 80, "② 상태 바꾸기", "대기열 · 장비 · Lot 진행", "#14213a")
+                @Node(290, 210, 200, 70, "③ 새 사건 예약", "가공 완료 · 다음 Step 도착", "#2ea06e")
+                @Node(300, 115, 180, 70, "디스패칭 규칙", "빈 장비가 다음 Lot 선택", "#d68928")
+                <polyline points="110,108 110,55 288,55" fill="none" stroke="#6b7a90" stroke-width="2" marker-end="url(#desA)" />
+                <polyline points="490,55 650,55 650,108" fill="none" stroke="#6b7a90" stroke-width="2" marker-end="url(#desA)" />
+                <polyline points="650,190 650,245 492,245" fill="none" stroke="#6b7a90" stroke-width="2" marker-end="url(#desA)" />
+                <polyline points="290,245 110,245 110,192" fill="none" stroke="#6b7a90" stroke-width="2" marker-end="url(#desA)" />
+                <line x1="558" y1="150" x2="482" y2="150" stroke="#d68928" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#desA)" />
+                <text x="520" y="142" class="d-t" text-anchor="middle">장비가 비면</text>
+                <text x="120" y="80" class="d-t">반복</text>
+            </svg>
+        </div>
+        <figcaption>그림 2. DES의 기본 순환 — 사건 큐가 빌 때까지 ①→②→③을 반복합니다. 장비가 비는 순간 디스패칭 규칙이 다음 Lot을 고릅니다.</figcaption>
+    </figure>
+</section>
+
+<section id="x2" class="g-chapter">
+    <h2 class="g-h2"><span class="g-num">2</span>왜 반도체 APS에 DES인가?</h2>
+    <p>반도체 Fab은 <b>같은 장비 그룹을 수십 번 다시 거치고(재진입)</b>, 제품이 바뀌면 <b>셋업</b>이 필요하며, 어떤 공정은 앞 공정이 끝난 뒤 <b>정해진 시간(Q-time) 안에</b> 시작해야 합니다. 여기에 장비 고장과 PM, 긴급 주문까지 겹칩니다. 이런 공장을 수식 하나로 풀기는 어렵기 때문에, 반도체 APS는 보통 <b>"공장을 미리 돌려 보는"</b> DES 방식으로 계획을 만듭니다.</p>
+    <div class="scroll-x">
+    <table class="g-table">
+        <thead><tr><th style="width:20%">비교</th><th>수리 최적화 (LP · MIP)</th><th>DES + 디스패칭 규칙 (APSFlow)</th></tr></thead>
+        <tbody>
+            <tr><th>방식</th><td>제약과 목적함수를 식으로 세워 최적해를 찾음</td><td>공장의 흐름을 사건 단위로 재현하며, 장비가 빌 때마다 규칙으로 다음 Lot을 고름</td></tr>
+            <tr><th>규모</th><td>Lot × Step × 장비가 커지면 계산 시간이 급격히 늘어남</td><td>사건 수에 비례 → 공장 전체도 1초 안팎</td></tr>
+            <tr><th>복잡한 제약</th><td>재진입 · 셋업 · Q-time · 고장을 모두 식으로 쓰기 어려움</td><td>사건 처리 코드에 그대로 표현 (고장은 멈췄다가 이어서, PM은 미리 피함)</td></tr>
+            <tr><th>설명 가능성</th><td>"왜 이 순서인가"를 설명하기 어려움</td><td>결정마다 선택 사유(요인별 점수)를 기록</td></tr>
+            <tr><th>What-if</th><td>조건을 바꿀 때마다 다시 풀어야 함</td><td>조건만 바꿔 다시 돌리면 끝 → 대응안 여러 개를 바로 비교</td></tr>
+        </tbody>
+    </table>
+    </div>
+    <p class="g-note">DES는 "최적"을 보장하지 않습니다. 대신 규칙과 가중치를 바꿔 가며 여러 번 돌려 보고(규칙 비교 · What-if), 가장 좋은 계획을 고르는 방식으로 보완합니다.</p>
+</section>
+
+<section id="x3" class="g-chapter">
+    <h2 class="g-h2"><span class="g-num">3</span>Time Horizon — 계획 기간</h2>
+    <p><b>Time Horizon(계획 수평선)</b>은 계획이 내다보는 기간입니다. APS는 <b>"지금 공장 상태"에서 출발</b>해 계획 기간 끝까지 시뮬레이션하고, 이 기간을 성격이 다른 구간으로 나눠 운영합니다. 그리고 일정 주기마다 새 공장 상태에서 다시 계획합니다(Rolling Horizon).</p>
+
+    <figure class="g-fig">
+        <div class="d-svg scroll-x">
+            <svg viewBox="0 0 760 330" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Time Horizon 구간과 Rolling 재계획">
+                <rect x="30" y="80" width="120" height="70" fill="#eef0f3" />
+                <text x="90" y="112" class="d-col" text-anchor="middle">과거</text>
+                <text x="90" y="130" class="d-t" text-anchor="middle">MES 실적</text>
+
+                <rect x="150" y="80" width="150" height="70" fill="#3478c6" />
+                <rect x="300" y="80" width="180" height="70" fill="#7fa9dd" />
+                <rect x="480" y="80" width="240" height="70" fill="#d3e2f5" />
+                <text x="225" y="110" class="d-th" text-anchor="middle">확정 (Frozen)</text>
+                <text x="225" y="130" fill="#e6edf7" font-size="11" text-anchor="middle">작업 지시대로 실행</text>
+                <text x="390" y="110" class="d-th" text-anchor="middle">조정 (Firm)</text>
+                <text x="390" y="130" fill="#f2f6fc" font-size="11" text-anchor="middle">자재 · 인력에 맞춰 조정</text>
+                <text x="600" y="110" font-size="12.5" font-weight="700" fill="#17345f" text-anchor="middle">자유 (Free)</text>
+                <text x="600" y="130" font-size="11" fill="#17345f" text-anchor="middle">수요 변화에 맞춰 재계획</text>
+
+                <line x1="150" y1="50" x2="150" y2="178" stroke="#c0466b" stroke-width="2.5" />
+                <text x="150" y="42" class="d-key" text-anchor="middle">계획 시작 (Plan Start, t = 0)</text>
+                <line x1="720" y1="50" x2="720" y2="178" stroke="#14213a" stroke-width="2" stroke-dasharray="5 3" />
+                <text x="720" y="42" class="d-h" text-anchor="end">계획 수평선 끝 (Horizon)</text>
+
+                @for (var x = 150; x < 720; x += 38)
+                {
+                    <rect x="@(x + 1)" y="158" width="36" height="14" rx="2" fill="#fff" stroke="#9aa6b6" />
+                }
+                <text x="155" y="196" class="d-t">▲ 버킷 = 4시간 (생산 계획 대시보드의 집계 단위)</text>
+                <text x="150" y="214" class="d-t">▲ 재공(WIP) Lot은 이 시점에 이미 Step 중간에 있음</text>
+
+                <polyline points="150,250 150,266 228,266" fill="none" stroke="#6b7a90" stroke-width="2" marker-end="url(#desA)" />
+                <text x="156" y="285" class="d-t">재계획 주기</text>
+                <rect x="230" y="250" width="510" height="34" rx="6" fill="#f6f8fb" stroke="#9aa6b6" stroke-dasharray="6 4" />
+                <text x="485" y="272" class="d-col" text-anchor="middle">다음 계획 (Rolling): 새 MES 스냅샷에서 처음부터 다시 계산</text>
+                <text x="30" y="318" class="d-t">수평선이 앞으로 밀려 가며 계획을 계속 새로 고칩니다. 확정 구간은 이미 내려간 작업 지시라서 흔들지 않습니다.</text>
+            </svg>
+        </div>
+        <figcaption>그림 3. Time Horizon — 계획 시작 시점의 공장 상태에서 출발해 수평선 끝까지 계획하고, 주기마다 앞으로 밀며 다시 계획합니다.</figcaption>
+    </figure>
+
+    <h3 class="g-h3">APSFlow는 Time Horizon을 이렇게 다룹니다</h3>
+    <ul class="g-list">
+        <li><b>계획 시작 = 시계 0</b>: 엔진 안의 모든 시각(투입, 납기, 정지, 완료)은 <code>PlanStart</code>부터의 경과 시간(<code>TimeSpan</code>)입니다. 화면에 보일 때만 실제 날짜로 바꿉니다(<code>Fmt.At</code>).</li>
+        <li><b>초기 상태 = MES 스냅샷</b>: 이미 공정 중인 재공 Lot은 <code>Lot.StartStepIndex</code>부터, 고장 · PM 중인 장비는 <code>Downtime</code>으로 시작합니다. 시뮬레이션은 "빈 공장"이 아니라 "지금 공장"에서 출발합니다.</li>
+        <li><b>수평선 끝 = 마지막 Lot 완료</b>: 투입할 Lot(ERP 수주)이 모두 끝날 때까지 돌리고, 그 시각(<code>Makespan</code>)까지를 관측 기간으로 삼아 가동률 · SEMI E10 상태를 집계합니다.</li>
+        <li><b>버킷</b>: 같은 결과를 <code>ProductionPlan.From(result, 4시간)</code>으로 묶어 구간별 투입 · 산출 · 재공 · Move 계획을 만듭니다. Capacity 점검은 사용자가 고른 기간(예: 24시간)으로 부하를 봅니다.</li>
+        <li><b>Rolling</b>: 계획을 확정하면 작업 지시가 MES로 나가고, 다음 계획은 새 재공 위치 · 설비 상태에서 다시 계산합니다. 매번 처음부터 다시 만드는 <b>재생성(Regenerative)</b> 방식입니다.</li>
+        <li class="g-note">확정 구간(Frozen)을 다음 계획에서 고정하는 기능은 아직 없습니다. 지금은 계획 전체를 다시 계산하고, 확정 여부는 사람이 판단합니다.</li>
+    </ul>
+
+    <div class="kpis des-kpis">
+        <div class="kpi"><span>계획 시작</span><strong class="small">@Fmt.PlanStart.ToString("yyyy-MM-dd HH:mm")</strong></div>
+        <div class="kpi"><span>시작 시점 재공 Lot</span><strong>@_wip<small> / 전체 @Sim.Fab.Lots.Count</small></strong></div>
+        <div class="kpi"><span>계획 수평선 (Makespan)</span><strong>@Fmt.Hours(_result.Makespan)<small> 시간</small></strong></div>
+        <div class="kpi"><span>4시간 버킷</span><strong>@_buckets<small> 개</small></strong></div>
+    </div>
+</section>
+
+<section id="x4" class="g-chapter">
+    <h2 class="g-h2"><span class="g-num">4</span>APS 흐름 속의 DES</h2>
+    <p>DES 엔진은 APS에서 <b>계획을 만드는 도구</b>이면서 동시에 <b>계획을 평가하는 도구</b>입니다. ERP와 MES의 데이터로 초기 상태를 만들고, 한 번 돌린 결과에서 작업 계획 · 생산 계획 · 납기 약속을 함께 뽑습니다. 같은 실행에서 나오므로 세 계획이 서로 어긋나지 않습니다(동기화된 계획).</p>
+    <figure class="g-fig">
+        <div class="d-svg scroll-x">
+            <svg viewBox="0 0 760 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="APS 흐름 속 DES 위치">
+                @Node(20, 30, 150, 60, "ERP", "수주 · 품목 · 납기", "#d68928")
+                @Node(20, 130, 150, 60, "MES", "재공 위치 · 설비 상태", "#2ea06e")
+                @Node(230, 75, 160, 70, "FabModel", "초기 상태 (t = 0)", "#5b6b82")
+                @Node(440, 65, 170, 90, "DES 엔진", "Simulator + 디스패칭 규칙", "#3478c6")
+                @Node(640, 65, 110, 90, "What-if", "조건 바꿔 다시", "#885cc4")
+                @Node(440, 200, 170, 60, "SimulationResult", "작업 기록 · Lot 결과", "#14213a")
+                @Node(20, 290, 190, 56, "작업 계획", "설비별 Lot 순서 (Gantt)", "#3f5f8f")
+                @Node(230, 290, 190, 56, "생산 계획", "투입 · 산출 · 재공 (버킷)", "#3f5f8f")
+                @Node(440, 290, 170, 56, "납기 약속 · KPI", "예상 완료 vs 납기", "#3f5f8f")
+                @Node(640, 290, 110, 56, "확정", "MES 작업 지시", "#2ea06e")
+                <polyline points="170,60 200,60 200,100 228,100" fill="none" stroke="#6b7a90" stroke-width="2" marker-end="url(#desA)" />
+                <polyline points="170,160 200,160 200,120 228,120" fill="none" stroke="#6b7a90" stroke-width="2" marker-end="url(#desA)" />
+                <line x1="390" y1="110" x2="438" y2="110" stroke="#6b7a90" stroke-width="2" marker-end="url(#desA)" />
+                <line x1="525" y1="155" x2="525" y2="198" stroke="#6b7a90" stroke-width="2" marker-end="url(#desA)" />
+                <line x1="640" y1="125" x2="612" y2="125" stroke="#885cc4" stroke-width="2" marker-end="url(#desA)" />
+                <polyline points="610,230 695,230 695,157" fill="none" stroke="#885cc4" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#desA)" />
+                <text x="701" y="200" class="d-t">비교</text>
+                <polyline points="440,230 115,230 115,288" fill="none" stroke="#6b7a90" stroke-width="2" marker-end="url(#desA)" />
+                <line x1="325" y1="230" x2="325" y2="288" stroke="#6b7a90" stroke-width="2" marker-end="url(#desA)" />
+                <line x1="525" y1="260" x2="525" y2="288" stroke="#6b7a90" stroke-width="2" marker-end="url(#desA)" />
+                <line x1="610" y1="318" x2="638" y2="318" stroke="#6b7a90" stroke-width="2" marker-end="url(#desA)" />
+            </svg>
+        </div>
+        <figcaption>그림 4. APS 흐름 속 DES — ERP · MES → 초기 상태 → DES 실행 → 결과 하나에서 세 가지 계획 → What-if로 조건을 바꿔 비교 → 확정해 MES로.</figcaption>
+    </figure>
+    <div class="scroll-x">
+    <table class="g-table">
+        <thead><tr><th style="width:24%">APS 업무</th><th>DES를 쓰는 방법</th><th style="width:22%">화면</th></tr></thead>
+        <tbody>
+            <tr><th>작업 일정 (Scheduling)</th><td>한 번 실행한 작업 기록이 곧 장비별 작업 순서</td><td><a href="simulation">작업 계획</a></td></tr>
+            <tr><th>생산 계획 (Planning)</th><td>작업 기록을 4시간 버킷으로 묶어 투입 · 산출 · 재공 계획</td><td><a href="dashboard">생산 계획 대시보드</a></td></tr>
+            <tr><th>납기 약속 (Commit)</th><td>Lot별 예상 완료 시각을 납기와 비교</td><td><a href="dashboard">생산 계획 대시보드</a></td></tr>
+            <tr><th>정책 비교</th><td>같은 초기 상태에서 규칙만 바꿔 여러 번 실행</td><td><a href="compare">규칙 비교</a></td></tr>
+            <tr><th>돌발 상황 대응</th><td>긴급 주문 · 고장을 사건으로 넣고 대응안마다 실행해 KPI 비교</td><td><a href="whatif">What-if 시뮬레이션</a></td></tr>
+        </tbody>
+    </table>
+    </div>
+</section>
+
+<section id="x5" class="g-chapter">
+    <h2 class="g-h2"><span class="g-num">5</span>엔진 구현 — 소스로 보기</h2>
+    <p>DES 엔진은 <code>APSFlow.Engine</code> 클래스 라이브러리에 있습니다. 화면 · DB와 분리되어 있어 웹, WinForms, 콘솔, 테스트가 모두 같은 엔진을 씁니다. 핵심은 <code>Simulation/Simulator.cs</code> 한 파일(약 220줄)입니다.</p>
+
+    <figure class="g-fig">
+        <div class="d-svg scroll-x">
+            <svg viewBox="0 0 760 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="엔진 클래스 구성">
+                <rect x="20" y="20" width="300" height="262" rx="12" fill="#f6f8fb" stroke="#c9d2de" stroke-dasharray="6 4" />
+                <text x="36" y="44" class="d-h">FabModel — 공장 데이터</text>
+                @Box(36, 58, 128, 50, "ToolGroup", "셋업 시간")
+                @Box(176, 58, 128, 50, "Tool", "장비 (그룹 소속)")
+                @Box(36, 120, 128, 50, "Route", "공정 순서 · Q-time")
+                @Box(176, 120, 128, 50, "Step", "장비 그룹 · 처리 시간")
+                @Box(36, 182, 128, 50, "Lot", "투입 · 납기 · 우선순위")
+                @Box(176, 182, 128, 50, "Downtime", "PM · 고장 구간")
+                <text x="36" y="262" class="d-t">Validate()로 참조 오류를 실행 전에 확인</text>
+
+                <rect x="360" y="20" width="380" height="92" rx="12" fill="#fff8ee" stroke="#e7c48f" />
+                <text x="376" y="44" class="d-h">IDispatchRule — 디스패칭 규칙</text>
+                @for (var i = 0; i < RuleChips.Length; i++)
+                {
+                    var cx = 374 + i * 60;
+                    <g>
+                    <rect x="@cx" y="60" width="57" height="34" rx="6" fill="#fff" stroke="#d68928" />
+                    <text x="@(cx + 28.5)" y="81" font-size="9.5" font-weight="700" fill="#a8641a" text-anchor="middle">@RuleChips[i]</text>
+                    </g>
+                }
+
+                @Node(360, 140, 180, 64, "Simulator", "Run() — DES 루프", "#3478c6")
+                @Node(560, 140, 180, 64, "SimulationResult", "작업 기록 · KPI · E10", "#14213a")
+                @Node(560, 232, 180, 50, "ProductionPlan", "버킷 계획 · 납기 약속", "#3f5f8f")
+                <line x1="320" y1="172" x2="358" y2="172" stroke="#6b7a90" stroke-width="2" marker-end="url(#desA)" />
+                <line x1="450" y1="112" x2="450" y2="138" stroke="#6b7a90" stroke-width="2" marker-end="url(#desA)" />
+                <line x1="540" y1="172" x2="558" y2="172" stroke="#6b7a90" stroke-width="2" marker-end="url(#desA)" />
+                <line x1="650" y1="204" x2="650" y2="230" stroke="#6b7a90" stroke-width="2" marker-end="url(#desA)" />
+            </svg>
+        </div>
+        <figcaption>그림 5. 엔진 구성 — 공장 데이터(FabModel)와 규칙(IDispatchRule)을 받아 Simulator가 DES를 돌리고, 결과(SimulationResult)에서 계획을 만듭니다.</figcaption>
+    </figure>
+
+    <h3 class="g-h3">5.1 사건 정의</h3>
+    <p>사건은 세 종류뿐입니다. C# <code>record</code>로 정의해 패턴 매칭(<code>switch</code>)으로 처리합니다. <code>ToolFinished</code>는 작업 기록에 필요한 정보(대기 시작, 시작, 셋업, 선택 사유, 고장으로 멈춘 시간)를 함께 들고 다닙니다.</p>
+    @Code("Simulation/Simulator.cs · 18–21행", SnipEvents)
+
+    <h3 class="g-h3">5.2 사건 큐와 결정성</h3>
+    <p>.NET의 <code>PriorityQueue</code>에 <b>(시각, 예약 순번)</b>을 우선순위로 넣습니다. 같은 시각이면 먼저 예약한 사건부터 꺼내므로, 같은 입력이면 <b>항상 같은 결과</b>가 나옵니다. 계획을 저장했다가 다시 불러와도 결과가 같은지 테스트로 확인합니다.</p>
+    @Code("Simulation/Simulator.cs · 52–54, 75–78행", SnipQueue)
+
+    <h3 class="g-h3">5.3 메인 루프</h3>
+    <p>가장 이른 사건 시각으로 시계를 옮기고, <b>그 시각의 사건을 모두 처리한 뒤</b> 바뀐 장비 그룹만 디스패칭합니다. 같은 시각에 여러 Lot이 도착해도 규칙이 대기열 전체를 보고 고를 수 있게 하려는 설계입니다.</p>
+    <figure class="g-fig">
+        <div class="d-svg scroll-x">
+            <svg viewBox="0 0 760 410" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="메인 루프 흐름도">
+                @Node(230, 10, 300, 48, "사건 예약", "Lot 투입 · 정지 끝(ToolUp)", "#5b6b82")
+                <polygon points="380,80 480,112 380,144 280,112" fill="#fff" stroke="#3478c6" stroke-width="2" />
+                <text x="380" y="117" class="d-col" text-anchor="middle">사건 큐가 비었나?</text>
+                @Node(570, 88, 170, 48, "결과 반환", "SimulationResult", "#14213a")
+                @Node(230, 172, 300, 48, "now ← 가장 이른 사건 시각", "시계를 건너뜀", "#3478c6")
+                @Node(230, 244, 300, 64, "now 시각의 사건 모두 처리", "LotArrived · ToolFinished · ToolUp", "#3478c6")
+                @Node(230, 332, 300, 64, "바뀐 장비 그룹만 Dispatch", "규칙이 Lot 선택 → ToolFinished 예약", "#d68928")
+                <line x1="380" y1="58" x2="380" y2="78" stroke="#6b7a90" stroke-width="2" marker-end="url(#desA)" />
+                <line x1="480" y1="112" x2="568" y2="112" stroke="#6b7a90" stroke-width="2" marker-end="url(#desA)" />
+                <text x="524" y="104" class="d-t" text-anchor="middle">예</text>
+                <line x1="380" y1="144" x2="380" y2="170" stroke="#6b7a90" stroke-width="2" marker-end="url(#desA)" />
+                <text x="388" y="162" class="d-t">아니오</text>
+                <line x1="380" y1="220" x2="380" y2="242" stroke="#6b7a90" stroke-width="2" marker-end="url(#desA)" />
+                <line x1="380" y1="308" x2="380" y2="330" stroke="#6b7a90" stroke-width="2" marker-end="url(#desA)" />
+                <polyline points="230,364 150,364 150,112 278,112" fill="none" stroke="#6b7a90" stroke-width="2" marker-end="url(#desA)" />
+                <text x="158" y="240" class="d-t">반복</text>
+            </svg>
+        </div>
+        <figcaption>그림 6. Simulator.Run()의 메인 루프 — 사건 큐가 빌 때(모든 Lot 완료)까지 반복합니다.</figcaption>
+    </figure>
+    @Code("Simulation/Simulator.cs · 80–122행 (요약)", SnipLoop)
+
+    <h3 class="g-h3">5.4 디스패칭 — 빈 장비가 Lot을 고르는 순간</h3>
+    <p>가장 오래 쉰 장비부터 차례로 규칙에 묻습니다(일이 장비마다 고르게 나뉨). 정지 중인 장비는 건너뛰고, <b>다가오는 PM 전에 끝낼 수 있는 Lot만</b> 후보로 줍니다. 고른 뒤에는 셋업 여부와 고장 구간을 반영해 종료 시각을 계산하고, 그 시각에 <code>ToolFinished</code>를 예약합니다.</p>
+    @Code("Simulation/Simulator.cs · 135–178행 (요약)", SnipDispatch)
+    <p>규칙은 인터페이스 하나로 갈아 끼웁니다. 새 규칙은 <code>Select</code>만 구현하면 되고, 가중합 규칙(WEIGHTED)은 고른 이유까지 돌려줘 작업 계획 화면에서 "왜 이 Lot이 먼저였나"를 보여 줍니다.</p>
+    @Code("Dispatching/IDispatchRule.cs · 20–26행", SnipRule)
+
+    <h3 class="g-h3">5.5 고장 구간 건너뛰기 (Advance)</h3>
+    <p>PM은 미리 알고 피하지만, 고장은 처리 도중에 일어납니다. <code>Advance</code>는 고장 구간 동안 일을 멈췄다가 이어서 처리한 종료 시각을 계산합니다.</p>
+    <figure class="g-fig">
+        <div class="d-svg scroll-x">
+            <svg viewBox="0 0 760 175" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="고장 구간을 건너뛰는 종료 시각 계산 예">
+                <rect x="167" y="50" width="106" height="36" rx="4" fill="#3478c6" />
+                <rect x="273" y="50" width="160" height="36" fill="url(#desHatch)" stroke="#e0607a" />
+                <rect x="433" y="50" width="214" height="36" rx="4" fill="#3478c6" />
+                <text x="220" y="73" class="d-th" text-anchor="middle">작업 10분</text>
+                <rect x="298" y="58" width="110" height="20" rx="4" fill="#fff" opacity=".92" />
+                <text x="353" y="73" font-size="12" font-weight="700" fill="#a1203d" text-anchor="middle">고장 15분 (멈춤)</text>
+                <text x="540" y="73" class="d-th" text-anchor="middle">남은 작업 20분</text>
+                <line x1="60" y1="110" x2="700" y2="110" stroke="#9aa6b6" stroke-width="2" />
+                @for (var m = 0; m <= 60; m += 10)
+                {
+                    var x = 60 + m * 32 / 3.0;
+                    <g>
+                    <line x1="@x" y1="104" x2="@x" y2="116" stroke="#9aa6b6" stroke-width="2" />
+                    <text x="@x" y="132" class="d-t" text-anchor="middle">@(m)분</text>
+                    </g>
+                }
+                <text x="167" y="40" class="d-key" text-anchor="middle">시작 10분</text>
+                <text x="647" y="40" class="d-key" text-anchor="middle">완료 55분</text>
+                <text x="60" y="162" class="d-col">Advance(start 10분, work 30분, 고장 20~35분) = 55분 → Interrupted = 15분은 작업 기록에 따로 남김</text>
+            </svg>
+        </div>
+        <figcaption>그림 7. 고장 구간 건너뛰기 — 10분에 시작한 30분짜리 작업이 20~35분 고장을 만나면 55분에 끝납니다.</figcaption>
+    </figure>
+    @Code("Simulation/Simulator.cs · 206–219행", SnipAdvance)
+
+    <h3 class="g-h3">5.6 결과에서 계획으로</h3>
+    <p>시뮬레이션은 작업 기록(<code>OperationRecord</code>)과 Lot 결과만 남깁니다. 생산 계획은 이 기록을 버킷으로 묶어 만들고, KPI · SEMI E10 상태 · 지연 원인 분석도 모두 같은 기록에서 계산합니다.</p>
+    @Code("Planning/ProductionPlan.cs · 47–68행 (요약)", SnipPlan)
+</section>
+
+<section id="x6" class="g-chapter">
+    <h2 class="g-h2"><span class="g-num">6</span>지금 데이터로 본 DES</h2>
+    <p>지금 데이터를 기본 규칙(WEIGHTED)으로 한 번 돌린 결과입니다. 1분 단위로 진행했다면 시계를 @_minutes.ToString("N0")번 움직이며 매번 장비 @(Sim.Fab.Tools.Count)대를 확인해야 하지만, DES는 사건이 있는 @_eventTimes.ToString("N0")개 시각에만 멈춥니다.</p>
+    <div class="kpis des-kpis">
+        <div class="kpi"><span>처리한 사건 수</span><strong>@_events.ToString("N0")<small> 개</small></strong><small>도착 @_ops.ToString("N0") · 완료 @_ops.ToString("N0") · 정지 @Sim.Fab.Downtimes.Count</small></div>
+        <div class="kpi"><span>시계가 멈춘 시각</span><strong>@_eventTimes.ToString("N0")<small> 곳</small></strong><small>1분 단위라면 @_minutes.ToString("N0")번</small></div>
+        <div class="kpi good"><span>확인 횟수 절감</span><strong>@(_saving.ToString("P0"))</strong><small>(1분 × 장비 수) 대비 사건 수</small></div>
+        <div class="kpi"><span>계산 시간</span><strong>@(_elapsedMs < 1 ? "1ms 미만" : $"{_elapsedMs}ms")</strong><small>Lot @(Sim.Fab.Lots.Count)개 · 장비 @(Sim.Fab.Tools.Count)대</small></div>
+    </div>
+
+    @if (_trace is { } t)
+    {
+        <h3 class="g-h3">사건 추적 — Lot @t.LotId</h3>
+        <p>한 Lot이 사건을 따라 어떻게 흘러가는지 처음 @Math.Min(TraceOps, t.Ops.Count)개 Step만 보여 줍니다. <b>배정</b>은 사건이 아니라 사건 처리 뒤 디스패칭에서 내린 결정입니다.</p>
+        <div class="scroll-x">
+            <table class="g-table des-trace">
+                <thead><tr><th>시각</th><th>사건 · 결정</th><th>내용</th></tr></thead>
+                <tbody>
+                    @foreach (var op in t.Ops.Take(TraceOps))
+                    {
+                        <tr>
+                            <td class="r">@Fmt.At(op.QueueEntered)</td>
+                            <td><span class="ev arr">LotArrived</span></td>
+                            <td>@op.StepId Step · <b>@op.ToolGroupId</b> 대기열에 도착</td>
+                        </tr>
+                        <tr>
+                            <td class="r">@Fmt.At(op.Start)</td>
+                            <td><span class="ev dis">배정</span></td>
+                            <td><b>@op.ToolId</b>이(가) 선택 · 대기 @Fmt.Dur(op.WaitTime)@(op.SetupTime > TimeSpan.Zero ? $" · 셋업 {Fmt.Dur(op.SetupTime)}" : "")
+                                @if (op.Reason is { } reason)
+                                {
+                                    <br /><small class="g-note">사유: @reason</small>
+                                }
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="r">@Fmt.At(op.End)</td>
+                            <td><span class="ev fin">ToolFinished</span></td>
+                            <td>가공 @Fmt.Dur(op.ProcessTime) 완료@(op.Interrupted > TimeSpan.Zero ? $" (고장으로 {Fmt.Dur(op.Interrupted)} 멈춤)" : "")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <p class="g-note">이 Lot은 모두 @(t.Ops.Count)개 Step을 거쳐 @Fmt.At(t.Ops[^1].End)에 완료됩니다. 전체 일정은 <a href="simulation">작업 계획</a>의 Gantt에서 볼 수 있습니다.</p>
+    }
+</section>
+
+<section id="x7" class="g-chapter">
+    <h2 class="g-h2"><span class="g-num">7</span>정리</h2>
+    <ul class="g-list">
+        <li><b>DES</b>: 사건이 일어나는 시각으로만 건너뛰는 시뮬레이션. 재진입 · 셋업 · Q-time · 고장이 얽힌 반도체 Fab을 빠르고 설명 가능하게 재현합니다.</li>
+        <li><b>Time Horizon</b>: MES 스냅샷(계획 시작 = 시계 0)에서 출발해 마지막 Lot 완료까지 계획하고, 4시간 버킷으로 묶어 생산 계획을 만들며, 주기마다 새 상태에서 다시 계산합니다.</li>
+        <li><b>APS 속 DES</b>: 한 번의 실행에서 작업 일정 · 생산 계획 · 납기 약속을 함께 만들고, 규칙 비교와 What-if로 여러 번 돌려 가장 좋은 계획을 고릅니다.</li>
+        <li><b>구현</b>: 사건 3종(record) + 우선순위 큐(시각, 순번) + 같은 시각 일괄 처리 뒤 디스패칭 + 규칙 인터페이스 + 고장 건너뛰기(Advance). 결정적이라 같은 입력이면 항상 같은 결과입니다.</li>
+    </ul>
+    <p>더 자세한 구조는 <a href="dev/spec#d4">APS Flow 개발 명세 › 4. Back-End Logic</a>에, 화면별 사용법은 <a href="guide">사용자 가이드</a>에 있습니다.</p>
+</section>
+
+</div>
+
+@code {
+    private static readonly (string Id, string Title)[] Chapters =
+    [
+        ("x1", "1. DES란?"),
+        ("x2", "2. 왜 반도체 APS에 DES인가?"),
+        ("x3", "3. Time Horizon — 계획 기간"),
+        ("x4", "4. APS 흐름 속의 DES"),
+        ("x5", "5. 엔진 구현 — 소스로 보기"),
+        ("x6", "6. 지금 데이터로 본 DES"),
+        ("x7", "7. 정리"),
+    ];
+
+    private static readonly int[] EventXs = [110, 260, 330, 520, 640];
+    private static readonly string[] EventNames = ["Lot 투입", "가공 시작", "가공 완료", "장비 고장", "복구"];
+    private static readonly string[] RuleChips = ["FIFO", "PRIORITY", "SPT", "QTIME", "SETUP", "WEIGHTED"];
+    private const int TraceOps = 4;
+
+    private SimulationResult _result = null!;
+    private int _wip, _buckets, _ops, _events, _eventTimes, _minutes;
+    private double _saving;
+    private long _elapsedMs;
+    private (string LotId, List<OperationRecord> Ops)? _trace;
+
+    protected override void OnInitialized()
+    {
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        _result = Sim.Run("WEIGHTED");
+        _elapsedMs = sw.ElapsedMilliseconds;
+
+        _wip = Sim.Fab.Lots.Count(l => l.IsWip);
+        _buckets = Math.Max(1, (int)Math.Ceiling(_result.Makespan / TimeSpan.FromHours(4)));
+        _ops = _result.Operations.Count;
+        _events = _ops * 2 + Sim.Fab.Downtimes.Count; // LotArrived + ToolFinished + ToolUp
+        _eventTimes = _result.Operations.Select(o => o.QueueEntered)
+            .Concat(_result.Operations.Select(o => o.End))
+            .Concat(Sim.Fab.Downtimes.Select(d => d.End))
+            .Distinct().Count();
+        _minutes = (int)Math.Ceiling(_result.Makespan.TotalMinutes);
+        var checks = (double)_minutes * Sim.Fab.Tools.Count;
+        _saving = checks == 0 ? 0 : 1 - _events / checks;
+
+        // 추적할 Lot: 새로 투입한 Lot 중 셋업과 대기가 있는 Lot (없으면 첫 Lot)
+        var byLot = _result.Operations.GroupBy(o => o.LotId)
+            .ToDictionary(g => g.Key, g => g.OrderBy(o => o.Start).ToList());
+        var pick = _result.Lots.Where(l => !l.IsWip).OrderBy(l => l.ReleaseTime).ThenBy(l => l.LotId, StringComparer.Ordinal)
+            .Select(l => l.LotId)
+            .FirstOrDefault(id => byLot.TryGetValue(id, out var ops) && ops.Take(TraceOps).Any(o => o.SetupTime > TimeSpan.Zero) && ops.Take(TraceOps).Any(o => o.WaitTime > TimeSpan.Zero))
+            ?? byLot.Keys.Order(StringComparer.Ordinal).FirstOrDefault();
+        if (pick is not null)
+            _trace = (pick, byLot[pick]);
+    }
+
+    private static RenderFragment Node(double x, double y, double w, double h, string title, string subtitle, string color) => __builder =>
+    {
+        <g>
+            <rect x="@x" y="@y" width="@w" height="@h" rx="10" fill="@color" />
+            <text x="@(x + w / 2)" y="@(y + h / 2 - 4)" fill="#fff" font-size="14" font-weight="700" text-anchor="middle">@title</text>
+            <text x="@(x + w / 2)" y="@(y + h / 2 + 15)" fill="#e6edf7" font-size="11" text-anchor="middle">@subtitle</text>
+        </g>
+    };
+
+    private static RenderFragment Box(double x, double y, double w, double h, string title, string subtitle) => __builder =>
+    {
+        <g>
+            <rect x="@x" y="@y" width="@w" height="@h" rx="8" fill="#fff" stroke="#9aa6b6" />
+            <text x="@(x + w / 2)" y="@(y + h / 2 - 3)" font-size="13" font-weight="700" fill="#14213a" text-anchor="middle">@title</text>
+            <text x="@(x + w / 2)" y="@(y + h / 2 + 14)" font-size="10.5" fill="#5b6b82" text-anchor="middle">@subtitle</text>
+        </g>
+    };
+
+    private static RenderFragment Code(string source, string body) => __builder =>
+    {
+        <div class="des-code">
+            <div class="des-src">APSFlow.Engine/@source</div>
+            <pre class="g-code">@body</pre>
+        </div>
+    };
+
+    private const string SnipEvents =
+"""
+private abstract record SimEvent;
+private sealed record LotArrived(Lot Lot) : SimEvent;
+private sealed record ToolFinished(Tool Tool, Lot Lot, TimeSpan QueueEntered, TimeSpan Start,
+                                   TimeSpan SetupTime, DispatchReason? Reason, TimeSpan Interrupted) : SimEvent;
+private sealed record ToolUp(Tool Tool) : SimEvent;
+""";
+
+    private const string SnipQueue =
+"""
+var events = new PriorityQueue<SimEvent, (TimeSpan Time, long Seq)>();
+long seq = 0; // 같은 시각이면 먼저 예약된 이벤트부터
+void Schedule(TimeSpan time, SimEvent e) => events.Enqueue(e, (time, seq++));
+
+foreach (var lot in lots)
+    Schedule(lot.ReleaseTime, new LotArrived(lot));     // 투입 (재공 Lot은 0)
+foreach (var d in _model.Downtimes)
+    Schedule(d.End, new ToolUp(/* 정지가 끝나는 장비 */));
+""";
+
+    private const string SnipLoop =
+"""
+while (events.TryPeek(out _, out var next))
+{
+    var now = next.Time;                       // 시계를 다음 사건 시각으로 건너뜀
+    var touchedGroups = new HashSet<string>();
+
+    // 1) 현재 시각의 이벤트를 모두 처리
+    while (events.TryPeek(out _, out var key) && key.Time == now)
+    {
+        switch (events.Dequeue())
+        {
+            case LotArrived(var lot):          // 현재 Step의 장비 그룹 대기열에 추가 (Q-time 마감 계산)
+                queues[lot.CurrentStep!.ToolGroupId].Add(new QueuedLot(lot, now, QTimeDeadline(lot)));
+                touchedGroups.Add(lot.CurrentStep!.ToolGroupId);
+                break;
+
+            case ToolUp(var upTool):           // 정지 끝 → 다시 배정 대상
+                touchedGroups.Add(upTool.ToolGroupId);
+                break;
+
+            case ToolFinished(var tool, var lot, ...):
+                operations.Add(new OperationRecord(...));   // 작업 기록 = Gantt 한 칸
+                idleTools[tool.ToolGroupId].Add(tool);      // 장비는 다시 빈 상태
+                lot.CompleteStep();
+                if (lot.Status != LotStatus.Completed)
+                    Schedule(now, new LotArrived(lot));     // 같은 시각에 다음 Step 대기열로
+                break;
+        }
+    }
+
+    // 2) 변화가 있었던 장비 그룹만 디스패칭 (모델 등록 순서 → 결과가 항상 같음)
+    foreach (var group in _model.ToolGroups.Where(g => touchedGroups.Contains(g.Id)))
+        Dispatch(group.Id, now);
+}
+""";
+
+    private const string SnipDispatch =
+"""
+foreach (var tool in idle.OrderBy(t => idleSince[t.Id]).ThenBy(t => t.Id))   // 가장 오래 쉰 장비부터
+{
+    if (queue.Count == 0) break;
+    if (windows.Any(w => w.Start <= now && now < w.End)) continue;            // 정지 중 → ToolUp 때 다시
+
+    // 다가오는 PM 전에 끝낼 수 있는 Lot만 후보
+    var nextPm = windows.FirstOrDefault(w => w.Kind == DowntimeKind.Scheduled && w.Start >= now);
+    if (nextPm is not null)
+        candidates = queue.Where(q => now + SetupFor(q.Lot, tool) + q.Lot.CurrentStep!.ProcessTime
+                                     <= nextPm.Start).ToList();
+
+    var picked = _rule.Select(candidates, new DispatchContext(now, tool, currentSetup[tool.Id]));
+    queue.Remove(picked);
+    idle.Remove(tool);
+
+    var setupTime = SetupFor(picked.Lot, tool);                                // 셋업 키가 바뀌면 셋업 시간
+    var finish = Advance(now, setupTime + step.ProcessTime, breakdowns);       // 고장 구간은 멈췄다가 이어서
+    Schedule(finish, new ToolFinished(tool, picked.Lot, picked.ArrivalTime, now, setupTime, reason, interrupted));
+}
+""";
+
+    private const string SnipRule =
+"""
+public interface IDispatchRule
+{
+    string Name { get; }
+
+    /// <summary>대기열(항상 1개 이상)에서 이 장비가 다음에 처리할 Lot을 고른다.</summary>
+    QueuedLot Select(IReadOnlyList<QueuedLot> queue, DispatchContext context);
+}
+""";
+
+    private const string SnipAdvance =
+"""
+internal static TimeSpan Advance(TimeSpan start, TimeSpan work, IReadOnlyList<Downtime> breakdowns)
+{
+    var cursor = start;
+    var remaining = work;
+    foreach (var w in breakdowns.Where(w => w.End > start).OrderBy(w => w.Start))
+    {
+        if (w.Start >= cursor + remaining)
+            break;                                  // 작업이 고장 전에 끝남
+        if (w.Start > cursor)
+            remaining -= w.Start - cursor;          // 고장 전까지 한 만큼 빼고
+        cursor = w.End > cursor ? w.End : cursor;   // 고장이 끝난 시각부터 다시
+    }
+    return cursor + remaining;
+}
+""";
+
+    private const string SnipPlan =
+"""
+public static ProductionPlan From(SimulationResult result, TimeSpan bucketSize)
+{
+    var count = Math.Max(1, (int)Math.Ceiling(result.Makespan / bucketSize));   // 수평선을 버킷으로 나눔
+    int BucketOf(TimeSpan t) => Math.Min(count - 1, (int)(t / bucketSize));
+
+    for (var b = 0; b < count; b++)
+    {
+        var ops = result.Operations.Where(o => BucketOf(o.End) == b).ToList();
+        buckets.Add(new PlanBucket(b, bucketSize * b, bucketSize * (b + 1),
+            In: result.Lots.Count(l => !l.IsWip && BucketOf(l.ReleaseTime) == b),  // 재공 Lot은 이미 투입됨
+            Out: result.Lots.Count(l => BucketOf(l.CompletionTime) == b),
+            Moves: ops.Count,
+            WipAtEnd: result.Lots.Count(l => l.ReleaseTime < end && l.CompletionTime > end), ...));
+    }
+}
+""";
+}
