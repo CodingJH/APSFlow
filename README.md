@@ -6,11 +6,11 @@
 
 | 생산 계획 대시보드 | 작업 계획 (Gantt + 선택 사유) |
 |---|---|
-| ![대시보드](docs/dashboard.jpg) | ![작업 계획](docs/web.jpg) |
+| ![대시보드](docs/dashboard.png) | ![작업 계획](docs/web.png) |
 | **ERP·MES 연계** | **납기 지연 원인 + Lot 이력** |
-| ![ERP·MES 연계](docs/integration.jpg) | ![지연 원인](docs/delay.jpg) |
+| ![ERP·MES 연계](docs/integration.png) | ![지연 원인](docs/delay.png) |
 | **What-if 실험 설계** | **What-if 돌발 상황 대응** |
-| ![실험 설계](docs/whatif.jpg) | ![돌발 상황 대응](docs/disruption.jpg) |
+| ![실험 설계](docs/whatif.png) | ![돌발 상황 대응](docs/disruption.png) |
 
 ## 주요 기능
 
