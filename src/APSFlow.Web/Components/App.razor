@@ -5,7 +5,39 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <base href="/" />
+    <meta name="description" content="반도체 Fab 주문을 어떤 장비에서 어떤 순서로 만들지 계획하는 APS(Advanced Planning &amp; Scheduling) 시뮬레이터. 디스패칭 규칙 비교, 간트 차트, 긴급 주문 · 장비 고장 What-if 시뮬레이션을 웹에서 바로 체험해 보세요." />
+    <meta name="theme-color" content="#14213a" />
+    @* 링크 공유 미리보기 (카카오톡 · 링크드인 · 슬랙 등) *@
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="APSFlow" />
+    <meta property="og:locale" content="ko_KR" />
+    <meta property="og:title" content="APSFlow · 반도체 Fab 계획 · 스케줄링 시뮬레이터" />
+    <meta property="og:description" content="주문에서 생산까지, 흐름을 계획합니다. 디스패칭 규칙 비교 · What-if 시뮬레이션 · 간트 차트를 웹에서 바로 체험해 보세요." />
+    <meta property="og:url" content="https://apsflow.com/" />
+    <meta property="og:image" content="https://apsflow.com/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="APSFlow 로고와 생산 계획 대시보드 화면" />
+    <meta name="twitter:card" content="summary_large_image" />
+    @* 검색엔진용 구조화 데이터: 웹 애플리케이션 *@
+    <script type="application/ld+json">
+    {
+      "@@context": "https://schema.org",
+      "@@type": "WebApplication",
+      "name": "APSFlow",
+      "url": "https://apsflow.com/",
+      "image": "https://apsflow.com/og-image.png",
+      "description": "반도체 Fab 계획 · 스케줄링(APS) 시뮬레이터. 디스패칭 규칙 비교, 간트 차트, What-if 시뮬레이션.",
+      "applicationCategory": "BusinessApplication",
+      "operatingSystem": "Web",
+      "inLanguage": "ko",
+      "offers": { "@@type": "Offer", "price": "0", "priceCurrency": "KRW" }
+    }
+    </script>
     <link rel="icon" type="image/svg+xml" href="@Assets["favicon.svg"]" />
+    <link rel="icon" type="image/png" sizes="48x48" href="icon-48.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
     <ResourcePreloader />
     <link rel="stylesheet" href="@Assets["app.css"]" />
     <link rel="stylesheet" href="@Assets["APSFlow.Web.styles.css"]" />
