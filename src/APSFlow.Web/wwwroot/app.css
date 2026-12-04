@@ -1048,7 +1048,7 @@ input.short { width: 72px; }
 /* ───────── 회원 : 로그인 버튼 · 인사 (상단 바 · 왼쪽 메뉴) ───────── */
 .account-box { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .account-hello { color: inherit; text-decoration: none; font-size: var(--fs-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.account-hello:hover { text-decoration: underline; }
+.account-hello:hover { text-decoration: underline; text-underline-offset: 3px; }
 .btn-account {
     display: inline-flex; align-items: center; gap: 5px; line-height: 1; min-height: 36px; padding: 0 12px; border-radius: 8px;
     font-size: var(--fs-sm); white-space: nowrap; cursor: pointer; text-decoration: none; background: none;
@@ -1056,12 +1056,18 @@ input.short { width: 72px; }
 .btn-account .icon, .help-toggle .icon { display: block; }
 .account-top { margin-left: auto; color: #c6d0dd; }
 .account-top + .help-toggle { margin-left: 0; }
-.account-top .btn-account { border: 1px solid #3a475a; color: #c6d0dd; }
-.account-top .btn-account:hover { border-color: #5a6b82; color: #fff; }
-.account-top .btn-login { background: var(--accent); border-color: var(--accent); color: #fff; }
+.account-top .btn-account { border: 1px solid var(--accent); background: var(--accent); color: #fff; }
+.account-top .btn-account:hover { filter: brightness(1.1); }
 .account-top .account-hello { display: none; max-width: 220px; }
-.account-side { justify-content: space-between; padding: 8px 10px; margin: -4px 0 12px; border: 1px solid var(--line); border-radius: 8px; background: #f7f9fb; }
-.account-side .btn-account { border: 1px solid var(--line); background: #fff; color: var(--text); min-height: 32px; padding: 0 10px; font-size: var(--fs-xs); }
+.account-top .hello-br, .account-top .btn-myinfo { display: none; }
+.account-actions { display: flex; align-items: center; gap: 6px; }
+/* 왼쪽 메뉴 : 상자 없이 인사 두 줄 + 내 정보 · 로그아웃, 아래 구분선으로 메뉴와 나눈다 */
+.account-side { padding: 4px 0 12px; margin: -4px 0 12px; border-bottom: 1px solid var(--line); }
+/* 내 정보(a)와 로그아웃(button)이 같은 모양 : 내 정보가 받는 메뉴 링크(.sidenav a) 모양에 맞춘다 */
+.account-side .account-actions { gap: 4px; }
+.account-side .btn-account { appearance: none; gap: 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--text); min-height: 32px; padding: 0 8px; font-size: var(--fs-xs); text-align: start; }
+.account-side .btn-account .icon { color: var(--muted); }
+.account-side .btn-account:hover { background: #eef2f7; }
 .account-side .btn-login { flex: 1; justify-content: center; background: var(--accent); border-color: var(--accent); color: #fff; min-height: 36px; font-size: var(--fs-sm); }
 .account-side:has(.btn-login) { padding: 0; border: 0; background: none; }
 @media (min-width: 768px) {
@@ -1143,4 +1149,4 @@ input.short { width: 72px; }
 /* 상단 바 안에서 연 팝업은 상단 바의 흰 글자색을 물려받지 않게 */
 .topbar .modal-backdrop { color: var(--text); font-size: var(--fs); }
 .account-side { flex-wrap: wrap; row-gap: 6px; }
-.account-side .account-hello { flex: 1 1 100%; color: var(--text); display: block; }
+.account-side .account-hello { flex: 1 1 100%; color: var(--text); display: block; white-space: normal; line-height: 1.5; }

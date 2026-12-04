@@ -6,8 +6,11 @@
 <div class="account-box @Class">
     @if (User.IsSignedIn)
     {
-        <a class="account-hello" href="account" title="내 정보">안녕하세요, <b>@User.Name</b>님.</a>
-        <button type="button" class="btn-account" @onclick="() => _confirm = true"><Icon Name="logout" Size="15" />로그아웃</button>
+        <a class="account-hello" href="account" title="내 정보">안녕하세요,<br class="hello-br" /> <b>@User.Name</b>님.</a>
+        <div class="account-actions">
+            <a class="btn-account btn-myinfo" href="account"><Icon Name="user" Size="15" />내 정보</a>
+            <button type="button" class="btn-account" @onclick="() => _confirm = true"><Icon Name="logout" Size="15" />로그아웃</button>
+        </div>
     }
     else
     {
@@ -18,7 +21,7 @@
 @if (_confirm)
 {
     <DetailModal Title="로그아웃" OnClose="() => _confirm = false">
-        <p class="modal-text">로그아웃 하시겠습니까?</p>
+        <p class="modal-text">APSFlow를 이용해 주셔서 감사합니다.<br />로그아웃 하시겠습니까?</p>
         <div class="modal-actions">
             <button type="button" class="btn" @onclick="() => _confirm = false">취소</button>
             <button type="button" class="btn primary" @onclick="SignOut">로그아웃</button>
