@@ -1,5 +1,24 @@
-﻿@page "/not-found"
+@page "/not-found"
+@using Microsoft.AspNetCore.Diagnostics
 @layout MainLayout
+@inject NavigationManager Nav
 
-<h3>Not Found</h3>
-<p>Sorry, the content you are looking for does not exist.</p>
+<PageTitle>페이지를 찾을 수 없습니다 · APSFlow</PageTitle>
+
+<ErrorView Code="404" Title="페이지를 찾을 수 없습니다"
+           Description="주소가 바뀌었거나 없는 화면입니다. 주소를 다시 확인하거나 아래에서 메뉴를 찾아 주세요."
+           Path="@_path" />
+
+@code {
+    [CascadingParameter] private HttpContext? HttpContext { get; set; }
+
+    private string? _path;
+
+    protected override void OnInitialized()
+    {
+        // 서버가 다시 실행한 404(없는 주소를 직접 연 경우)면 원래 주소, 화면 안에서 이동한 경우면 지금 주소
+        _path = HttpContext?.Features.Get<IStatusCodeReExecuteFeature>()?.OriginalPath
+                ?? "/" + Nav.ToBaseRelativePath(Nav.Uri).Split('?', '#')[0];
+        if (_path is "/not-found") _path = null;
+    }
+}

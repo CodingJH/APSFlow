@@ -1,0 +1,17 @@
+@page "/access-denied"
+@layout MainLayout
+
+@* 권한이 필요한 화면의 주소를 직접 열었을 때 쿠키 인증이 보내는 곳 (403 안내). 화면 안에서 이동했을 때는 Routes의 NotAuthorized가 같은 안내를 보여 준다. *@
+
+<RedirectToLogin Target="@ReturnUrl" />
+
+@code {
+    [CascadingParameter] private HttpContext? HttpContext { get; set; }
+    [SupplyParameterFromQuery] public string? ReturnUrl { get; set; }
+
+    protected override void OnInitialized()
+    {
+        if (HttpContext is { Response.HasStarted: false })
+            HttpContext.Response.StatusCode = StatusCodes.Status403Forbidden;
+    }
+}

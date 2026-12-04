@@ -1,0 +1,115 @@
+@* 오류 화면 공통 틀 (404 없는 주소 · 403 권한 없음 · 500 서버 오류). 메뉴 검색과 자주 찾는 화면으로 바로 이동할 수 있게 한다. *@
+@inject SiteContent Site
+@inject CurrentUser User
+
+<section class="err-view">
+    <div class="err-head">
+        <img class="err-logo" src="favicon.svg" alt="" />
+        <span class="err-code">@Code</span>
+    </div>
+    <h1 class="err-title">@Title</h1>
+    <p class="err-desc">@Description</p>
+    @if (!string.IsNullOrEmpty(Path))
+    {
+        <p class="err-path">요청한 주소 : <code>@Path</code></p>
+    }
+    @if (Suggestion is { } s)
+    {
+        <p class="err-suggest"><a href="@s.Href"><Icon Name="@s.Icon" Size="16" /><b>@s.Title</b></a>을(를) 찾으셨나요?</p>
+    }
+
+    @if (Actions is not null)
+    {
+        <div class="err-actions">@Actions</div>
+    }
+    else
+    {
+        <div class="err-actions">
+            <a class="btn primary" href="">첫 화면으로</a>
+            <button type="button" class="btn" onclick="history.back()">이전 화면</button>
+        </div>
+    }
+
+    @if (ShowSearch)
+    {
+        <div class="err-search">
+            <input class="menu-search" placeholder="메뉴 찾기 (예 : 지연, PM)" @bind="_query" @bind:event="oninput" aria-label="메뉴 찾기" />
+            <div class="err-links">
+                @foreach (var item in Links)
+                {
+                    <a href="@item.Href"><Icon Name="@item.Icon" Size="16" />@item.Title</a>
+                }
+                @if (!Links.Any())
+                {
+                    <span class="muted">찾는 메뉴가 없습니다.</span>
+                }
+            </div>
+            @if (string.IsNullOrWhiteSpace(_query))
+            {
+                <p class="muted err-hint">자주 찾는 화면입니다. 검색어를 넣으면 메뉴 전체에서 찾습니다.</p>
+            }
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(RequestId))
+    {
+        <p class="muted err-foot">요청 번호 : <code>@RequestId</code></p>
+    }
+    <p class="muted err-foot">계속 문제가 되면 <a href="support">고객지원 › 문의</a>로 알려 주세요.@(string.IsNullOrEmpty(RequestId) ? "" : " 요청 번호를 함께 적어 주시면 원인을 찾는 데 도움이 됩니다.")</p>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public string Code { get; set; } = "";
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter, EditorRequired] public string Description { get; set; } = "";
+    /// <summary>요청한 주소 (404에서 보여 주고, 비슷한 메뉴를 추천하는 데 쓴다).</summary>
+    [Parameter] public string? Path { get; set; }
+    [Parameter] public string? RequestId { get; set; }
+    [Parameter] public bool ShowSearch { get; set; } = true;
+    /// <summary>기본 버튼(첫 화면으로 · 이전 화면) 대신 쓸 버튼.</summary>
+    [Parameter] public RenderFragment? Actions { get; set; }
+
+    private string _query = "";
+
+    /// <summary>자주 찾는 화면 (검색어가 없을 때).</summary>
+    private static readonly string[] Popular = ["", "simulation", "whatif", "guide"];
+
+    private IEnumerable<MenuItem> Links => string.IsNullOrWhiteSpace(_query)
+        ? Popular.Select(Site.ByHref).OfType<MenuItem>().Where(Site.IsVisible)
+        : Site.Search(_query, User.IsAdmin).Take(8);
+
+    /// <summary>요청한 주소와 철자가 가장 비슷한 메뉴 (오타 정도의 차이일 때만).</summary>
+    private MenuItem? Suggestion
+    {
+        get
+        {
+            var p = Path?.Split('?', '#')[0].Trim('/').ToLowerInvariant();
+            if (string.IsNullOrEmpty(p))
+                return null;
+            var best = Site.Search("", User.IsAdmin)
+                .Where(i => i.Href.Length > 0)
+                .Select(i => (Item: i, D: Distance(p, i.Href.ToLowerInvariant())))
+                .MinBy(x => x.D);
+            return best.Item is not null && best.D <= Math.Max(2, best.Item.Href.Length / 3) ? best.Item : null;
+        }
+    }
+
+    /// <summary>편집 거리 (글자 몇 개를 고치면 같아지는가).</summary>
+    private static int Distance(string a, string b)
+    {
+        var d = new int[b.Length + 1];
+        for (var j = 0; j <= b.Length; j++) d[j] = j;
+        for (var i = 1; i <= a.Length; i++)
+        {
+            var prev = d[0];
+            d[0] = i;
+            for (var j = 1; j <= b.Length; j++)
+            {
+                var tmp = d[j];
+                d[j] = Math.Min(Math.Min(d[j] + 1, d[j - 1] + 1), prev + (a[i - 1] == b[j - 1] ? 0 : 1));
+                prev = tmp;
+            }
+        }
+        return d[b.Length];
+    }
+}

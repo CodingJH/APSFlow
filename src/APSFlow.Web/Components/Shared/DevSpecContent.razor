@@ -244,7 +244,7 @@
             <tr><th>PageHeading · Icon</th><td>Href / Name, Size</td><td>메뉴 정의의 제목을 h1·탭 제목으로, 단색 SVG 아이콘</td></tr>
             <tr><th>CountryCodePicker</th><td>Value, ValueChanged</td><td>검색 가능한 국가번호 선택 (문의 · 회원가입 화면)</td></tr>
             <tr><th>PageIntro</th><td>Href, ChildContent</td><td>화면 제목 아래 설명. 홈페이지 관리의 덮어쓰기(page.{href}.sub)가 있으면 그것을, 없으면 기본 문구(ChildContent)를 보이고, 안내 상자(page.{href}.note)를 덧붙임. 기본 문구는 tools/gen-page-defaults.pl이 PageDefaults.cs로 뽑아 관리 화면에 보여 줌</td></tr>
-            <tr><th>RedirectToLogin</th><td>-</td><td>[Authorize] 화면에 손님이 들어오면 /login?returnUrl=로 보냄 (로그인했지만 권한이 없으면 안내)</td></tr>
+            <tr><th>RedirectToLogin · ErrorView</th><td>-</td><td>[Authorize] 화면의 권한 없음(403) 안내 : 주소를 직접 열면 쿠키 인증이 /access-denied?ReturnUrl=로 보내고(상태 코드 403), 화면 안에서 이동하면 Routes의 NotAuthorized가 같은 안내를 보여 줌. 손님은 로그인 버튼(/login?returnUrl=), 로그인했지만 권한이 없으면 권한 없음. ErrorView = 404 · 403 · 500 공통 틀(코드, 설명, 요청한 주소와 비슷한 메뉴 추천(편집 거리), 메뉴 검색, 자주 찾는 화면, 요청 번호)</td></tr>
         </tbody>
     </table>
 

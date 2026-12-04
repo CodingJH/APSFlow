@@ -25,8 +25,9 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
         options.ExpireTimeSpan = TimeSpan.FromHours(8);
         options.SlidingExpiration = true;
-        options.LoginPath = "/login";
-        options.AccessDeniedPath = "/login";
+        // 주소를 직접 연 권한 없는 화면 : 말없이 로그인으로 보내지 않고 403 안내(로그인 버튼 또는 권한 없음)를 보여 준다
+        options.LoginPath = "/access-denied";
+        options.AccessDeniedPath = "/access-denied";
         options.Events.OnValidatePrincipal = async context =>
         {
             var members = context.HttpContext.RequestServices.GetRequiredService<MemberService>();

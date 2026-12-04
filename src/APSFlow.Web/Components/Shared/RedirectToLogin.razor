@@ -1,18 +1,34 @@
-@* 권한이 없는 화면에 들어오면 로그인 화면으로 보낸다 (로그인한 회원이면 권한 없음 안내) *@
+@* 권한이 없는 화면 (403). 로그인하지 않았으면 로그인을, 로그인했지만 권한이 없으면(관리자 화면) 권한 없음을 안내한다. *@
 @inject NavigationManager Nav
 @inject CurrentUser User
 
+<PageTitle>@(User.IsSignedIn ? "접근 권한이 없습니다" : "로그인이 필요합니다") · APSFlow</PageTitle>
+
 @if (User.IsSignedIn)
 {
-    <h1 class="page-title">접근 권한이 없습니다</h1>
-    <p class="sub">이 화면은 관리자만 볼 수 있습니다.</p>
-    <a class="btn" href="">처음으로</a>
+    <ErrorView Code="403" Title="접근 권한이 없습니다"
+               Description="이 화면은 관리자만 볼 수 있습니다. 권한이 필요하면 고객지원 › 문의로 요청해 주세요."
+               Path="@TargetPath" />
+}
+else
+{
+    <ErrorView Code="403" Title="로그인이 필요한 화면입니다"
+               Description="@(IsAdminPath ? "관리자 계정으로 로그인하면 이 화면을 볼 수 있습니다." : "로그인하면 이 화면을 볼 수 있습니다.")"
+               Path="@TargetPath">
+        <Actions>
+            <a class="btn primary" href="@($"login?returnUrl={Uri.EscapeDataString(TargetPath)}")"><Icon Name="login" Size="16" />로그인</a>
+            <a class="btn" href="">첫 화면으로</a>
+        </Actions>
+    </ErrorView>
 }
 
 @code {
-    protected override void OnInitialized()
-    {
-        if (!User.IsSignedIn)
-            Nav.NavigateTo($"login?returnUrl={Uri.EscapeDataString("/" + Nav.ToBaseRelativePath(Nav.Uri))}");
-    }
+    /// <summary>들어가려던 화면 (비우면 지금 주소).</summary>
+    [Parameter] public string? Target { get; set; }
+
+    private string TargetPath =>
+        Target is { Length: > 1 } t && t.StartsWith('/') && !t.StartsWith("//") && !t.StartsWith("/\\")
+            ? t : "/" + Nav.ToBaseRelativePath(Nav.Uri).Split('#')[0];
+
+    private bool IsAdminPath => TargetPath.StartsWith("/admin", StringComparison.OrdinalIgnoreCase);
 }

@@ -1155,3 +1155,24 @@ input.short { width: 72px; }
 .topbar .modal-backdrop { color: var(--text); font-size: var(--fs); }
 .account-side { flex-wrap: wrap; row-gap: 6px; }
 .account-side .account-hello { flex: 1 1 100%; color: var(--text); display: block; white-space: normal; line-height: 1.5; }
+
+/* ───────── 오류 화면 (404 · 403 · 500, Shared/ErrorView) ───────── */
+.err-view { max-width: 560px; margin: 24px auto; text-align: center; }
+.err-head { display: inline-flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.err-logo { width: 44px; height: 44px; display: block; }
+.err-code { font-size: 44px; font-weight: 800; line-height: 1; color: #16233a; letter-spacing: -.5px; }
+.err-title { margin: 6px 0 8px; font-size: 22px; }
+.err-desc { margin: 0 0 8px; color: var(--muted); line-height: 1.7; word-break: keep-all; }
+.err-path { margin: 0 0 8px; font-size: var(--fs-sm); color: var(--muted); }
+.err-path code { overflow-wrap: anywhere; }
+.err-suggest { margin: 0 0 8px; }
+.err-suggest a { display: inline-flex; align-items: center; gap: 4px; color: var(--accent); text-decoration: none; }
+.err-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 16px 0 20px; }
+.err-search { text-align: left; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
+.err-search .menu-search { margin-bottom: 10px; }
+.err-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.err-links a { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; color: var(--text); text-decoration: none; font-size: var(--fs-sm); background: #fff; }
+.err-links a:hover { background: #eef2f7; }
+.err-links a .icon { color: var(--muted); }
+.err-hint { margin: 10px 0 0; font-size: var(--fs-xs); }
+.err-foot { margin: 14px 0 0; font-size: var(--fs-xs); }
