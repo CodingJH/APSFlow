@@ -134,7 +134,7 @@ public class MemberRepositoryTests
             "KR", "+82", "01012345678", null, null, null, null, null, null, "t1", "p1"));
         try
         {
-            // 승인 전: 비밀번호가 맞으면 승인 대기, 틀리면 구분 없이 실패
+            // 승인 전 : 비밀번호가 맞으면 승인 대기, 틀리면 구분 없이 실패
             Assert.Equal(LoginOutcome.Pending, members.Authenticate(email, password).Outcome);
             Assert.Equal(LoginOutcome.Invalid, members.Authenticate(email, "Wrong#123").Outcome);
             Assert.Equal(LoginOutcome.Invalid, members.Authenticate("nobody-" + email, password).Outcome);

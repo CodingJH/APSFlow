@@ -19,8 +19,8 @@ public enum FactorKind
 }
 
 /// <summary>
-/// 실험 요인(Factor): 시나리오의 한 항목을 숫자 수준(Level)으로 바꾼다.
-/// 예: "ETCH 장비 수" 요인의 수준 1, 2, 3.
+/// 실험 요인(Factor) : 시나리오의 한 항목을 숫자 수준(Level)으로 바꾼다.
+/// 예 : "ETCH 장비 수" 요인의 수준 1, 2, 3.
 /// Min~Max는 허용 범위, Step은 기본 간격, BaseValue는 기준 정보의 현재 값.
 /// </summary>
 public sealed record WhatIfFactor(
@@ -78,7 +78,7 @@ public sealed record WhatIfFactor(
         new(source) { [key] = value };
 }
 
-/// <summary>요인의 수준 지정: 값 목록(List) 또는 최소~최대를 일정 간격으로(Range).</summary>
+/// <summary>요인의 수준 지정 : 값 목록(List) 또는 최소~최대를 일정 간격으로(Range).</summary>
 public abstract record LevelSpec
 {
     public abstract IReadOnlyList<double> Values { get; }
@@ -116,17 +116,17 @@ public abstract record LevelSpec
         {
             var parts = text.Split('~', ':');
             if (parts.Length != 3)
-                throw new FormatException("Range 형식: 최소~최대:간격 (예: 10~40:10)");
+                throw new FormatException("Range 형식 : 최소~최대:간격 (예 : 10~40:10)");
             return new Range(D(parts[0]), D(parts[1]), D(parts[2]));
         }
         var items = text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(D).ToList();
         if (items.Count == 0)
-            throw new FormatException("수준 값을 하나 이상 입력하세요 (예: 1, 2, 3).");
+            throw new FormatException("수준 값을 하나 이상 입력하세요 (예 : 1, 2, 3).");
         return new List(items);
     }
 }
 
-/// <summary>실험 설계: 기준 시나리오 + (요인, 수준) 목록. 모든 수준 조합을 실행한다 (Full Factorial).</summary>
+/// <summary>실험 설계 : 기준 시나리오 + (요인, 수준) 목록. 모든 수준 조합을 실행한다 (Full Factorial).</summary>
 public sealed record ExperimentDesign(Scenario Base, IReadOnlyList<(WhatIfFactor Factor, LevelSpec Levels)> Factors)
 {
     public const int MaxRuns = 500;
@@ -198,7 +198,7 @@ public static class ExperimentRunner
 
     public static KpiSet Evaluate(FabModel baseModel, Scenario scenario) => KpiSet.From(Simulate(baseModel, scenario));
 
-    /// <summary>시나리오를 적용한 모델로 시뮬레이션 (frozen: 이전 계획에서 고정할 작업).</summary>
+    /// <summary>시나리오를 적용한 모델로 시뮬레이션 (frozen : 이전 계획에서 고정할 작업).</summary>
     public static SimulationResult Simulate(FabModel baseModel, Scenario scenario, FrozenPlan? frozen = null) =>
         new Simulator(scenario.Build(baseModel), scenario.CreateRule(), frozen).Run();
 }

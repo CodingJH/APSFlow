@@ -6,15 +6,15 @@ public enum IssueSeverity { Error, Warning, Info }
 
 /// <summary>기준 정보 점검 결과 한 건.</summary>
 /// <param name="Category">분류 (구조, 셋업, Q-time, 납기, 공정 시간, Capacity).</param>
-/// <param name="Target">문제가 있는 대상 (예: "Route LOGIC-A / S30→S40").</param>
+/// <param name="Target">문제가 있는 대상 (예 : "Route LOGIC-A / S30→S40").</param>
 /// <param name="Suggestion">수정 제안.</param>
 public sealed record DataIssue(IssueSeverity Severity, string Category, string Target, string Message, string Suggestion);
 
 /// <summary>
-/// 기준 정보 Health Check: 시뮬레이션을 돌리기 전에 기준 정보의 오류와 이상을 찾는다.
+/// 기준 정보 Health Check : 시뮬레이션을 돌리기 전에 기준 정보의 오류와 이상을 찾는다.
 /// 계획 결과가 이상할 때 원인의 상당수는 엔진이 아니라 기준 정보(빠진 값, 모순된 제약, 잘못 입력된 숫자)에 있다.
 ///   - Error  : 이대로는 실행할 수 없거나 결과가 의미 없음 (참조 오류, 지킬 수 없는 제약)
-///   - Warning: 실행은 되지만 확인이 필요함 (설정 누락 의심, 이상치, Capacity 부족)
+///   - Warning : 실행은 되지만 확인이 필요함 (설정 누락 의심, 이상치, Capacity 부족)
 ///   - Info   : 참고 (사용되지 않는 데이터 등)
 /// </summary>
 public static class DataHealthCheck
@@ -67,7 +67,7 @@ public static class DataHealthCheck
                 var setup = toStep.SetupKey is not null && groups.TryGetValue(toStep.ToolGroupId, out var g) ? g.SetupTime : TimeSpan.Zero;
                 if (between + setup > q.Limit)
                     Add(IssueSeverity.Error, "Q-time", target,
-                        $"제한 {q.Limit.TotalMinutes:0}분이 대기 없이도 필요한 시간({(between + setup).TotalMinutes:0}분: 중간 공정 + 셋업)보다 짧아 지킬 수 없습니다.",
+                        $"제한 {q.Limit.TotalMinutes:0}분이 대기 없이도 필요한 시간({(between + setup).TotalMinutes:0}분 : 중간 공정 + 셋업)보다 짧아 지킬 수 없습니다.",
                         $"제한을 {(between + setup).TotalMinutes:0}분 이상으로 늘리세요.");
                 else if (between + setup > q.Limit * 0.8)
                     Add(IssueSeverity.Warning, "Q-time", target,
@@ -90,7 +90,7 @@ public static class DataHealthCheck
                     $"납기 여유가 남은 순수 공정 시간의 {(due - l.ReleaseTime) / raw:0.0}배로 매우 촉박합니다.", "대기 없이 흘러야만 지킬 수 있습니다. 우선순위를 높이거나 납기를 협의하세요.");
         }
 
-        // 5) 공정 시간 이상치: 같은 장비 그룹 Step들의 중앙값보다 3배 이상 길거나 1/3 이하
+        // 5) 공정 시간 이상치 : 같은 장비 그룹 Step들의 중앙값보다 3배 이상 길거나 1/3 이하
         foreach (var grp in model.Routes.SelectMany(r => r.Steps.Select(s => (Route: r, Step: s))).GroupBy(x => x.Step.ToolGroupId))
         {
             var times = grp.Select(x => x.Step.ProcessTime.TotalMinutes).OrderBy(x => x).ToList();

@@ -117,7 +117,7 @@ public sealed class GanttChart : Control
                 textBrush.Color, TextFormatFlags.VerticalCenter | TextFormatFlags.Left);
         }
 
-        // 시간축: 확대 정도에 따라 눈금 간격 조정
+        // 시간축 : 확대 정도에 따라 눈금 간격 조정
         g.FillRectangle(headerBrush, 0, 0, Width, HeaderHeight);
         var stepMinutes = _pixelsPerMinute >= 4 ? 30 : _pixelsPerMinute >= 1 ? 60 : 120;
         for (var m = 0; m <= _end.TotalMinutes + stepMinutes; m += stepMinutes)
@@ -137,7 +137,7 @@ public sealed class GanttChart : Control
         var rect = BarRect(op);
         var color = _colorOf(op);
 
-        // 셋업 구간: 회색 빗금
+        // 셋업 구간 : 회색 빗금
         if (op.SetupTime > TimeSpan.Zero)
         {
             var setupRect = rect with { Width = X(op.ProcessStart) - rect.X };
@@ -150,7 +150,7 @@ public sealed class GanttChart : Control
         using (var brush = new SolidBrush(op == _hovered ? ControlPaint.Light(color, 0.4f) : color))
             g.FillRectangle(brush, processRect);
 
-        // 테두리: Hot Lot은 빨간 굵은 선
+        // 테두리 : Hot Lot은 빨간 굵은 선
         using var pen = _isHot(op) ? new Pen(Color.Crimson, 2.5f * DpiScale) : new Pen(ControlPaint.Dark(color, 0.1f));
         g.DrawRectangle(pen, rect.X, rect.Y, rect.Width, rect.Height);
 

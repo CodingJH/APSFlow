@@ -1,4 +1,4 @@
-// 자동 생성 파일: perl tools/gen-page-defaults.pl
+// 자동 생성 파일 : perl tools/gen-page-defaults.pl
 // 각 화면 <PageIntro>의 기본 문구 (홈페이지 관리 화면에서 기본값으로 보여 준다). … 은 화면에서 계산하는 값.
 namespace APSFlow.Web.Services;
 

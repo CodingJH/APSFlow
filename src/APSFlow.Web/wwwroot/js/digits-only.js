@@ -1,7 +1,7 @@
-// 숫자만 받는 입력칸: <input data-digits-only>
+// 숫자만 받는 입력칸 : <input data-digits-only>
 // 숫자가 아닌 입력은 화면에 나타나지 않고, 이미 입력한 숫자는 절대 지우지 않는다.
-//  - 키보드 입력·붙여넣기: 숫자가 아닌 글자가 있으면 입력 자체를 취소한다 (beforeinput).
-//  - 한글 등 입력기(IME) 조합: 브라우저는 조합을 시작 단계에서 취소할 방법을 주지 않고,
+//  - 키보드 입력·붙여넣기 : 숫자가 아닌 글자가 있으면 입력 자체를 취소한다 (beforeinput).
+//  - 한글 등 입력기(IME) 조합 : 브라우저는 조합을 시작 단계에서 취소할 방법을 주지 않고,
 //    조합 중에 값을 바꾸면 입력기가 엉뚱한 위치의 숫자를 덮어쓴다.
 //    그래서 조합하는 동안에는 입력칸 위에 "그 순간의 숫자"만 똑같은 위치·글꼴로 덮어 보여 주고
 //    (실제 입력칸의 글자와 커서는 투명), 조합이 끝나면 숫자가 아닌 글자를 빼고 덮개를 걷는다.
@@ -76,7 +76,7 @@
 
     document.addEventListener('input', e => {
         if (!isTarget(e.target)) return;
-        if (e.isComposing) showMask(e.target); // 조합 중: 덮개만 갱신 (값은 건드리지 않음)
+        if (e.isComposing) showMask(e.target); // 조합 중 : 덮개만 갱신 (값은 건드리지 않음)
         else clean(e.target);
     }, true);
 

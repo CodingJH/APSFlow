@@ -7,7 +7,7 @@ using APSFlow.Engine.Simulation;
 namespace APSFlow.WinForms;
 
 /// <summary>
-/// 메인 화면: 규칙을 골라 시뮬레이션을 실행하고, KPI / Gantt / 상세 표로 결과를 보여준다.
+/// 메인 화면 : 규칙을 골라 시뮬레이션을 실행하고, KPI / Gantt / 상세 표로 결과를 보여준다.
 /// 화면 구성은 디자이너 없이 코드로 만든다 (구조를 한눈에 보기 쉽게).
 /// </summary>
 public sealed class MainForm : Form
@@ -62,7 +62,7 @@ public sealed class MainForm : Form
 
         _ruleCombo.Items.AddRange(_rules.Select(r => r.Name).ToArray<object>());
         _ruleCombo.SelectedIndex = 0;
-        _sourceLabel.Text = $"데이터: {_dataSource}";
+        _sourceLabel.Text = $"데이터 : {_dataSource}";
         _saveButton.Enabled = _conn is not null;
         Load += (_, _) =>
         {
@@ -72,7 +72,7 @@ public sealed class MainForm : Form
     }
 
     /// <summary>
-    /// 기준 정보 불러오기: DB 연결 정보가 있으면 Oracle에서, 없거나 실패하면 내장 샘플을 쓴다.
+    /// 기준 정보 불러오기 : DB 연결 정보가 있으면 Oracle에서, 없거나 실패하면 내장 샘플을 쓴다.
     /// </summary>
     private (FabModel Fab, string Source) LoadFab()
     {
@@ -115,7 +115,7 @@ public sealed class MainForm : Form
             new ToolStripSeparator(), _saveButton,
         ]);
 
-        // Gantt: 스크롤되는 Panel 안에 넣는다
+        // Gantt : 스크롤되는 Panel 안에 넣는다
         var ganttPanel = new Panel { Dock = DockStyle.Fill, AutoScroll = true, BackColor = Color.White };
         ganttPanel.Controls.Add(_gantt);
         var ganttGroup = new GroupBox { Text = "Gantt (장비별 작업)   ▨ 셋업   □ 빨간 테두리 = Hot Lot", Dock = DockStyle.Fill, Padding = new Padding(6) };
@@ -264,7 +264,7 @@ public sealed class MainForm : Form
         }
         catch (Exception ex)
         {
-            _status.Text = $"실행 이력을 읽지 못했습니다: {ex.Message}";
+            _status.Text = $"실행 이력을 읽지 못했습니다 : {ex.Message}";
         }
     }
 

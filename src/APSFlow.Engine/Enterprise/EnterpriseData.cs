@@ -12,14 +12,14 @@ public enum OrderType
 /// <summary>Lot 정보의 출처.</summary>
 public enum LotSource
 {
-    /// <summary>MES 재공: 계획 시작 시점에 이미 공장 안에서 진행 중인 Lot.</summary>
+    /// <summary>MES 재공 : 계획 시작 시점에 이미 공장 안에서 진행 중인 Lot.</summary>
     MesWip,
 
     /// <summary>ERP 수주에서 만든 투입 예정 Lot (APS가 투입 시점을 계획).</summary>
     ErpPlanned,
 }
 
-/// <summary>ERP 품목: 제품과 그 제품을 만드는 공정 흐름(Route).</summary>
+/// <summary>ERP 품목 : 제품과 그 제품을 만드는 공정 흐름(Route).</summary>
 public sealed record Product(string Id, string Name, string Family, string RouteId);
 
 /// <summary>ERP 수주. Due는 계획 시작부터의 경과 시간.</summary>
@@ -33,15 +33,15 @@ public sealed record LotLink(string LotId, string OrderId, int WaferQty, LotSour
 /// <param name="System">상대 시스템 (ERP / MES).</param>
 /// <param name="Direction">IN = APS가 받음, OUT = APS가 보냄.</param>
 /// <param name="Status">OK / WARN / FAIL.</param>
-/// <param name="RefId">관련 번호 (예: 확정한 계획의 RUN_ID).</param>
+/// <param name="RefId">관련 번호 (예 : 확정한 계획의 RUN_ID).</param>
 public sealed record InterfaceRecord(
     DateTime At, string System, string Direction, string Name, int Records, string Status, string? Message = null, long? RefId = null);
 
 /// <summary>
 /// APS가 다른 시스템에서 받아 쓰는 업무 데이터 묶음.
-/// ERP: 품목, 수주 → 무엇을 언제까지 만들어야 하는가 (수요, 납기)
-/// MES: 재공 Lot 위치, 설비 상태(고장·PM) → 지금 공장이 어떤 상태인가 (FabModel의 Lot·Downtime으로 반영)
-/// APS: 둘을 합쳐 계획을 만들고, 확정한 계획(작업 지시)을 MES로 보낸다.
+/// ERP : 품목, 수주 → 무엇을 언제까지 만들어야 하는가 (수요, 납기)
+/// MES : 재공 Lot 위치, 설비 상태(고장·PM) → 지금 공장이 어떤 상태인가 (FabModel의 Lot·Downtime으로 반영)
+/// APS : 둘을 합쳐 계획을 만들고, 확정한 계획(작업 지시)을 MES로 보낸다.
 /// 시간 값은 모두 PlanStart(계획 시작 시각)부터의 경과 시간이다.
 /// </summary>
 public sealed class EnterpriseData

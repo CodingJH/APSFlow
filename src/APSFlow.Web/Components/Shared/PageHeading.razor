@@ -5,7 +5,7 @@
 <h1>@Title</h1>
 
 @code {
-    /// <summary>이 화면의 메뉴 Href (예: "compare", 기본 화면은 "").</summary>
+    /// <summary>이 화면의 메뉴 Href (예 : "compare", 기본 화면은 "").</summary>
     [Parameter, EditorRequired] public string Href { get; set; } = "";
 
     private string Title => Site.ByHref(Href)?.Title ?? "APSFlow";

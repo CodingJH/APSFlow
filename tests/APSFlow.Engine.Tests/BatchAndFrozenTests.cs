@@ -61,7 +61,7 @@ public class BatchTests
     [Fact]
     public void MinBatch_WaitsForMoreLots_UntilAnotherArrives()
     {
-        // 최소 2 Lot, 최대 90분 대기: L1(0분)은 L2가 오는 30분까지 기다렸다가 함께 시작
+        // 최소 2 Lot, 최대 90분 대기 : L1(0분)은 L2가 오는 30분까지 기다렸다가 함께 시작
         var r = Run(new ToolGroup("F", "Furnace", batchSize: 4, minBatchSize: 2, maxBatchWait: Min(90)),
             ("L1", "OX", 60, 0), ("L2", "OX", 60, 30));
 

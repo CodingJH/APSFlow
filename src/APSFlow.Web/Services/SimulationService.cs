@@ -8,9 +8,9 @@ using APSFlow.Engine.Simulation;
 namespace APSFlow.Web.Services;
 
 /// <summary>
-/// 웹 화면이 쓰는 시뮬레이션 기능 모음 (데이터 공간마다 하나: 공개 데이터 PUBLIC, 승인 회원별 M{번호}). <see cref="TenantRegistry"/>가 만든다.
+/// 웹 화면이 쓰는 시뮬레이션 기능 모음 (데이터 공간마다 하나 : 공개 데이터 PUBLIC, 승인 회원별 M{번호}). <see cref="TenantRegistry"/>가 만든다.
 /// 기준 정보와 ERP·MES 연계 데이터는 DB 연결 정보가 있으면 Oracle에서, 없거나 실패하면 내장 운영 데이터를 쓴다.
-/// 연결 정보: 환경 변수 APSFLOW_ORACLE 또는 설정의 ConnectionStrings:Oracle.
+/// 연결 정보 : 환경 변수 APSFLOW_ORACLE 또는 설정의 ConnectionStrings:Oracle.
 /// </summary>
 public sealed class SimulationService
 {
@@ -67,7 +67,7 @@ public sealed class SimulationService
         }
         catch (Exception ex)
         {
-            return (false, $"다시 읽지 못했습니다 (이전 데이터 유지): {ex.Message}");
+            return (false, $"다시 읽지 못했습니다 (이전 데이터 유지) : {ex.Message}");
         }
     }
 
@@ -92,7 +92,7 @@ public sealed class SimulationService
         }
         catch (Exception ex)
         {
-            return Builtin($"내장 운영 데이터 (DB 연결 실패: {ex.Message})");
+            return Builtin($"내장 운영 데이터 (DB 연결 실패 : {ex.Message})");
         }
 
         static (FabModel, EnterpriseData, string) Builtin(string source)
@@ -102,7 +102,7 @@ public sealed class SimulationService
         }
     }
 
-    /// <param name="frozen">Frozen 구간: 확정 계획에서 고정할 작업 (null이면 고정 없음).</param>
+    /// <param name="frozen">Frozen 구간 : 확정 계획에서 고정할 작업 (null이면 고정 없음).</param>
     public SimulationResult Run(string ruleName, IReadOnlyDictionary<string, double>? weights = null, FrozenPlan? frozen = null) =>
         new Simulator(Fab, DispatchRules.Create(RuleNames.Contains(ruleName) ? ruleName : RuleNames[0], weights), frozen).Run();
 
@@ -134,7 +134,7 @@ public sealed class SimulationService
     public List<SimulationResult> RunAll() => DispatchRules.CreateAll().Select(r => new Simulator(Fab, r).Run()).ToList();
 
     /// <summary>
-    /// 계획 확정: 결과를 실행 이력(SIM_RUN 등)에 저장하고, 작업 지시(Dispatch List)를 MES로 보낸 기록을 연계 이력(IF_LOG)에 남긴다.
+    /// 계획 확정 : 결과를 실행 이력(SIM_RUN 등)에 저장하고, 작업 지시(Dispatch List)를 MES로 보낸 기록을 연계 이력(IF_LOG)에 남긴다.
     /// 돌려주는 값은 RUN_ID.
     /// </summary>
     public long ReleasePlan(SimulationResult result)
@@ -174,8 +174,8 @@ public sealed class SimulationService
 
 /// <summary>
 /// 화면 표시 형식. 엔진의 시간은 "계획 시작부터 경과 시간"이므로
-///   - 시점은 At(): 계획 시작 시각을 더한 실제 날짜·시각 (예: 12/01 14:30)
-///   - 기간은 Dur(): 단위를 붙인 길이 (예: 45분, 3시간 20분)
+///   - 시점은 At() : 계획 시작 시각을 더한 실제 날짜·시각 (예 : 12/01 14:30)
+///   - 기간은 Dur() : 단위를 붙인 길이 (예 : 45분, 3시간 20분)
 /// </summary>
 public static class Fmt
 {
@@ -185,13 +185,13 @@ public static class Fmt
     public static int Min(TimeSpan t) => (int)R0(t.TotalMinutes);
     public static string Pct(double ratio) => ratio.ToString("P1");
 
-    /// <summary>시점: 계획 시작 + t → "MM'/'dd HH:mm".</summary>
+    /// <summary>시점 : 계획 시작 + t → "MM'/'dd HH:mm".</summary>
     public static string At(TimeSpan t) => (PlanStart + t).ToString("MM'/'dd HH:mm");
 
-    /// <summary>짧은 시점 표시 (축 눈금용): 자정이면 날짜, 아니면 시각.</summary>
+    /// <summary>짧은 시점 표시 (축 눈금용) : 자정이면 날짜, 아니면 시각.</summary>
     public static string Tick(TimeSpan t) => (PlanStart + t) is var d && d.TimeOfDay == TimeSpan.Zero ? d.ToString("MM'/'dd") : d.ToString("HH:mm");
 
-    /// <summary>기간: "45분", "3시간 20분", "27시간" (음수는 절대값).</summary>
+    /// <summary>기간 : "45분", "3시간 20분", "27시간" (음수는 절대값).</summary>
     public static string Dur(TimeSpan t)
     {
         var m = Math.Abs(Min(t));

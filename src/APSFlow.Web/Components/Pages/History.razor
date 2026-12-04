@@ -19,7 +19,7 @@
     }
     else if (_error is not null)
     {
-        <p class="empty bad-text">이력을 읽지 못했습니다: @_error</p>
+        <p class="empty bad-text">이력을 읽지 못했습니다 : @_error</p>
     }
     else if (_runs.Count == 0)
     {
@@ -65,7 +65,7 @@
         var before = _runs.Count;
         Load();
         if (_error is not null)
-            Toast.Show($"이력을 읽지 못했습니다: {_error}", ToastKind.Bad);
+            Toast.Show($"이력을 읽지 못했습니다 : {_error}", ToastKind.Bad);
         else
             Toast.Show($"실행 이력을 다시 읽었습니다 ({DateTime.Now:HH:mm:ss}) · 확정 계획 {_runs.Count}건" +
                        (_runs.Count > before ? $" (새로 {_runs.Count - before}건)" : " (변경 없음)"), ToastKind.Ok);

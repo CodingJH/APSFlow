@@ -5,9 +5,9 @@ using APSFlow.Data;
 namespace APSFlow.Web.Services;
 
 /// <summary>
-/// 고객지원 문의 처리: DB에 저장한 뒤 담당자 메일(Support:Email, 기본 cs@apsflow.com)로 전달한다.
+/// 고객지원 문의 처리 : DB에 저장한 뒤 담당자 메일(Support:Email, 기본 cs@apsflow.com)로 전달한다.
 /// 메일 서버(Smtp:Host)가 설정되지 않았으면 메일은 건너뛰고(SKIPPED) DB에만 저장한다.
-/// 설정 예 (서버 환경 변수): Smtp__Host, Smtp__Port, Smtp__User, Smtp__Password, Smtp__From
+/// 설정 예 (서버 환경 변수) : Smtp__Host, Smtp__Port, Smtp__User, Smtp__Password, Smtp__From
 /// </summary>
 public sealed class SupportService(IConfiguration config, ILogger<SupportService> logger)
 {
@@ -55,12 +55,12 @@ public sealed class SupportService(IConfiguration config, ILogger<SupportService
             {
                 Subject = $"[APSFlow 문의 #{id}] {q.Name}" + (string.IsNullOrWhiteSpace(q.Organization) ? "" : $" ({q.Organization})"),
                 Body = $"""
-                    문의 번호: {id}
-                    성함: {q.Name}
-                    소속: {q.Organization ?? "-"}
-                    연락처: ({q.PhoneCountryCode}) {q.Phone}  [{q.PhoneRegion}]
-                    이메일: {q.Email}
-                    약관 버전: {q.PolicyVersion} (개인정보 처리방침·수집 이용 동의)
+                    문의 번호 : {id}
+                    성함 : {q.Name}
+                    소속 : {q.Organization ?? "-"}
+                    연락처 : ({q.PhoneCountryCode}) {q.Phone}  [{q.PhoneRegion}]
+                    이메일 : {q.Email}
+                    약관 버전 : {q.PolicyVersion} (개인정보 처리방침·수집 이용 동의)
 
                     [문의 내용]
                     {q.Content}

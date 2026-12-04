@@ -9,7 +9,7 @@ namespace APSFlow.Web.Services;
 
 /// <summary>
 /// 홈페이지 관리에서 바꾼 화면 문구를 코드의 기본 문구(<see cref="AppMenu"/>, 각 화면) 위에 덮어쓴다.
-/// 키 규칙:
+/// 키 규칙 :
 /// <list type="bullet">
 /// <item><c>menu.{href}.title | visible | order</c> 메뉴 이름 · 표시(Y/N) · 모듈 안 순서</item>
 /// <item><c>page.{href}.sub | note</c> 화면 제목 아래 설명 · 안내 상자</item>
@@ -164,7 +164,7 @@ public sealed class SiteContent(IConfiguration config, ILogger<SiteContent> logg
         DateTime.TryParseExact(s, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : null;
 
     /// <summary>
-    /// 일반 텍스트를 화면용 HTML로: HTML 이스케이프 → **굵게** → 줄바꿈.
+    /// 일반 텍스트를 화면용 HTML로 : HTML 이스케이프 → **굵게** → 줄바꿈.
     /// 관리자가 입력한 문구에 스크립트나 태그가 있어도 글자로만 보인다.
     /// </summary>
     public static MarkupString Render(string? text) => new(ContentText.ToHtml(text));

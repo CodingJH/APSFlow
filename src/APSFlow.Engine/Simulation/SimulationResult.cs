@@ -5,9 +5,9 @@ namespace APSFlow.Engine.Simulation;
 /// <summary>
 /// Lot 하나가 장비 하나에서 Step 하나를 처리한 기록 (Gantt 막대 1개에 해당).
 /// Start ~ ProcessStart 구간은 셋업, ProcessStart ~ End 구간은 실제 공정.
-/// Reason: 가중합 규칙처럼 사유를 남기는 규칙이면 이 Lot을 고른 이유 (아니면 null).
-/// BatchId: 배치 장비에서 함께 처리한 묶음 번호 (같은 BatchId의 기록은 장비·시각이 같다), BatchSize: 그 묶음의 Lot 수.
-/// Frozen: Frozen 구간 때문에 이전 계획 그대로 고정된 작업.
+/// Reason : 가중합 규칙처럼 사유를 남기는 규칙이면 이 Lot을 고른 이유 (아니면 null).
+/// BatchId : 배치 장비에서 함께 처리한 묶음 번호 (같은 BatchId의 기록은 장비·시각이 같다), BatchSize : 그 묶음의 Lot 수.
+/// Frozen : Frozen 구간 때문에 이전 계획 그대로 고정된 작업.
 /// </summary>
 public sealed record OperationRecord(
     string LotId,
@@ -60,8 +60,8 @@ public sealed record LotResult(
 
 /// <summary>
 /// 장비 하나의 가동 결과.
-/// BusyTime: 실제 공정 시간 합계, SetupTime: 셋업 시간 합계 (Makespan 대비 비율로 Utilization / SetupRatio 계산).
-/// E10: 관측 기간(0 ~ Makespan)을 SEMI E10 상태별로 나눈 시간.
+/// BusyTime : 실제 공정 시간 합계, SetupTime : 셋업 시간 합계 (Makespan 대비 비율로 Utilization / SetupRatio 계산).
+/// E10 : 관측 기간(0 ~ Makespan)을 SEMI E10 상태별로 나눈 시간.
 /// </summary>
 public sealed record ToolResult(
     string ToolId, string ToolGroupId,
@@ -156,7 +156,7 @@ public sealed class SimulationResult
     public int TotalSetupCount => Tools.Sum(t => t.SetupCount);
     public TimeSpan TotalSetupTime => Tools.Aggregate(TimeSpan.Zero, (sum, t) => sum + t.SetupTime);
 
-    /// <summary>주어진 Lot들의 평균 Cycle Time (예: Hot Lot만 따로 볼 때).</summary>
+    /// <summary>주어진 Lot들의 평균 Cycle Time (예 : Hot Lot만 따로 볼 때).</summary>
     public static TimeSpan Average(IEnumerable<LotResult> lots)
     {
         var list = lots.ToList();

@@ -1,8 +1,8 @@
 namespace APSFlow.Web.Services;
 
 /// <summary>국가와 국제전화 국가번호 (ITU-T E.164).</summary>
-/// <param name="Iso">ISO 3166-1 alpha-2 국가 코드 (예: KR).</param>
-/// <param name="Dial">국가번호 (예: +82).</param>
+/// <param name="Iso">ISO 3166-1 alpha-2 국가 코드 (예 : KR).</param>
+/// <param name="Dial">국가번호 (예 : +82).</param>
 public sealed record Country(string Iso, string NameKo, string NameEn, string Dial)
 {
     public string Label => $"{Iso} {Dial}";
@@ -135,7 +135,7 @@ public static class CountryCodes
 
     public static IReadOnlyList<Country> All { get; } = Build();
 
-    /// <summary>기본 국가: 한국(KR) +82.</summary>
+    /// <summary>기본 국가 : 한국(KR) +82.</summary>
     public static Country Default => All[0];
 
     public static Country? Find(string iso) => All.FirstOrDefault(c => c.Iso == iso);

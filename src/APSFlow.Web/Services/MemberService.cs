@@ -128,7 +128,7 @@ public sealed class MemberService(IConfiguration config, TenantRegistry registry
 
     public Task<long> RegisterAsync(MemberSignup signup) => Task.Run(() => Members.Register(signup));
 
-    /// <summary>승인: 상태 변경 + 공개 데이터를 회원 공간으로 복사.</summary>
+    /// <summary>승인 : 상태 변경 + 공개 데이터를 회원 공간으로 복사.</summary>
     public void Approve(long memberId, long? adminId)
     {
         var tenant = Members.Approve(memberId, adminId);
@@ -138,7 +138,7 @@ public sealed class MemberService(IConfiguration config, TenantRegistry registry
         Invalidate(memberId);
     }
 
-    /// <summary>내 데이터 초기화: 실행 이력까지 지우고 공개 데이터로 다시 채운다.</summary>
+    /// <summary>내 데이터 초기화 : 실행 이력까지 지우고 공개 데이터로 다시 채운다.</summary>
     public void ResetData(string tenant)
     {
         new TenantRepository(Conn).Reset(tenant);
@@ -159,7 +159,7 @@ public sealed class MemberService(IConfiguration config, TenantRegistry registry
     public void Invalidate(long memberId) => _stamps.TryRemove(memberId, out _);
 
     /// <summary>
-    /// 로그인 쿠키 확인 (요청마다): 그 사이 정지 · 권한 변경 · 데이터 공간 변경이 있으면 쿠키를 무효로 한다.
+    /// 로그인 쿠키 확인 (요청마다) : 그 사이 정지 · 권한 변경 · 데이터 공간 변경이 있으면 쿠키를 무효로 한다.
     /// DB 조회는 회원마다 30초에 한 번만.
     /// </summary>
     public bool IsPrincipalCurrent(ClaimsPrincipal principal)

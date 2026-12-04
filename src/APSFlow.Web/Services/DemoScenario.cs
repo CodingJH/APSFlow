@@ -5,11 +5,11 @@ using APSFlow.Engine.WhatIf;
 namespace APSFlow.Web.Services;
 
 /// <summary>원클릭 데모 · 업무 활용 화면에서 쓰는 고정 돌발 상황.</summary>
-/// <param name="Text">사람이 읽는 설명 (예: "긴급 주문 DR1X 2 Lot + CV01 4시간 고장").</param>
+/// <param name="Text">사람이 읽는 설명 (예 : "긴급 주문 DR1X 2 Lot + CV01 4시간 고장").</param>
 public sealed record DemoScenario(Scenario Baseline, Scenario Disrupted, IReadOnlyList<string> AffectedGroups, string Text)
 {
     /// <summary>
-    /// What-if › 돌발 상황 대응 화면의 기본 예시와 같은 조건 (시연 화면과 What-if 화면의 숫자가 같도록):
+    /// What-if › 돌발 상황 대응 화면의 기본 예시와 같은 조건 (시연 화면과 What-if 화면의 숫자가 같도록) :
     /// 첫 번째 Route 제품의 긴급 주문 2 Lot(계획 시작 2시간 뒤, 10분 간격, 납기 = 순수 공정 시간 × 1.6 올림),
     /// 같은 시각 Capacity 부하가 가장 큰 그룹의 첫 장비 4시간 고장.
     /// </summary>

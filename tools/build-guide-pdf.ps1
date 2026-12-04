@@ -3,8 +3,8 @@
     사용자 가이드와 개발 명세 PDF를 만든다 (웹의 인쇄용 화면을 Edge로 인쇄).
 
 .DESCRIPTION
-    1) 웹을 먼저 실행해 둔다:  ./tools/run-web.ps1
-    2) 이 스크립트를 실행한다: ./tools/build-guide-pdf.ps1
+    1) 웹을 먼저 실행해 둔다 :  ./tools/run-web.ps1
+    2) 이 스크립트를 실행한다 : ./tools/build-guide-pdf.ps1
     결과 (웹의 'PDF 내려받기'가 이 파일들을 제공)
       /guide/print     → src/APSFlow.Web/wwwroot/guide/APSFlow-User-Guide.pdf
       /dev/spec/print  → src/APSFlow.Web/wwwroot/dev/APSFlow-Dev-Spec.pdf
@@ -38,7 +38,7 @@ foreach ($doc in $documents) {
     New-Item -ItemType Directory -Force (Split-Path $out) | Out-Null
     if (Test-Path $out) { Remove-Item $out }
 
-    # 매번 새 임시 프로필로 실행한다: 사용 중인 Edge 창과 섞이지 않고, 지난번 캐시(옛 그림)를 쓰지 않는다.
+    # 매번 새 임시 프로필로 실행한다 : 사용 중인 Edge 창과 섞이지 않고, 지난번 캐시(옛 그림)를 쓰지 않는다.
     # 드물게 headless Edge가 끝나지 않을 때가 있어, 90초 안에 끝나지 않으면 종료하고 한 번 더 시도한다.
     for ($try = 1; $try -le 2 -and -not (Test-Path $out); $try++) {
         $profileDir = Join-Path $env:TEMP ("apsflow-pdf-" + [guid]::NewGuid().ToString("N"))
@@ -49,7 +49,7 @@ foreach ($doc in $documents) {
             Get-CimInstance Win32_Process -Filter "Name='msedge.exe'" |
                 Where-Object { $_.CommandLine -like "*$profileDir*" } |
                 ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
-            Write-Host "$($doc.Name): Edge가 응답하지 않아 다시 시도합니다."
+            Write-Host "$($doc.Name) : Edge가 응답하지 않아 다시 시도합니다."
         }
         for ($i = 0; $i -lt 30 -and -not (Test-Path $out); $i++) { Start-Sleep -Milliseconds 500 }
         Remove-Item $profileDir -Recurse -Force -ErrorAction SilentlyContinue
@@ -57,5 +57,5 @@ foreach ($doc in $documents) {
     if (-not (Test-Path $out)) { throw "$($doc.Name) PDF가 만들어지지 않았습니다." }
 
     $size = [math]::Round((Get-Item $out).Length / 1KB)
-    Write-Host "$($doc.Name) PDF 생성: $out ($size KB)"
+    Write-Host "$($doc.Name) PDF 생성 : $out ($size KB)"
 }

@@ -54,7 +54,7 @@
     private static readonly Step[] Steps =
     [
         new("ERP·MES 연계", "40초", "link", "integration",
-            ["데이터 흐름도: ERP에서 수주 · 품목, MES에서 재공 위치 · 설비 상태를 받고, 확정 계획은 MES로 보냅니다.",
+            ["데이터 흐름도 : ERP에서 수주 · 품목, MES에서 재공 위치 · 설비 상태를 받고, 확정 계획은 MES로 보냅니다.",
              "연계 이력의 WARN · FAIL로 수신 지연 · 오류를 확인합니다."],
             d => "APS는 혼자 동작하지 않습니다. 입력(ERP · MES)과 출력(작업 지시)이 어디서 오고 어디로 가는지가 출발점입니다."),
 
@@ -66,7 +66,7 @@
 
         new("생산 계획 대시보드", "30초", "dashboard", "dashboard",
             ["점검한 데이터로 만든 생산 계획입니다. 계획 구간(2/4/8시간)별 투입 · 산출 · 재공(WIP) 흐름과 장비 그룹 상태를 봅니다.",
-             "수주별 납기 약속: 여유시간이 적은 주문부터, 지연 예상은 빨간색으로 표시됩니다."],
+             "수주별 납기 약속 : 여유시간이 적은 주문부터, 지연 예상은 빨간색으로 표시됩니다."],
             d => $"하나의 시뮬레이션 결과로 계획 · 재공 · 납기를 함께 봅니다. 수주 {d.Sim.Enterprise.Orders.Count}건, Lot {d.Sim.Fab.Lots.Count}개(재공 {d.Sim.Fab.Lots.Count(l => l.StartStepIndex > 0)}개)."),
 
         new("작업 계획 (시뮬레이션)", "1분 30초", "gantt", "simulation?rule=WEIGHTED",

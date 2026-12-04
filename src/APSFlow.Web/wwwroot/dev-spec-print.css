@@ -1,4 +1,4 @@
-/* 개발 명세 인쇄: 사용자 가이드 인쇄 양식(guide-print.css) 위에 덮어쓴다. 쪽 아래 문서 이름만 바꾼다 */
+/* 개발 명세 인쇄 : 사용자 가이드 인쇄 양식(guide-print.css) 위에 덮어쓴다. 쪽 아래 문서 이름만 바꾼다 */
 @page {
     @bottom-left { content: "APSFlow 개발 명세"; font-size: 8pt; color: #8a94a3; }
     @bottom-right { content: counter(page); font-size: 8pt; color: #8a94a3; }

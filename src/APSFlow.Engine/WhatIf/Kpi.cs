@@ -80,9 +80,9 @@ public sealed record KpiSet(IReadOnlyDictionary<KpiId, double> Values, double On
 }
 
 /// <summary>
-/// 종합 지표: 지표별 가중치로 여러 KPI를 하나의 점수로 합친다.
+/// 종합 지표 : 지표별 가중치로 여러 KPI를 하나의 점수로 합친다.
 /// 각 지표를 기준 결과 대비 비율로 바꾼 뒤 가중 평균 → 100이면 기준과 같고, 낮을수록 좋다.
-/// (예: 90 = 가중치를 고려했을 때 기준보다 10% 좋음)
+/// (예 : 90 = 가중치를 고려했을 때 기준보다 10% 좋음)
 /// </summary>
 public sealed record Objective(IReadOnlyDictionary<KpiId, double> Weights)
 {

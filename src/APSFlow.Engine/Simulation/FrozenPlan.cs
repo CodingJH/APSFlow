@@ -1,10 +1,10 @@
 namespace APSFlow.Engine.Simulation;
 
-/// <summary>이전 계획에서 고정할 작업 하나: 이 Lot의 이 Step은 이 장비에서 (이 순서대로) 처리한다.</summary>
+/// <summary>이전 계획에서 고정할 작업 하나 : 이 Lot의 이 Step은 이 장비에서 (이 순서대로) 처리한다.</summary>
 public sealed record FrozenOperation(string LotId, string StepId, string ToolId, TimeSpan Start);
 
 /// <summary>
-/// Frozen 구간 (Time Fence): 재계획할 때 계획 시작부터 Fence까지 시작하기로 했던 작업은 바꾸지 않는다.
+/// Frozen 구간 (Time Fence) : 재계획할 때 계획 시작부터 Fence까지 시작하기로 했던 작업은 바꾸지 않는다.
 /// 이미 자재·인력·레시피가 준비된 가까운 작업을 매번 뒤집으면 현장이 혼란스러워지기 때문이다 (계획 안정성).
 ///
 /// 고정하는 것은 "어느 장비에서, 어떤 순서로"이다. 시각은 고장 같은 변화가 있으면 뒤로 밀릴 수 있다.
@@ -56,7 +56,7 @@ public static class PlanComparison
     public static PlanChange Compare(SimulationResult previous, SimulationResult current, TimeSpan fence) =>
         Compare(previous.Operations.Select(o => new FrozenOperation(o.LotId, o.StepId, o.ToolId, o.Start)).ToList(), current, fence);
 
-    /// <summary>저장된 계획(예: 확정해 MES로 보낸 계획의 작업 목록)과 새 계획을 비교한다.</summary>
+    /// <summary>저장된 계획(예 : 확정해 MES로 보낸 계획의 작업 목록)과 새 계획을 비교한다.</summary>
     public static PlanChange Compare(IReadOnlyList<FrozenOperation> previous, SimulationResult current, TimeSpan fence)
     {
         var now = current.Operations.ToDictionary(o => (o.LotId, o.StepId));

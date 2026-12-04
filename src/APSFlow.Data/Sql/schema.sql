@@ -4,7 +4,7 @@
 -- ───────── 기준 정보 (Master) ─────────
 
 CREATE TABLE IF NOT EXISTS TOOL_GROUP (
-    TENANT_ID      VARCHAR2(20)   DEFAULT 'PUBLIC' NOT NULL,   -- 데이터 공간: PUBLIC(공개 데모) 또는 회원별 M{MEMBER_ID}
+    TENANT_ID      VARCHAR2(20)   DEFAULT 'PUBLIC' NOT NULL,   -- 데이터 공간 : PUBLIC(공개 데모) 또는 회원별 M{MEMBER_ID}
     TOOL_GROUP_ID  VARCHAR2(30)   NOT NULL,
     NAME           VARCHAR2(100)  NOT NULL,
     SETUP_MIN      NUMBER(10,2)   DEFAULT 0 NOT NULL,
@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS TOOL_GROUP (
 );
 
 CREATE TABLE IF NOT EXISTS TOOL (
-    TENANT_ID      VARCHAR2(20)   DEFAULT 'PUBLIC' NOT NULL,   -- 데이터 공간: PUBLIC(공개 데모) 또는 회원별 M{MEMBER_ID}
+    TENANT_ID      VARCHAR2(20)   DEFAULT 'PUBLIC' NOT NULL,   -- 데이터 공간 : PUBLIC(공개 데모) 또는 회원별 M{MEMBER_ID}
     TOOL_ID        VARCHAR2(30)   NOT NULL,
     TOOL_GROUP_ID  VARCHAR2(30)   NOT NULL,
     CONSTRAINT PK_TOOL PRIMARY KEY (TENANT_ID, TOOL_ID),
@@ -25,13 +25,13 @@ CREATE TABLE IF NOT EXISTS TOOL (
 );
 
 CREATE TABLE IF NOT EXISTS ROUTE (
-    TENANT_ID      VARCHAR2(20)   DEFAULT 'PUBLIC' NOT NULL,   -- 데이터 공간: PUBLIC(공개 데모) 또는 회원별 M{MEMBER_ID}
+    TENANT_ID      VARCHAR2(20)   DEFAULT 'PUBLIC' NOT NULL,   -- 데이터 공간 : PUBLIC(공개 데모) 또는 회원별 M{MEMBER_ID}
     ROUTE_ID       VARCHAR2(30)   NOT NULL,
     CONSTRAINT PK_ROUTE PRIMARY KEY (TENANT_ID, ROUTE_ID)
 );
 
 CREATE TABLE IF NOT EXISTS ROUTE_STEP (
-    TENANT_ID      VARCHAR2(20)   DEFAULT 'PUBLIC' NOT NULL,   -- 데이터 공간: PUBLIC(공개 데모) 또는 회원별 M{MEMBER_ID}
+    TENANT_ID      VARCHAR2(20)   DEFAULT 'PUBLIC' NOT NULL,   -- 데이터 공간 : PUBLIC(공개 데모) 또는 회원별 M{MEMBER_ID}
     ROUTE_ID       VARCHAR2(30)   NOT NULL,
     STEP_ID        VARCHAR2(30)   NOT NULL,
     SEQ            NUMBER(5)      NOT NULL,
@@ -46,7 +46,7 @@ CREATE TABLE IF NOT EXISTS ROUTE_STEP (
 );
 
 CREATE TABLE IF NOT EXISTS QTIME_CONSTRAINT (
-    TENANT_ID      VARCHAR2(20)   DEFAULT 'PUBLIC' NOT NULL,   -- 데이터 공간: PUBLIC(공개 데모) 또는 회원별 M{MEMBER_ID}
+    TENANT_ID      VARCHAR2(20)   DEFAULT 'PUBLIC' NOT NULL,   -- 데이터 공간 : PUBLIC(공개 데모) 또는 회원별 M{MEMBER_ID}
     ROUTE_ID       VARCHAR2(30)   NOT NULL,
     FROM_STEP_ID   VARCHAR2(30)   NOT NULL,
     TO_STEP_ID     VARCHAR2(30)   NOT NULL,
@@ -58,7 +58,7 @@ CREATE TABLE IF NOT EXISTS QTIME_CONSTRAINT (
 );
 
 CREATE TABLE IF NOT EXISTS LOT (
-    TENANT_ID      VARCHAR2(20)   DEFAULT 'PUBLIC' NOT NULL,   -- 데이터 공간: PUBLIC(공개 데모) 또는 회원별 M{MEMBER_ID}
+    TENANT_ID      VARCHAR2(20)   DEFAULT 'PUBLIC' NOT NULL,   -- 데이터 공간 : PUBLIC(공개 데모) 또는 회원별 M{MEMBER_ID}
     LOT_ID         VARCHAR2(30)   NOT NULL,
     ROUTE_ID       VARCHAR2(30)   NOT NULL,
     RELEASE_MIN    NUMBER(10,2)   DEFAULT 0 NOT NULL,
@@ -66,7 +66,7 @@ CREATE TABLE IF NOT EXISTS LOT (
     DUE_MIN        NUMBER(10,2),                    -- 납기 (NULL = 납기 없음)
     ORDER_ID       VARCHAR2(30),                    -- ERP 수주 번호
     WAFER_QTY      NUMBER(3)      DEFAULT 25 NOT NULL,
-    START_SEQ      NUMBER(5)      DEFAULT 1 NOT NULL, -- MES 재공: 지금 기다리는 Step 순번 (새 Lot은 1)
+    START_SEQ      NUMBER(5)      DEFAULT 1 NOT NULL, -- MES 재공 : 지금 기다리는 Step 순번 (새 Lot은 1)
     LOT_SOURCE     VARCHAR2(10)   DEFAULT 'ERP' NOT NULL, -- MES (재공) / ERP (투입 예정)
     CONSTRAINT PK_LOT PRIMARY KEY (TENANT_ID, LOT_ID),
     CONSTRAINT FK_LOT_ROUTE FOREIGN KEY (TENANT_ID, ROUTE_ID) REFERENCES ROUTE (TENANT_ID, ROUTE_ID)
@@ -75,7 +75,7 @@ CREATE TABLE IF NOT EXISTS LOT (
 -- ───────── ERP 연계 (품목, 수주) ─────────
 
 CREATE TABLE IF NOT EXISTS PRODUCT (
-    TENANT_ID      VARCHAR2(20)   DEFAULT 'PUBLIC' NOT NULL,   -- 데이터 공간: PUBLIC(공개 데모) 또는 회원별 M{MEMBER_ID}
+    TENANT_ID      VARCHAR2(20)   DEFAULT 'PUBLIC' NOT NULL,   -- 데이터 공간 : PUBLIC(공개 데모) 또는 회원별 M{MEMBER_ID}
     PRODUCT_ID     VARCHAR2(30)   NOT NULL,
     NAME           VARCHAR2(100)  NOT NULL,
     FAMILY         VARCHAR2(30)   NOT NULL,     -- Logic / Memory / Analog
@@ -85,7 +85,7 @@ CREATE TABLE IF NOT EXISTS PRODUCT (
 );
 
 CREATE TABLE IF NOT EXISTS SALES_ORDER (
-    TENANT_ID      VARCHAR2(20)   DEFAULT 'PUBLIC' NOT NULL,   -- 데이터 공간: PUBLIC(공개 데모) 또는 회원별 M{MEMBER_ID}
+    TENANT_ID      VARCHAR2(20)   DEFAULT 'PUBLIC' NOT NULL,   -- 데이터 공간 : PUBLIC(공개 데모) 또는 회원별 M{MEMBER_ID}
     ORDER_ID       VARCHAR2(30)   NOT NULL,
     CUSTOMER       VARCHAR2(100)  NOT NULL,
     PRODUCT_ID     VARCHAR2(30)   NOT NULL,
@@ -103,7 +103,7 @@ CREATE TABLE IF NOT EXISTS SALES_ORDER (
 -- 재공 Lot의 현재 위치는 LOT.START_SEQ, LOT.LOT_SOURCE로 받는다.
 
 CREATE TABLE IF NOT EXISTS TOOL_EVENT (
-    TENANT_ID      VARCHAR2(20)   DEFAULT 'PUBLIC' NOT NULL,   -- 데이터 공간: PUBLIC(공개 데모) 또는 회원별 M{MEMBER_ID}
+    TENANT_ID      VARCHAR2(20)   DEFAULT 'PUBLIC' NOT NULL,   -- 데이터 공간 : PUBLIC(공개 데모) 또는 회원별 M{MEMBER_ID}
     TOOL_ID        VARCHAR2(30)   NOT NULL,
     START_MIN      NUMBER(10,2)   NOT NULL,     -- 계획 시작부터 분
     DURATION_MIN   NUMBER(10,2)   NOT NULL,
@@ -118,14 +118,14 @@ CREATE TABLE IF NOT EXISTS TOOL_EVENT (
 -- ───────── 연계 공통 ─────────
 
 CREATE TABLE IF NOT EXISTS APS_CONFIG (
-    TENANT_ID      VARCHAR2(20)   DEFAULT 'PUBLIC' NOT NULL,   -- 데이터 공간: PUBLIC(공개 데모) 또는 회원별 M{MEMBER_ID}
-    CONFIG_KEY     VARCHAR2(50)   NOT NULL,     -- 예: PLAN_START (계획 시작 시각, yyyy-MM-dd HH:mm)
+    TENANT_ID      VARCHAR2(20)   DEFAULT 'PUBLIC' NOT NULL,   -- 데이터 공간 : PUBLIC(공개 데모) 또는 회원별 M{MEMBER_ID}
+    CONFIG_KEY     VARCHAR2(50)   NOT NULL,     -- 예 : PLAN_START (계획 시작 시각, yyyy-MM-dd HH:mm)
     CONFIG_VALUE   VARCHAR2(200)  NOT NULL,
     CONSTRAINT PK_APS_CONFIG PRIMARY KEY (TENANT_ID, CONFIG_KEY)
 );
 
 CREATE TABLE IF NOT EXISTS IF_LOG (
-    TENANT_ID      VARCHAR2(20)   DEFAULT 'PUBLIC' NOT NULL,   -- 데이터 공간: PUBLIC(공개 데모) 또는 회원별 M{MEMBER_ID}
+    TENANT_ID      VARCHAR2(20)   DEFAULT 'PUBLIC' NOT NULL,   -- 데이터 공간 : PUBLIC(공개 데모) 또는 회원별 M{MEMBER_ID}
     IF_ID          NUMBER GENERATED ALWAYS AS IDENTITY,
     RUN_AT         TIMESTAMP      NOT NULL,
     SYSTEM_NAME    VARCHAR2(10)   NOT NULL,     -- ERP / MES
@@ -134,7 +134,7 @@ CREATE TABLE IF NOT EXISTS IF_LOG (
     RECORD_COUNT   NUMBER(10)     NOT NULL,
     STATUS         VARCHAR2(10)   NOT NULL,     -- OK / WARN / FAIL
     MESSAGE        VARCHAR2(400),
-    REF_ID         NUMBER,                      -- 관련 번호 (예: 확정한 계획의 RUN_ID)
+    REF_ID         NUMBER,                      -- 관련 번호 (예 : 확정한 계획의 RUN_ID)
     CONSTRAINT PK_IF_LOG PRIMARY KEY (IF_ID)
 );
 
@@ -143,7 +143,7 @@ CREATE TABLE IF NOT EXISTS IF_LOG (
 -- (기준 정보를 바꿔도 과거 결과는 남아 있어야 하기 때문).
 
 CREATE TABLE IF NOT EXISTS SIM_RUN (
-    TENANT_ID      VARCHAR2(20)   DEFAULT 'PUBLIC' NOT NULL,   -- 데이터 공간: PUBLIC(공개 데모) 또는 회원별 M{MEMBER_ID}
+    TENANT_ID      VARCHAR2(20)   DEFAULT 'PUBLIC' NOT NULL,   -- 데이터 공간 : PUBLIC(공개 데모) 또는 회원별 M{MEMBER_ID}
     RUN_ID             NUMBER GENERATED ALWAYS AS IDENTITY,
     RULE_NAME          VARCHAR2(30)   NOT NULL,
     RUN_AT             TIMESTAMP      DEFAULT SYSTIMESTAMP NOT NULL,
@@ -211,8 +211,8 @@ CREATE TABLE IF NOT EXISTS SUPPORT_INQUIRY (
     INQUIRY_ID      NUMBER GENERATED ALWAYS AS IDENTITY,
     NAME            VARCHAR2(50 CHAR)    NOT NULL,
     ORGANIZATION    VARCHAR2(100 CHAR),
-    PHONE_REGION       CHAR(2)          DEFAULT 'KR' NOT NULL,    -- 연락처 국가 (ISO 3166-1, 예: KR)
-    PHONE_COUNTRY_CODE VARCHAR2(6)      DEFAULT '+82' NOT NULL,   -- 국가번호 (예: +82)
+    PHONE_REGION       CHAR(2)          DEFAULT 'KR' NOT NULL,    -- 연락처 국가 (ISO 3166-1, 예 : KR)
+    PHONE_COUNTRY_CODE VARCHAR2(6)      DEFAULT '+82' NOT NULL,   -- 국가번호 (예 : +82)
     PHONE           VARCHAR2(30 CHAR)    NOT NULL,   -- 국가번호를 뺀 번호, 숫자만
     EMAIL           VARCHAR2(200 CHAR)   NOT NULL,
     CONTENT         VARCHAR2(4000 CHAR)  NOT NULL,
@@ -234,7 +234,7 @@ CREATE INDEX IF NOT EXISTS IX_IF_LOG_TENANT ON IF_LOG (TENANT_ID, IF_ID);
 CREATE INDEX IF NOT EXISTS IX_SIM_RUN_TENANT ON SIM_RUN (TENANT_ID, RUN_ID);
 
 -- ───────── 회원 · 관리자 ─────────
--- 비밀번호는 평문으로 저장하지 않는다: PASSWORD_HASH = PBKDF2-SHA512 해시 (v1$반복$salt$hash, Base64).
+-- 비밀번호는 평문으로 저장하지 않는다 : PASSWORD_HASH = PBKDF2-SHA512 해시 (v1$반복$salt$hash, Base64).
 -- 회원 정보는 개인정보이므로 탈퇴 · 거절 후 보유 기간이 지나면 파기한다.
 
 CREATE TABLE IF NOT EXISTS MEMBER (
@@ -247,12 +247,12 @@ CREATE TABLE IF NOT EXISTS MEMBER (
     PHONE_REGION       CHAR(2)              DEFAULT 'KR' NOT NULL,
     PHONE_COUNTRY_CODE VARCHAR2(6)          DEFAULT '+82' NOT NULL,
     PHONE              VARCHAR2(30 CHAR)    NOT NULL,   -- 숫자만
-    BIZ_NO             VARCHAR2(10),                    -- 기업: 사업자등록번호 (숫자 10자리)
-    COMPANY_NAME       VARCHAR2(100 CHAR),              -- 기업: 상호(법인)명
-    CEO_NAME           VARCHAR2(50 CHAR),               -- 기업: 대표자명
+    BIZ_NO             VARCHAR2(10),                    -- 기업 : 사업자등록번호 (숫자 10자리)
+    COMPANY_NAME       VARCHAR2(100 CHAR),              -- 기업 : 상호(법인)명
+    CEO_NAME           VARCHAR2(50 CHAR),               -- 기업 : 대표자명
     COMPANY_PHONE_REGION       CHAR(2),
     COMPANY_PHONE_COUNTRY_CODE VARCHAR2(6),
-    COMPANY_PHONE      VARCHAR2(30 CHAR),               -- 기업: 대표 연락처
+    COMPANY_PHONE      VARCHAR2(30 CHAR),               -- 기업 : 대표 연락처
     ROLE               VARCHAR2(10)         DEFAULT 'USER' NOT NULL,     -- USER / ADMIN
     STATUS             VARCHAR2(10)         DEFAULT 'PENDING' NOT NULL,  -- PENDING / APPROVED / REJECTED / SUSPENDED
     STATUS_NOTE        VARCHAR2(400 CHAR),              -- 거절 · 정지 사유
@@ -286,9 +286,9 @@ CREATE TABLE IF NOT EXISTS ACCOUNT_REQUEST (
     CONSTRAINT FK_ACCOUNT_REQUEST_MEMBER FOREIGN KEY (MEMBER_ID) REFERENCES MEMBER (MEMBER_ID) ON DELETE CASCADE
 );
 
--- 홈페이지 관리: 화면 문구 덮어쓰기 (없으면 코드의 기본 문구를 쓴다)
+-- 홈페이지 관리 : 화면 문구 덮어쓰기 (없으면 코드의 기본 문구를 쓴다)
 CREATE TABLE IF NOT EXISTS SITE_CONTENT (
-    CONTENT_KEY    VARCHAR2(200)   NOT NULL,   -- 예: menu.whatif.title, page.whatif.sub, help.whatif, notice.text
+    CONTENT_KEY    VARCHAR2(200)   NOT NULL,   -- 예 : menu.whatif.title, page.whatif.sub, help.whatif, notice.text
     CONTENT_VALUE  CLOB            NOT NULL,
     UPDATED_AT     TIMESTAMP       DEFAULT SYSTIMESTAMP NOT NULL,
     UPDATED_BY     NUMBER,

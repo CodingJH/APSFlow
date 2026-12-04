@@ -1,7 +1,7 @@
 namespace APSFlow.Engine.Dispatching;
 
 /// <summary>
-/// SPT (Shortest Processing Time): 이번 Step의 처리 시간이 가장 짧은 Lot부터 처리한다.
+/// SPT (Shortest Processing Time) : 이번 Step의 처리 시간이 가장 짧은 Lot부터 처리한다.
 /// 짧은 작업을 먼저 빼서 평균 대기 시간을 줄이는 데 유리하지만, 긴 작업은 오래 밀릴 수 있다.
 /// 처리 시간이 같으면 먼저 도착한 Lot부터 (FIFO).
 /// </summary>

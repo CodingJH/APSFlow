@@ -13,7 +13,7 @@ public sealed record ResponseResult(string Name, string Description, Scenario Sc
 /// Baseline = 돌발 상황이 없을 때(기준 계획), Disrupted = 돌발 상황이 생겼는데 아무 대응도 안 했을 때.
 /// 점수는 모두 Baseline = 100 기준 (높을수록 나쁨) → Disrupted 점수가 돌발 상황의 충격, 대응안 점수가 회복 정도.
 /// </summary>
-/// <param name="Fence">Frozen 구간: 재계획할 때 기준 계획에서 이 시간 안에 시작하던 작업은 장비·순서를 고정 (0이면 고정 없음).</param>
+/// <param name="Fence">Frozen 구간 : 재계획할 때 기준 계획에서 이 시간 안에 시작하던 작업은 장비·순서를 고정 (0이면 고정 없음).</param>
 public sealed record DisruptionAnalysis(KpiSet Baseline, ResponseResult Disrupted, IReadOnlyList<ResponseResult> Responses, TimeSpan Fence = default)
 {
     public ResponseResult Best => Responses.Prepend(Disrupted).MinBy(r => r.Score)!;
@@ -21,7 +21,7 @@ public sealed record DisruptionAnalysis(KpiSet Baseline, ResponseResult Disrupte
 
 /// <summary>
 /// 돌발 상황(긴급 주문, 장비 고장, 장비 반납)이 생겼을 때 대응안을 자동으로 만들어 시뮬레이션으로 비교한다.
-/// 대응안: 디스패칭 규칙 변경, 긴급·납기 우선 가중치, 영향받은 장비 그룹에 장비 1대 지원(타 라인 지원·임대).
+/// 대응안 : 디스패칭 규칙 변경, 긴급·납기 우선 가중치, 영향받은 장비 그룹에 장비 1대 지원(타 라인 지원·임대).
 /// </summary>
 public static class DisruptionPlanner
 {
@@ -76,7 +76,7 @@ public static class DisruptionPlanner
         return new DisruptionAnalysis(baseKpis, none, results.OrderBy(r => r.Score).ToList(), fence);
     }
 
-    /// <summary>장비 반납·장기 정지: from 시각부터 계획 끝까지 쓸 수 없게 한다 (계획 정지로 처리 → 미리 알고 배정).</summary>
+    /// <summary>장비 반납·장기 정지 : from 시각부터 계획 끝까지 쓸 수 없게 한다 (계획 정지로 처리 → 미리 알고 배정).</summary>
     public static Downtime Removal(string toolId, TimeSpan from) =>
         new(toolId, from, TimeSpan.FromDays(60), DowntimeKind.Scheduled, "반납");
 }

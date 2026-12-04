@@ -10,7 +10,7 @@ Oracle Cloud Always Free의 ARM VM 1대에 Docker Compose로 **Oracle Free + APS
 
 1. **Compute → Instances → Create instance**
 2. **Image**: Canonical Ubuntu 24.04
-3. **Shape**: Ampere `VM.Standard.A1.Flex` — 2 OCPU / 12 GB (Always Free 한도: 합계 4 OCPU / 24 GB)
+3. **Shape**: Ampere `VM.Standard.A1.Flex` — 2 OCPU / 12 GB (Always Free 한도 : 합계 4 OCPU / 24 GB)
 4. **SSH keys**: "Generate a key pair" → **개인 키 저장** (분실하면 접속 불가)
 5. 생성 후 **Public IP** 확인
 
@@ -25,7 +25,7 @@ Oracle Cloud Always Free의 ARM VM 1대에 Docker Compose로 **Oracle Free + APS
 | 0.0.0.0/0 | TCP | 80 |
 | 0.0.0.0/0 | TCP | 443 |
 
-**VM 내부 방화벽** (Oracle Cloud의 Ubuntu 이미지는 기본으로 막혀 있음) — 3단계에서 접속 후 실행:
+**VM 내부 방화벽** (Oracle Cloud의 Ubuntu 이미지는 기본으로 막혀 있음) — 3단계에서 접속 후 실행 :
 
 ```bash
 sudo iptables -I INPUT 6 -m state --state NEW -p tcp --dport 80 -j ACCEPT
@@ -69,8 +69,8 @@ docker compose logs -f web      # "DB 초기화 확인 완료"가 보이면 준�
 
 ## 6. 도메인 연결
 
-1. 도메인 DNS 관리 화면에서 **A 레코드** 추가: `apsflow` (또는 `@`) → `<PUBLIC_IP>`
-2. 전파 확인: `nslookup apsflow.example.com`
+1. 도메인 DNS 관리 화면에서 **A 레코드** 추가 : `apsflow` (또는 `@`) → `<PUBLIC_IP>`
+2. 전파 확인 : `nslookup apsflow.example.com`
 3. VM의 `.env`에서 `SITE_ADDRESS=apsflow.example.com`으로 변경 후
 
 ```bash

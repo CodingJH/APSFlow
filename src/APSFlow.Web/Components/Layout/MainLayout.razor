@@ -5,9 +5,9 @@
 @inject CurrentUser User
 @inject SiteContent Site
 
-@* 도움말 스위치: 넓은 화면(1440px+)에서는 켜면 패널을 숨기고, 좁은 화면에서는 켜면 서랍으로 연다 (CSS가 화면 폭에 따라 해석) *@
+@* 도움말 스위치 : 넓은 화면(1440px+)에서는 켜면 패널을 숨기고, 좁은 화면에서는 켜면 서랍으로 연다 (CSS가 화면 폭에 따라 해석) *@
 <input type="checkbox" id="help-switch" class="help-switch" @bind="_helpSwitch" />
-@* 메뉴 스위치: PC 미만(1024px 미만)에서 왼쪽 서랍 메뉴를 연다 *@
+@* 메뉴 스위치 : PC 미만(1024px 미만)에서 왼쪽 서랍 메뉴를 연다 *@
 <input type="checkbox" id="nav-switch" class="nav-switch" @bind="_navSwitch" />
 
 <header class="topbar">
@@ -17,7 +17,7 @@
     {
         <span class="crumb">@_current.Module <b>›</b> @_current.Title</span>
     }
-    <span class="source" title="@(Sim.IsPublic ? "공개 데이터: 손님과 승인 전 회원이 함께 보는 데모 데이터" : "내 데이터: 승인된 회원 전용 데이터 공간")">데이터: @(Sim.IsPublic ? "공개" : "내 데이터") · @Sim.DataSource</span>
+    <span class="source" title="@(Sim.IsPublic ? "공개 데이터 : 손님과 승인 전 회원이 함께 보는 데모 데이터" : "내 데이터 : 승인된 회원 전용 데이터 공간")">데이터 : @(Sim.IsPublic ? "공개" : "내 데이터") · @Sim.DataSource</span>
     <AccountBox Class="account-top" />
     <label for="help-switch" class="help-toggle" title="화면 도움말"><Icon Name="help" Size="17" /><span>도움말</span></label>
 </header>
@@ -29,12 +29,15 @@
             <a class="brand" href="">APS<span>Flow</span></a>
             <label for="nav-switch" class="help-close" title="닫기">✕</label>
         </div>
-        <input class="menu-search" placeholder="메뉴 찾기 (예: 지연, PM)" @bind="_query" @bind:event="oninput" />
+        <input class="menu-search" placeholder="메뉴 찾기 (예 : 지연, PM)" @bind="_query" @bind:event="oninput" />
         <AccountBox Class="account-side" />
-        @foreach (var module in Site.Search(_query, User.IsAdmin).GroupBy(i => i.Module))
+        @{ var modules = Site.Search(_query, User.IsAdmin).GroupBy(i => i.Module).ToList(); }
+        @foreach (var module in modules)
         {
             var items = module.ToList();
-            <div class="module @(AppMenu.DividerAfter.Contains(module.Key) ? "module-divider" : "")">
+            @* 구분선은 뒤에 다른 모듈이 있을 때만 긋는다 (개발자 뒤 구분선은 관리자 메뉴가 보일 때만) *@
+            var divider = AppMenu.DividerAfter.Contains(module.Key) && module != modules[^1];
+            <div class="module @(divider ? "module-divider" : "")">
                 <div class="module-title">@module.Key</div>
                 @foreach (var item in items)
                 {

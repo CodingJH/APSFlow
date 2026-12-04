@@ -8,7 +8,7 @@ namespace APSFlow.Data;
 /// <summary>
 /// 기준 정보(장비 그룹, 장비, Route, Step, Q-time, Lot)와 연계 데이터(ERP 품목·수주, MES 재공 위치·설비 이벤트)를 DB와 주고받는다.
 /// </summary>
-/// <param name="tenant">데이터 공간 (기본: 공개 데이터 <see cref="Tenants.Public"/>). 모든 조회 · 저장이 이 공간 안에서만 일어난다.</param>
+/// <param name="tenant">데이터 공간 (기본 : 공개 데이터 <see cref="Tenants.Public"/>). 모든 조회 · 저장이 이 공간 안에서만 일어난다.</param>
 public sealed class FabRepository(string connectionString, string tenant = Tenants.Public)
 {
     private (string, object?) T => ("p_tenant", tenant);
@@ -97,7 +97,7 @@ public sealed class FabRepository(string connectionString, string tenant = Tenan
         return ent;
     }
 
-    /// <summary>연계 실행 기록 1건 추가 (예: 확정한 계획을 MES로 보냄).</summary>
+    /// <summary>연계 실행 기록 1건 추가 (예 : 확정한 계획을 MES로 보냄).</summary>
     public void AddInterface(InterfaceRecord record)
     {
         using var c = new OracleConnection(connectionString);
@@ -113,7 +113,7 @@ public sealed class FabRepository(string connectionString, string tenant = Tenan
     {
         var errors = fab.Validate();
         if (errors.Count > 0)
-            throw new InvalidOperationException("모델 오류:" + Environment.NewLine + string.Join(Environment.NewLine, errors));
+            throw new InvalidOperationException("모델 오류 :" + Environment.NewLine + string.Join(Environment.NewLine, errors));
 
         using var c = new OracleConnection(connectionString);
         c.Open();

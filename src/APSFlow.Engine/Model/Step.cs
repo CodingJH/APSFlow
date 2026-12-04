@@ -19,7 +19,7 @@ public sealed class Step
     }
 
     /// <summary>
-    /// 이 Step에 필요한 장비 셋업 상태 (예: 레시피/레티클 이름). null이면 셋업과 무관.
+    /// 이 Step에 필요한 장비 셋업 상태 (예 : 레시피/레티클 이름). null이면 셋업과 무관.
     /// 장비의 현재 셋업과 다르면 ToolGroup.SetupTime만큼 셋업이 먼저 수행된다.
     /// </summary>
     public string? SetupKey { get; }

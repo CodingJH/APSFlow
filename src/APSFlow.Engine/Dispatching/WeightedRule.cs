@@ -7,12 +7,12 @@ public sealed record FactorScore(string FactorId, double Score, double Weight)
 }
 
 /// <summary>
-/// 디스패칭 의사결정 사유: 왜 이 Lot을 골랐는지 (요인별 점수, 총점, 경쟁 후보 수).
+/// 디스패칭 의사결정 사유 : 왜 이 Lot을 골랐는지 (요인별 점수, 총점, 경쟁 후보 수).
 /// 결과 분석 시 "이 Lot이 왜 먼저 처리됐나"를 설명하는 근거가 된다.
 /// </summary>
 public sealed record DispatchReason(double TotalScore, int CandidateCount, IReadOnlyList<FactorScore> Factors)
 {
-    /// <summary>예: "PRIORITY 1.00×3 + DUE 0.40×2 = 3.80 (후보 4)"</summary>
+    /// <summary>예 : "PRIORITY 1.00×3 + DUE 0.40×2 = 3.80 (후보 4)"</summary>
     public override string ToString() =>
         string.Join(" + ", Factors.Where(f => f.Weight != 0).Select(f => $"{f.FactorId} {f.Score:0.00}×{f.Weight:0.##}"))
         + $" = {TotalScore:0.00} (후보 {CandidateCount})";
@@ -25,14 +25,14 @@ public interface IExplainingDispatchRule : IDispatchRule
 }
 
 /// <summary>
-/// 가중합(Weighted Sum) 디스패칭 규칙: 여러 요인의 점수 × 가중치 합이 가장 큰 Lot을 고른다.
+/// 가중합(Weighted Sum) 디스패칭 규칙 : 여러 요인의 점수 × 가중치 합이 가장 큰 Lot을 고른다.
 /// 단일 규칙(FIFO, SPT 등)은 가중치 하나만 1인 특수한 경우이고,
 /// 가중치를 바꾸는 것만으로 목표(납기, 셋업, Q-time 등) 사이의 균형을 조절할 수 있다.
 /// 총점이 같으면 먼저 도착한 Lot부터 (FIFO).
 /// </summary>
 public sealed class WeightedRule : IExplainingDispatchRule
 {
-    /// <summary>기본 가중치: 우선순위와 Q-time을 크게, 납기·셋업을 그다음으로.</summary>
+    /// <summary>기본 가중치 : 우선순위와 Q-time을 크게, 납기·셋업을 그다음으로.</summary>
     public static IReadOnlyDictionary<string, double> DefaultWeights { get; } = new Dictionary<string, double>
     {
         ["WAIT"] = 1, ["PRIORITY"] = 3, ["SETUP"] = 1, ["QTIME"] = 3, ["SPT"] = 0, ["DUE"] = 2,
@@ -47,7 +47,7 @@ public sealed class WeightedRule : IExplainingDispatchRule
         {
             DispatchFactors.Get(id); // 없는 요인이면 예외
             if (w < 0 || double.IsNaN(w))
-                throw new ArgumentOutOfRangeException(nameof(weights), $"가중치는 0 이상이어야 합니다: {id}={w}");
+                throw new ArgumentOutOfRangeException(nameof(weights), $"가중치는 0 이상이어야 합니다 : {id}={w}");
         }
 
         _terms = DispatchFactors.All.Select(f => (f, weights.GetValueOrDefault(f.Id))).ToArray();

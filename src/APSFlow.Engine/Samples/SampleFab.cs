@@ -3,8 +3,8 @@ using APSFlow.Engine.Model;
 namespace APSFlow.Engine.Samples;
 
 /// <summary>
-/// 데모용 샘플 공장: 장비 그룹 3개, 제품 2종(재진입 Route), Lot 16개 (그중 Hot Lot 4개 = 제품별 2개).
-/// 제품마다 짧은 공정이 엇갈린다: LOGIC은 증착이 짧고, MEM은 사진/식각이 짧고 증착(두꺼운 막)이 길다.
+/// 데모용 샘플 공장 : 장비 그룹 3개, 제품 2종(재진입 Route), Lot 16개 (그중 Hot Lot 4개 = 제품별 2개).
+/// 제품마다 짧은 공정이 엇갈린다 : LOGIC은 증착이 짧고, MEM은 사진/식각이 짧고 증착(두꺼운 막)이 길다.
 /// PHOTO는 제품/레이어마다 레티클이 달라서, 다른 레티클의 Lot을 처리하려면 셋업 20분이 든다.
 /// 식각(S30) 후 증착(S40)까지 Q-time 제약이 있다.
 /// 납기 = 투입 + 순수 공정 시간 × 4 (Hot Lot은 × 2).
@@ -72,7 +72,7 @@ public static class SampleFab
     }
 
     /// <summary>
-    /// 기준 정보 점검(Health Check) 데모용: 샘플 공장에 흔한 입력 실수를 몇 가지 넣은 모델.
+    /// 기준 정보 점검(Health Check) 데모용 : 샘플 공장에 흔한 입력 실수를 몇 가지 넣은 모델.
     /// (지킬 수 없는 Q-time, 순수 공정 시간보다 짧은 납기, 자릿수 실수로 보이는 공정 시간, 셋업 시간 누락)
     /// </summary>
     public static FabModel CreateWithDataIssues()

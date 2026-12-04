@@ -5,7 +5,7 @@ namespace APSFlow.Data;
 /// <summary>
 /// Oracle 연결과 SQL 실행을 돕는 작은 도우미.
 /// 연결 문자열은 코드에 넣지 않고 환경 변수 APSFLOW_ORACLE에서 읽는다
-/// (예: User Id=apsflow;Password=...;Data Source=localhost:1521/FREEPDB1).
+/// (예 : User Id=apsflow;Password=...;Data Source=localhost:1521/FREEPDB1).
 /// </summary>
 public static class Db
 {

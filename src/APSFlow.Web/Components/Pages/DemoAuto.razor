@@ -42,15 +42,15 @@
         <ul class="insights">
             @if (_errors is not null)
             {
-                <li>데이터 점검: 오류 <b>@_errors</b>건 · 경고 <b>@_warnings</b>건. @(_errors == 0 ? "계획에 쓸 수 있는 상태입니다." : "오류를 먼저 고쳐야 결과를 믿을 수 있습니다.")</li>
+                <li>데이터 점검 : 오류 <b>@_errors</b>건 · 경고 <b>@_warnings</b>건. @(_errors == 0 ? "계획에 쓸 수 있는 상태입니다." : "오류를 먼저 고쳐야 결과를 믿을 수 있습니다.")</li>
             }
             @if (_fifo is not null && _best is not null)
             {
-                <li>규칙 비교: 납기 준수율 FIFO <b>@_fifo.OnTimeRate.ToString("P0")</b> → @_best.RuleName <b>@_best.OnTimeRate.ToString("P0")</b>, 납기 지연 합계 @Fmt.Hours(_fifo.TotalTardiness)시간 → @Fmt.Hours(_best.TotalTardiness)시간.</li>
+                <li>규칙 비교 : 납기 준수율 FIFO <b>@_fifo.OnTimeRate.ToString("P0")</b> → @_best.RuleName <b>@_best.OnTimeRate.ToString("P0")</b>, 납기 지연 합계 @Fmt.Hours(_fifo.TotalTardiness)시간 → @Fmt.Hours(_best.TotalTardiness)시간.</li>
             }
             @if (_disruption is not null)
             {
-                <li>돌발 상황(@_eventText): 대응하지 않으면 종합 지수 <b>@Score(_disruption.Disrupted.Score)</b>(평상시 100), 추천안 <b>@_disruption.Best.Name</b>으로 <b>@Score(_disruption.Best.Score)</b> — 충격의 <b>@DemoScenario.Recovery(_disruption)%</b>를 회복합니다.</li>
+                <li>돌발 상황(@_eventText) : 대응하지 않으면 종합 지수 <b>@Score(_disruption.Disrupted.Score)</b>(평상시 100), 추천안 <b>@_disruption.Best.Name</b>으로 <b>@Score(_disruption.Best.Score)</b> — 충격의 <b>@DemoScenario.Recovery(_disruption)%</b>를 회복합니다.</li>
             }
         </ul>
     </section>
@@ -93,7 +93,7 @@
 @if (_disruption is not null)
 {
     <section class="card">
-        <h2>③ 돌발 상황 대응안 <small>@_eventText · 종합 지수: 평상시(돌발 없음) = 100, 낮을수록 좋음</small></h2>
+        <h2>③ 돌발 상황 대응안 <small>@_eventText · 종합 지수 : 평상시(돌발 없음) = 100, 낮을수록 좋음</small></h2>
         <div class="scroll-x">
             <table class="table">
                 <thead><tr><th>대응안</th><th class="num">종합 지수</th><th class="num">납기 준수율</th></tr></thead>

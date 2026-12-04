@@ -53,7 +53,7 @@
             </g>
         }
 
-        @* 시간축: 실제 시각. 자정 눈금에는 날짜를 표시하고 진하게 *@
+        @* 시간축 : 실제 시각. 자정 눈금에는 날짜를 표시하고 진하게 *@
         <rect x="0" y="0" width="@Fmt.N(Width)" height="@HeaderHeight" class="axis-bg" />
         @for (var m = FirstTick; m <= Fmt.Min(Result.Makespan) + TickMinutes; m += TickMinutes)
         {
@@ -81,7 +81,7 @@
             </g>
         }
 
-        @* Frozen 구간: 확정 계획을 고정한 범위 *@
+        @* Frozen 구간 : 확정 계획을 고정한 범위 *@
         @if (Fence is { } fence && fence > TimeSpan.Zero)
         {
             <rect x="@LabelWidth" y="@HeaderHeight" width="@Fmt.N(X(fence.TotalMinutes) - LabelWidth)" height="@Fmt.N(Height - HeaderHeight)" class="frozen-zone" />
@@ -114,7 +114,7 @@
                 }
                 else
                 {
-                    @* 배치: 함께 들어간 Lot마다 가로 줄 하나 (제품 색) *@
+                    @* 배치 : 함께 들어간 Lot마다 가로 줄 하나 (제품 색) *@
                     @for (var k = 0; k < members.Count; k++)
                     {
                         <rect x="@Fmt.N(xp)" y="@Fmt.N(top + h * k / members.Count)" width="@Fmt.N(x1 - xp)" height="@Fmt.N(h / members.Count)"
@@ -183,7 +183,7 @@
     /// <summary>Frozen 구간 끝 (지정하면 계획 시작 ~ Fence를 회색으로 표시).</summary>
     [Parameter] public TimeSpan? Fence { get; set; }
 
-    /// <summary>그릴 막대: 일반 작업은 하나씩, 배치는 묶음의 첫 기록 하나.</summary>
+    /// <summary>그릴 막대 : 일반 작업은 하나씩, 배치는 묶음의 첫 기록 하나.</summary>
     private List<OperationRecord> _bars = [];
 
     /// <summary>배치 번호 → 함께 처리한 작업 기록.</summary>
@@ -235,10 +235,10 @@
     private double Width => X(Result.Makespan.TotalMinutes) + 40;
     private double Height => HeaderHeight + _tools.Count * RowHeight + 1;
 
-    /// <summary>눈금 간격(분): 눈금 사이가 70px 이상 되는 가장 작은 간격 (30분 ~ 12시간).</summary>
+    /// <summary>눈금 간격(분) : 눈금 사이가 70px 이상 되는 가장 작은 간격 (30분 ~ 12시간).</summary>
     private int TickMinutes => new[] { 30, 60, 120, 240, 360, 720 }.FirstOrDefault(m => m * _pixelsPerMinute >= 70, 720);
 
-    /// <summary>첫 눈금: 계획 시작 이후 처음 오는 딱 떨어지는 시각 (예: 2시간 간격이면 08:00, 10:00 …).</summary>
+    /// <summary>첫 눈금 : 계획 시작 이후 처음 오는 딱 떨어지는 시각 (예 : 2시간 간격이면 08:00, 10:00 …).</summary>
     private int FirstTick => ((int)Fmt.PlanStart.TimeOfDay.TotalMinutes % TickMinutes) is var r && r == 0 ? 0 : TickMinutes - r;
 
     private void Zoom(double factor)
@@ -249,12 +249,12 @@
 
     private string Tooltip(OperationRecord op) => op.BatchId is { } b
         ? $"배치 {b} @ {op.ToolId} · {_batches[b].Count} Lot ({string.Join(", ", _batches[b].Select(m => m.LotId))})\n" +
-          $"공정 {Fmt.At(op.ProcessStart)} ~ {Fmt.At(op.End)} ({Fmt.Dur(op.ProcessTime)})" + (op.Frozen ? "\nFrozen: 확정 계획 고정" : "")
+          $"공정 {Fmt.At(op.ProcessStart)} ~ {Fmt.At(op.End)} ({Fmt.Dur(op.ProcessTime)})" + (op.Frozen ? "\nFrozen : 확정 계획 고정" : "")
         :
         $"{op.LotId} ({_lots[op.LotId].RouteId}) {op.StepId} @ {op.ToolId}\n" +
         $"대기 {Fmt.Dur(op.WaitTime)} (대기열 진입 {Fmt.At(op.QueueEntered)})\n" +
         (op.SetupTime > TimeSpan.Zero ? $"셋업 {Fmt.Dur(op.SetupTime)}\n" : "") +
         $"공정 {Fmt.At(op.ProcessStart)} ~ {Fmt.At(op.End)} ({Fmt.Dur(op.ProcessTime)})" +
-        (op.Reason is { } r ? $"\n선택 사유: {r}" : "") +
-        (op.Frozen ? "\nFrozen: 확정 계획 고정" : "");
+        (op.Reason is { } r ? $"\n선택 사유 : {r}" : "") +
+        (op.Frozen ? "\nFrozen : 확정 계획 고정" : "");
 }

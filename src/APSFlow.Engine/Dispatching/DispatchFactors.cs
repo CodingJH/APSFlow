@@ -1,7 +1,7 @@
 namespace APSFlow.Engine.Dispatching;
 
 /// <summary>
-/// 디스패칭 요인(Factor): 대기열의 각 Lot에 0~1 점수를 매긴다 (1에 가까울수록 먼저 처리하고 싶은 Lot).
+/// 디스패칭 요인(Factor) : 대기열의 각 Lot에 0~1 점수를 매긴다 (1에 가까울수록 먼저 처리하고 싶은 Lot).
 /// 가중합 규칙(<see cref="WeightedRule"/>)은 요인 점수 × 가중치의 합이 가장 큰 Lot을 고른다.
 /// 점수를 0~1로 맞춰 두면 서로 단위가 다른 기준(분, 우선순위, 셋업 여부)을 한 식으로 더할 수 있다.
 /// </summary>
@@ -30,7 +30,7 @@ public static class DispatchFactors
     public static IReadOnlyList<IDispatchFactor> All { get; } = [Wait, Priority, Setup, QTime, ShortProcess, DueDate];
 
     public static IDispatchFactor Get(string id) =>
-        All.FirstOrDefault(f => f.Id == id) ?? throw new ArgumentException($"알 수 없는 요인: {id}", nameof(id));
+        All.FirstOrDefault(f => f.Id == id) ?? throw new ArgumentException($"알 수 없는 요인 : {id}", nameof(id));
 
     /// <summary>오래 기다린 Lot일수록 높음 (FIFO 성향). 대기열 안에서 가장 오래 기다린 Lot = 1.</summary>
     private sealed class WaitFactor : IDispatchFactor

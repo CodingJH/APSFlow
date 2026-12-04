@@ -19,7 +19,7 @@ public sealed record LotDelay(
     /// <summary>대기가 Cycle Time에서 차지하는 비율.</summary>
     public double WaitShare => Lot.CycleTime > TimeSpan.Zero ? Wait / Lot.CycleTime : 0;
 
-    /// <summary>사람이 읽는 원인 설명. 예: "DEPO 대기 420분 (CT의 41%) · 셋업 40분".</summary>
+    /// <summary>사람이 읽는 원인 설명. 예 : "DEPO 대기 420분 (CT의 41%) · 셋업 40분".</summary>
     public string Cause
     {
         get
@@ -39,7 +39,7 @@ public sealed record LotDelay(
 }
 
 /// <summary>
-/// 납기 지연 원인 분석: 각 Lot의 Cycle Time = 공정 + 셋업 + 대기 + 고장 정지 로 나누고,
+/// 납기 지연 원인 분석 : 각 Lot의 Cycle Time = 공정 + 셋업 + 대기 + 고장 정지 로 나누고,
 /// 대기를 장비 그룹별로 쪼개 "어디서 기다리느라 늦었는지"를 찾는다.
 /// 지연 Lot들의 그룹별 대기를 합치면 납기 지연에 가장 크게 기여한 병목이 보인다.
 /// </summary>

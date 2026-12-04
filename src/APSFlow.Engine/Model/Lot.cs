@@ -51,7 +51,7 @@ public sealed class Lot
     /// <summary>계획 시작 전에 이미 공장 안에서 진행 중이던 Lot(재공)인지.</summary>
     public bool IsWip => StartStepIndex > 0;
 
-    /// <summary>시뮬레이션용 새 복사본 (처음 상태: 시작 Step에서 대기).</summary>
+    /// <summary>시뮬레이션용 새 복사본 (처음 상태 : 시작 Step에서 대기).</summary>
     public Lot Clone() => new(Id, Route, ReleaseTime, Priority, DueTime, StartStepIndex);
 
     /// <summary>Lot이 공장에 투입되는 시각 (재공 Lot은 계획 시작 시각 0).</summary>

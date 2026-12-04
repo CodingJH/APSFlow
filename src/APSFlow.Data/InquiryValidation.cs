@@ -14,7 +14,7 @@ public static partial class InquiryValidation
         if (n.Length == 0) return "성함을 입력해 주세요.";
         if (n.Length < 2 || n.Length > 50) return "성함은 2~50자로 입력해 주세요.";
 
-        // 한글 자음·모음(ㄱ, ㅏ 등) 낱자가 섞이면 실제 이름이 아니다 (예: ㅋㅋㅋ, ㅏㅏ, 홍ㄱ동)
+        // 한글 자음·모음(ㄱ, ㅏ 등) 낱자가 섞이면 실제 이름이 아니다 (예 : ㅋㅋㅋ, ㅏㅏ, 홍ㄱ동)
         if (n.Any(IsHangulJamo)) return "성함은 자음이나 모음만으로 입력할 수 없습니다.";
 
         if (n.Any(char.IsDigit)) return "성함에는 숫자를 쓸 수 없습니다.";
@@ -28,17 +28,17 @@ public static partial class InquiryValidation
     public static bool IsPhoneDigits(string? phone) => phone is not null && PhoneDigits().IsMatch(phone);
 
     /// <summary>
-    /// 이메일 형식: 아이디@도메인.최상위도메인 (예: name@example.com).
+    /// 이메일 형식 : 아이디@도메인.최상위도메인 (예 : name@example.com).
     /// 아이디는 영문·숫자·._%+-, 도메인은 영문·숫자·하이픈 이름을 점으로 잇고 최상위 도메인은 영문 2자 이상.
     /// 점이 연속되거나 맨 앞·뒤에 오면 안 된다.
     /// </summary>
     public static bool IsEmail(string? email) =>
         email is { Length: > 0 and <= 200 } && !email.Contains("..") && Email().IsMatch(email);
 
-    /// <summary>국가번호 형식: +와 숫자 1~4자리 (예: +82, +1, +886).</summary>
+    /// <summary>국가번호 형식 : +와 숫자 1~4자리 (예 : +82, +1, +886).</summary>
     public static bool IsDialCode(string? code) => code is not null && DialCode().IsMatch(code);
 
-    /// <summary>국가 코드 형식: ISO 3166-1 alpha-2 대문자 (예: KR).</summary>
+    /// <summary>국가 코드 형식 : ISO 3166-1 alpha-2 대문자 (예 : KR).</summary>
     public static bool IsRegion(string? region) => region is not null && Region().IsMatch(region);
 
     /// <summary>한글 자모 낱자 (초성·중성·종성, 호환 자모, 확장 자모).</summary>
@@ -61,7 +61,7 @@ public static partial class InquiryValidation
         return (10 - sum % 10) % 10 == bizNo[9] - '0';
     }
 
-    /// <summary>비밀번호 규칙: 8~64자, 영문 · 숫자 · 특수문자를 모두 포함, 공백 없음. 문제가 없으면 null.</summary>
+    /// <summary>비밀번호 규칙 : 8~64자, 영문 · 숫자 · 특수문자를 모두 포함, 공백 없음. 문제가 없으면 null.</summary>
     public static string? CheckPassword(string? password)
     {
         var p = password ?? "";
@@ -72,7 +72,7 @@ public static partial class InquiryValidation
         return null;
     }
 
-    /// <summary>이메일을 가린다 (예: abcdef@domain.com → ab****@do****.com). 아이디 찾기 결과에 쓴다.</summary>
+    /// <summary>이메일을 가린다 (예 : abcdef@domain.com → ab****@do****.com). 아이디 찾기 결과에 쓴다.</summary>
     public static string MaskEmail(string email)
     {
         var at = email.IndexOf('@');

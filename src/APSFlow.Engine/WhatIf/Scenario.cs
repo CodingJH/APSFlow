@@ -4,7 +4,7 @@ using APSFlow.Engine.Model;
 namespace APSFlow.Engine.WhatIf;
 
 /// <summary>
-/// What-if 시나리오: 기준 모델(기준 정보)에서 무엇을 바꿔 볼지. null인 항목은 기준 모델 그대로.
+/// What-if 시나리오 : 기준 모델(기준 정보)에서 무엇을 바꿔 볼지. null인 항목은 기준 모델 그대로.
 /// 기준 모델 자체는 바꾸지 않고, <see cref="Build"/>가 변경을 적용한 새 모델을 만든다 (버전 분리).
 /// </summary>
 public sealed record Scenario
@@ -35,10 +35,10 @@ public sealed record Scenario
     /// <summary>추가할 장비 정지 구간 (PM, 고장). 설비 유지보수 계획이 생산에 주는 영향을 볼 때 사용.</summary>
     public IReadOnlyList<Downtime> Downtimes { get; init; } = [];
 
-    /// <summary>추가로 투입할 Lot (예: 긴급 주문). 기준 Route를 사용해야 한다.</summary>
+    /// <summary>추가로 투입할 Lot (예 : 긴급 주문). 기준 Route를 사용해야 한다.</summary>
     public IReadOnlyList<Lot> AddedLots { get; init; } = [];
 
-    // 입력 상한: 지나치게 큰 값으로 메모리·CPU를 다 쓰지 않게 한다.
+    // 입력 상한 : 지나치게 큰 값으로 메모리·CPU를 다 쓰지 않게 한다.
     public const int MaxToolsPerGroup = 20;
     public const int MaxBatchSize = 12;
     public const int MaxLots = 200;
@@ -111,7 +111,7 @@ public sealed record Scenario
     }
 
     /// <summary>
-    /// 같은 장비의 정지 구간이 겹치면 정리한다 (예: 반납 이후의 PM은 의미가 없음).
+    /// 같은 장비의 정지 구간이 겹치면 정리한다 (예 : 반납 이후의 PM은 의미가 없음).
     /// 시작 순으로 보며, 뒤 구간이 앞 구간보다 늦게 끝나면 앞 구간을 뒤 구간 시작에서 자르고, 앞 구간 안에 들어가면 버린다.
     /// </summary>
     private static IEnumerable<Downtime> MergeOverlaps(IEnumerable<Downtime> downtimes)

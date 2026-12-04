@@ -1,7 +1,7 @@
 namespace APSFlow.Engine.Model;
 
 /// <summary>
-/// 같은 공정을 수행할 수 있는 장비들의 묶음 (예: 포토 장비 그룹).
+/// 같은 공정을 수행할 수 있는 장비들의 묶음 (예 : 포토 장비 그룹).
 /// Step은 특정 장비가 아니라 ToolGroup을 지정하고, 그 그룹의 장비 중 하나가 Lot을 처리한다.
 /// </summary>
 public sealed class ToolGroup
@@ -40,7 +40,7 @@ public sealed class ToolGroup
     public TimeSpan SetupTime { get; }
 
     /// <summary>
-    /// 한 번에 처리하는 최대 Lot 수. 1보다 크면 배치 장비: 같은 레시피(Step의 SetupKey, 없으면 같은 Route·Step)의
+    /// 한 번에 처리하는 최대 Lot 수. 1보다 크면 배치 장비 : 같은 레시피(Step의 SetupKey, 없으면 같은 Route·Step)의
     /// Lot을 묶어 함께 넣고, 처리 시간은 Lot 수와 상관없이 한 번 (묶인 Lot 중 가장 긴 공정 시간).
     /// </summary>
     public int BatchSize { get; }

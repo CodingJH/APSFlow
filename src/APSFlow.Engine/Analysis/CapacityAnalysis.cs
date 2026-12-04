@@ -6,8 +6,8 @@ public enum CapacityStatus { Ok, Tight, Short }
 
 /// <summary>장비 그룹 하나의 부하 vs 능력.</summary>
 /// <param name="ProcessLoad">투입 Lot들이 이 그룹에서 필요로 하는 공정 시간 합 (배치 장비는 같은 레시피를 꽉 채워 묶었을 때의 실행 시간 합).</param>
-/// <param name="SetupLoadMin">셋업 부하 하한: 셋업 종류(레티클 등)마다 한 번씩만 바꾸는 경우.</param>
-/// <param name="SetupLoadMax">셋업 부하 상한: 셋업이 필요한 Step마다 매번 바꾸는 경우.</param>
+/// <param name="SetupLoadMin">셋업 부하 하한 : 셋업 종류(레티클 등)마다 한 번씩만 바꾸는 경우.</param>
+/// <param name="SetupLoadMax">셋업 부하 상한 : 셋업이 필요한 Step마다 매번 바꾸는 경우.</param>
 /// <param name="Available">가용 시간 = 장비 수 × 기간 − 정지(PM, 고장) 시간.</param>
 public sealed record GroupCapacity(
     string ToolGroupId, int ToolCount, TimeSpan Horizon,
@@ -57,7 +57,7 @@ public sealed record GroupCapacity(
 }
 
 /// <summary>
-/// Capacity 점검 (Rough-Cut Capacity Planning): 시뮬레이션 없이 "수요(Lot) × 공정 시간"과
+/// Capacity 점검 (Rough-Cut Capacity Planning) : 시뮬레이션 없이 "수요(Lot) × 공정 시간"과
 /// "장비 수 × 기간"을 비교해 그룹별 부하율과 부족 여부를 빠르게 본다.
 /// 대기·순서 효과는 모르므로, 부하율이 100% 미만이어도 실제(시뮬레이션)로는 지연이 날 수 있다
 /// → 1차 점검은 Capacity로, 상세 검증은 시뮬레이션으로 하는 이유.

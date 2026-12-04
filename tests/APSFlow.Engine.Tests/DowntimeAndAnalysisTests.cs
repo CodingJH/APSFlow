@@ -27,7 +27,7 @@ public class DowntimeAndAnalysisTests
     [Fact]
     public void Pm_LotThatCannotFinishBeforePm_WaitsUntilPmEnds()
     {
-        // PM 5~15분: 0분에 시작하면 10분에 끝나 PM과 겹치므로 시작하지 않고 PM 후 15분에 시작
+        // PM 5~15분 : 0분에 시작하면 10분에 끝나 PM과 겹치므로 시작하지 않고 PM 후 15분에 시작
         var result = RunOneLot(new Downtime("A01", Min(5), Min(10)));
         var op = Assert.Single(result.Operations);
 
@@ -46,7 +46,7 @@ public class DowntimeAndAnalysisTests
     [Fact]
     public void Breakdown_PausesRunningLot()
     {
-        // 고장 5~15분: 0분에 시작한 Lot이 5분 일하고 멈췄다가 15분부터 나머지 5분 → 20분 완료
+        // 고장 5~15분 : 0분에 시작한 Lot이 5분 일하고 멈췄다가 15분부터 나머지 5분 → 20분 완료
         var result = RunOneLot(new Downtime("A01", Min(5), Min(10), DowntimeKind.Unscheduled));
         var op = Assert.Single(result.Operations);
 

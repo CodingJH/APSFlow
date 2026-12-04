@@ -11,7 +11,7 @@ public class E10Tests
 
     /// <summary>
     /// A01(셋업 15분)에서 L1(10분) 처리 후 B01(셋업 없음)에서 20분 처리. Makespan = 25 + 20 = 45분.
-    /// A01: 셋업 15 + 공정 10 + 대기 20 / B01: 대기 25 + 공정 20.
+    /// A01 : 셋업 15 + 공정 10 + 대기 20 / B01 : 대기 25 + 공정 20.
     /// </summary>
     private static SimulationResult Run()
     {

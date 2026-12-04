@@ -9,7 +9,7 @@ namespace APSFlow.Data;
 /// </summary>
 public sealed class SchemaManager(string connectionString)
 {
-    /// <summary>회원별 데이터 공간(TENANT_ID)을 키에 넣는 기준 정보 · 연계 테이블 (FK 순서: 부모 먼저).</summary>
+    /// <summary>회원별 데이터 공간(TENANT_ID)을 키에 넣는 기준 정보 · 연계 테이블 (FK 순서 : 부모 먼저).</summary>
     internal static readonly string[] TenantTables =
         ["TOOL_GROUP", "TOOL", "ROUTE", "ROUTE_STEP", "QTIME_CONSTRAINT", "LOT", "PRODUCT", "SALES_ORDER", "TOOL_EVENT", "APS_CONFIG"];
 
@@ -21,7 +21,7 @@ public sealed class SchemaManager(string connectionString)
         using var c = new OracleConnection(connectionString);
         c.Open();
 
-        // 1) TENANT_ID가 없는 예전 기준 정보 테이블: 백업(*_BAK) 후 지운다 → 아래 스크립트가 새 구조로 다시 만든다
+        // 1) TENANT_ID가 없는 예전 기준 정보 테이블 : 백업(*_BAK) 후 지운다 → 아래 스크립트가 새 구조로 다시 만든다
         if (TableExists(c, "TOOL_GROUP") && !ColumnExists(c, "TOOL_GROUP", "TENANT_ID"))
         {
             foreach (var table in TenantTables)
@@ -58,7 +58,7 @@ public sealed class SchemaManager(string connectionString)
         }
     }
 
-    /// <summary>마이그레이션 확인용: 테이블별 (백업 행 수, 공개 데이터 행 수). 백업이 없으면 백업 행 수는 null.</summary>
+    /// <summary>마이그레이션 확인용 : 테이블별 (백업 행 수, 공개 데이터 행 수). 백업이 없으면 백업 행 수는 null.</summary>
     public List<(string Table, int? Backup, int Public)> MigrationReport()
     {
         using var c = new OracleConnection(connectionString);

@@ -1,5 +1,5 @@
-# APSFlow 서버 구성: Oracle Free + 웹 + Caddy(리버스 프록시, 자동 HTTPS)
-# 사용법: .env.example을 .env로 복사해 비밀번호를 채운 뒤
+# APSFlow 서버 구성 : Oracle Free + 웹 + Caddy(리버스 프록시, 자동 HTTPS)
+# 사용법 : .env.example을 .env로 복사해 비밀번호를 채운 뒤
 #   docker compose up -d --build
 
 services:

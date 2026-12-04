@@ -15,7 +15,7 @@ builder.Configuration.AddEnvironmentVariables();
 // 오류가 나면 원인을 바로 볼 수 있게 상세 오류를 항상 표시한다 (화면 상호작용 오류 포함).
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents(options => options.DetailedErrors = true);
-// 회원 / 로그인: 쿠키 인증. 로그인 화면이 비밀번호를 확인하고 1회용 표를 발급하면 /account/signin 이 쿠키를 쓴다.
+// 회원 / 로그인 : 쿠키 인증. 로그인 화면이 비밀번호를 확인하고 1회용 표를 발급하면 /account/signin 이 쿠키를 쓴다.
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
     {
@@ -44,7 +44,7 @@ builder.Services.AddSingleton<MemberService>();
 builder.Services.AddSingleton<SiteContent>();
 builder.Services.AddScoped<CurrentUser>();
 
-// 데이터 공간별 시뮬레이션 서비스: 손님 · 승인 전 회원은 공개 데이터, 승인 회원은 자기 공간
+// 데이터 공간별 시뮬레이션 서비스 : 손님 · 승인 전 회원은 공개 데이터, 승인 회원은 자기 공간
 builder.Services.AddSingleton<TenantRegistry>();
 builder.Services.AddScoped(sp => sp.GetRequiredService<TenantRegistry>().Get(sp.GetRequiredService<CurrentUser>().Tenant));
 builder.Services.AddSingleton<SupportService>();
@@ -75,7 +75,7 @@ app.UseAntiforgery();
 
 app.MapStaticAssets();
 
-// 로그인 · 로그아웃: 1회용 표를 확인하고 쿠키를 쓰거나 지운 뒤 돌아갈 화면으로 보낸다 (같은 사이트 안의 주소만)
+// 로그인 · 로그아웃 : 1회용 표를 확인하고 쿠키를 쓰거나 지운 뒤 돌아갈 화면으로 보낸다 (같은 사이트 안의 주소만)
 app.MapGet("/account/signin", async (HttpContext http, SignInTickets tickets, string? ticket, string? returnUrl) =>
 {
     if (!tickets.TryConsume(ticket, out var principal) || principal is null)

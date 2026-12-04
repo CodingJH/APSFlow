@@ -118,7 +118,7 @@ else
         [StringLength(100, ErrorMessage = "소속은 100자 이하로 입력해 주세요.")]
         public string? Organization { get; set; }
 
-        /// <summary>국가번호 (기본: 한국 +82). 전화번호와 따로 저장한다.</summary>
+        /// <summary>국가번호 (기본 : 한국 +82). 전화번호와 따로 저장한다.</summary>
         public Country PhoneCountry { get; set; } = CountryCodes.Default;
 
         [Required(ErrorMessage = "연락처를 입력해 주세요.")]
@@ -142,12 +142,12 @@ else
     }
 
     /// <summary>성함 검증 (자음·모음만으로 된 이름, 숫자 등 거부). 규칙은 저장 단계와 공유한다.</summary>
-    /// <summary>이메일 형식 검증 (예: name@example.com). 규칙은 저장 단계와 공유한다.</summary>
+    /// <summary>이메일 형식 검증 (예 : name@example.com). 규칙은 저장 단계와 공유한다.</summary>
     private sealed class EmailFormatAttribute : ValidationAttribute
     {
         protected override ValidationResult? IsValid(object? value, ValidationContext context) =>
             value is string s && s.Length > 0 && !APSFlow.Data.InquiryValidation.IsEmail(s.Trim())
-                ? new ValidationResult("이메일 형식이 올바르지 않습니다. 예: name@example.com", [context.MemberName!])
+                ? new ValidationResult("이메일 형식이 올바르지 않습니다. 예 : name@example.com", [context.MemberName!])
                 : ValidationResult.Success;
     }
 

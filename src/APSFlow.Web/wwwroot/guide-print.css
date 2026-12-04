@@ -17,7 +17,7 @@
 html, body { background: #fff; }
 body { margin: 0; color: #2a2f36; font-size: 10pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 
-/* 화면에서 '인쇄용 보기'로 열었을 때: 종이처럼 보이게 */
+/* 화면에서 '인쇄용 보기'로 열었을 때 : 종이처럼 보이게 */
 @media screen {
     html, body { background: #e6eaf0; }
     .doc { width: 210mm; margin: 20px auto; background: #fff; box-shadow: 0 4px 24px rgba(0, 0, 0, .12); padding: 0 16mm 16mm; }

@@ -44,7 +44,7 @@ public class WeightedRuleTests
     [Fact]
     public void OnlyDue_PicksSmallestSlack()
     {
-        // now 100, 처리 10분 → slack: L1 = 400-100-10 = 290, L2 = 150-100-10 = 40
+        // now 100, 처리 10분 → slack : L1 = 400-100-10 = 290, L2 = 150-100-10 = 40
         var picked = Only("DUE").Select([Q("L1", 10, due: 400), Q("L2", 20, due: 150)], Ctx());
         Assert.Equal("L2", picked.Lot.Id);
     }
@@ -59,7 +59,7 @@ public class WeightedRuleTests
     [Fact]
     public void Weights_TradeOff_PriorityVersusQTime()
     {
-        // Hot Lot vs Q-time 마감이 지난 Lot: 가중치에 따라 선택이 바뀐다
+        // Hot Lot vs Q-time 마감이 지난 Lot : 가중치에 따라 선택이 바뀐다
         IReadOnlyList<QueuedLot> queue = [Q("HOT", 10, priority: 10), Q("QT", 20, qDeadline: 90)];
 
         var priorityFirst = new WeightedRule(new Dictionary<string, double> { ["PRIORITY"] = 3, ["QTIME"] = 1 });
@@ -78,7 +78,7 @@ public class WeightedRuleTests
         Assert.Equal("HOT", picked.Lot.Id);
         Assert.Equal(2, reason.CandidateCount);
         Assert.Equal(1.0, reason.Factors.Single(f => f.FactorId == "PRIORITY").Score, 6);
-        Assert.Equal(3 + 50.0 / 90.0, reason.TotalScore, 6); // 대기: HOT 50분 / 최대 90분
+        Assert.Equal(3 + 50.0 / 90.0, reason.TotalScore, 6); // 대기 : HOT 50분 / 최대 90분
         Assert.Contains("PRIORITY 1.00×3", reason.ToString());
     }
 

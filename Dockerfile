@@ -1,6 +1,6 @@
 # APSFlow.Web 컨테이너 이미지 (amd64 / arm64 모두 빌드 가능)
 
-# 1) 빌드 단계: SDK로 게시(publish)
+# 1) 빌드 단계 : SDK로 게시(publish)
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
@@ -15,7 +15,7 @@ COPY src/APSFlow.Data/ src/APSFlow.Data/
 COPY src/APSFlow.Web/ src/APSFlow.Web/
 RUN dotnet publish src/APSFlow.Web/APSFlow.Web.csproj -c Release -o /app --no-restore
 
-# 2) 실행 단계: 런타임만 있는 작은 이미지
+# 2) 실행 단계 : 런타임만 있는 작은 이미지
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app
 COPY --from=build /app .

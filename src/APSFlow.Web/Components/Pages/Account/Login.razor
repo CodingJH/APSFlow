@@ -105,7 +105,7 @@
                     _error = "가입 신청을 관리자가 확인하고 있습니다. 승인된 뒤에 로그인할 수 있습니다.";
                     break;
                 case LoginOutcome.Rejected:
-                    _error = "가입 신청이 승인되지 않았습니다." + (member?.StatusNote is { Length: > 0 } n ? $" (사유: {n})" : "") + " 고객지원 › 문의로 연락해 주세요.";
+                    _error = "가입 신청이 승인되지 않았습니다." + (member?.StatusNote is { Length: > 0 } n ? $" (사유 : {n})" : "") + " 고객지원 › 문의로 연락해 주세요.";
                     break;
                 case LoginOutcome.Suspended:
                     _error = "이용이 정지된 계정입니다. 고객지원 › 문의로 연락해 주세요.";

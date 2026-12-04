@@ -1,6 +1,6 @@
 namespace APSFlow.Engine.Dispatching;
 
-/// <summary>FIFO (First In, First Out): 대기열에 먼저 들어온 Lot부터 처리한다.</summary>
+/// <summary>FIFO (First In, First Out) : 대기열에 먼저 들어온 Lot부터 처리한다.</summary>
 public sealed class FifoRule : IDispatchRule
 {
     public string Name => "FIFO";

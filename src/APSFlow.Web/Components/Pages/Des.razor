@@ -152,7 +152,7 @@
                 <polyline points="150,250 150,266 228,266" fill="none" stroke="#6b7a90" stroke-width="2" marker-end="url(#desA)" />
                 <text x="156" y="285" class="d-t">재계획 주기</text>
                 <rect x="230" y="250" width="510" height="34" rx="6" fill="#f6f8fb" stroke="#9aa6b6" stroke-dasharray="6 4" />
-                <text x="485" y="272" class="d-col" text-anchor="middle">다음 계획 (Rolling): 새 MES 스냅샷에서 처음부터 다시 계산</text>
+                <text x="485" y="272" class="d-col" text-anchor="middle">다음 계획 (Rolling) : 새 MES 스냅샷에서 처음부터 다시 계산</text>
                 <text x="30" y="318" class="d-t">수평선이 앞으로 밀려 가며 계획을 계속 새로 고칩니다. 확정 구간은 이미 내려간 작업 지시라서 흔들지 않습니다.</text>
             </svg>
         </div>
@@ -164,9 +164,9 @@
         <li><b>계획 시작 = 시계 0</b>: 엔진 안의 모든 시각(투입, 납기, 정지, 완료)은 <code>PlanStart</code>부터의 경과 시간(<code>TimeSpan</code>)입니다. 화면에 보일 때만 실제 날짜로 바꿉니다(<code>Fmt.At</code>).</li>
         <li><b>초기 상태 = MES 스냅샷</b>: 이미 공정 중인 재공 Lot은 <code>Lot.StartStepIndex</code>부터, 고장 · PM 중인 장비는 <code>Downtime</code>으로 시작합니다. 시뮬레이션은 "빈 공장"이 아니라 "지금 공장"에서 출발합니다.</li>
         <li><b>수평선 끝 = 마지막 Lot 완료</b>: 투입할 Lot(ERP 수주)이 모두 끝날 때까지 돌리고, 그 시각(<code>Makespan</code>)까지를 관측 기간으로 삼아 가동률 · SEMI E10 상태를 집계합니다.</li>
-        <li><b>버킷</b>: 같은 결과를 <code>ProductionPlan.From(result, 4시간)</code>으로 묶어 구간별 투입 · 산출 · 재공 · Move 계획을 만듭니다. Capacity 점검은 사용자가 고른 기간(예: 24시간)으로 부하를 봅니다.</li>
+        <li><b>버킷</b>: 같은 결과를 <code>ProductionPlan.From(result, 4시간)</code>으로 묶어 구간별 투입 · 산출 · 재공 · Move 계획을 만듭니다. Capacity 점검은 사용자가 고른 기간(예 : 24시간)으로 부하를 봅니다.</li>
         <li><b>Rolling</b>: 계획을 확정하면 작업 지시가 MES로 나가고, 다음 계획은 새 재공 위치 · 설비 상태에서 다시 계산합니다. 기본은 매번 처음부터 다시 만드는 <b>재생성(Regenerative)</b> 방식입니다.</li>
-        <li><b>Frozen 구간 (Time Fence)</b>: 작업 계획 화면에서 Frozen 구간(예: 4시간)을 고르면, 마지막으로 확정한 계획에서 그 안에 시작하던 작업은 <b>장비와 순서를 그대로 둔 채</b> 나머지만 다시 계산합니다 (<code>FrozenPlan</code>). 시각은 고장 같은 변화로 뒤로 밀릴 수 있지만, 이미 준비한 작업이 다른 장비로 옮겨 가거나 순서가 뒤집히지 않습니다. 확정 계획과 비교한 <b>계획 변경량(Nervousness)</b>도 함께 보여 줍니다.</li>
+        <li><b>Frozen 구간 (Time Fence)</b>: 작업 계획 화면에서 Frozen 구간(예 : 4시간)을 고르면, 마지막으로 확정한 계획에서 그 안에 시작하던 작업은 <b>장비와 순서를 그대로 둔 채</b> 나머지만 다시 계산합니다 (<code>FrozenPlan</code>). 시각은 고장 같은 변화로 뒤로 밀릴 수 있지만, 이미 준비한 작업이 다른 장비로 옮겨 가거나 순서가 뒤집히지 않습니다. 확정 계획과 비교한 <b>계획 변경량(Nervousness)</b>도 함께 보여 줍니다.</li>
     </ul>
 
     <div class="kpis des-kpis">
@@ -400,7 +400,7 @@
                 <text x="170" y="40" class="d-t" text-anchor="middle">이미 늦음 → 1</text>
                 <text x="420" y="104" class="d-col">긴급도 = 1 − 여유 ÷ Horizon</text>
                 <text x="640" y="180" class="d-t" text-anchor="middle">충분 → 0</text>
-                <text x="90" y="236" class="d-t">Horizon: Q-time 60분, 납기 480분. 여유가 줄수록 점수가 직선으로 올라가 급한 Lot이 앞으로 나옵니다.</text>
+                <text x="90" y="236" class="d-t">Horizon : Q-time 60분, 납기 480분. 여유가 줄수록 점수가 직선으로 올라가 급한 Lot이 앞으로 나옵니다.</text>
             </svg>
         </div>
         <figcaption>그림 8. QTIME · DUE 요인의 긴급도 — 여유 시간을 0~1 점수로 바꾸는 방식</figcaption>
@@ -579,7 +579,7 @@
                             <td><b>@op.ToolId</b>이(가) 선택 · 대기 @Fmt.Dur(op.WaitTime)@(op.SetupTime > TimeSpan.Zero ? $" · 셋업 {Fmt.Dur(op.SetupTime)}" : "")
                                 @if (op.Reason is { } reason)
                                 {
-                                    <br /><small class="g-note">사유: @reason</small>
+                                    <br /><small class="g-note">사유 : @reason</small>
                                 }
                             </td>
                         </tr>
@@ -737,7 +737,7 @@
         var checks = (double)_minutes * Sim.Fab.Tools.Count;
         _saving = checks == 0 ? 0 : 1 - _events / checks;
 
-        // 추적할 Lot: 새로 투입한 Lot 중 셋업과 대기가 있는 Lot (없으면 첫 Lot)
+        // 추적할 Lot : 새로 투입한 Lot 중 셋업과 대기가 있는 Lot (없으면 첫 Lot)
         var byLot = _result.Operations.GroupBy(o => o.LotId)
             .ToDictionary(g => g.Key, g => g.OrderBy(o => o.Start).ToList());
         var pick = _result.Lots.Where(l => !l.IsWip).OrderBy(l => l.ReleaseTime).ThenBy(l => l.LotId, StringComparer.Ordinal)
@@ -764,7 +764,7 @@
         var process = Sum(o => o.ProcessTime);
         _xFactor = process <= TimeSpan.Zero ? 0 : _result.Lots.Aggregate(TimeSpan.Zero, (s, l) => s + l.CycleTime) / process;
 
-        // Little의 법칙: [0, Makespan] 안의 체류 시간으로 계산
+        // Little의 법칙 : [0, Makespan] 안의 체류 시간으로 계산
         var horizonH = _result.Makespan.TotalHours;
         var stayH = _result.Lots.Sum(l => (l.CompletionTime - (l.ReleaseTime > TimeSpan.Zero ? l.ReleaseTime : TimeSpan.Zero)).TotalHours);
         if (horizonH > 0 && _result.Lots.Count > 0)
@@ -852,7 +852,7 @@ public double Score(KpiSet kpis, KpiSet baseline)
     }
     return 100 * sum / total;                                // 100 = 기준과 같음, 낮을수록 좋음
 }
-// 기본 가중치: 납기 지연 3, Hot Lot CT 2, 평균 CT 2, Q-time 위반 2, 셋업 횟수 1
+// 기본 가중치 : 납기 지연 3, Hot Lot CT 2, 평균 CT 2, Q-time 위반 2, 셋업 횟수 1
 """;
 
 
@@ -887,7 +887,7 @@ public double Score(KpiSet kpis, KpiSet baseline)
 private abstract record SimEvent;
 private sealed record LotArrived(Lot Lot) : SimEvent;
 private sealed record ToolFinished(Tool Tool, IReadOnlyList<QueuedLot> Lots, TimeSpan Start, TimeSpan SetupTime,
-    DispatchReason? Reason, TimeSpan Interrupted, string? BatchId, bool Frozen) : SimEvent;   // Lots: 배치면 여러 개
+    DispatchReason? Reason, TimeSpan Interrupted, string? BatchId, bool Frozen) : SimEvent;   // Lots : 배치면 여러 개
 private sealed record ToolUp(Tool Tool) : SimEvent;
 private sealed record Wake(string ToolGroupId) : SimEvent;   // 다시 배정할 시각 (배치 대기 마감, Frozen 작업 시작)
 """;
@@ -987,7 +987,7 @@ public interface IDispatchRule
 
     private const string SnipBatch =
 """
-// 배치 장비: 최소 배치가 찼거나 최대 대기 시간이 지난 레시피의 Lot만 후보
+// 배치 장비 : 최소 배치가 찼거나 최대 대기 시간이 지난 레시피의 Lot만 후보
 if (group.IsBatch)
 {
     var byRecipe = candidates.GroupBy(q => BatchKey(q.Lot)).ToList();
@@ -1015,7 +1015,7 @@ Start(tool, group, batch, reason, now, windows, frozen: false);  // 처리 시�
 
     private const string SnipFrozen =
 """
-// Frozen: 이 장비에 고정된 다음 작업이 있으면 그 Lot(들)이 모두 도착할 때까지 다른 Lot을 받지 않는다.
+// Frozen : 이 장비에 고정된 다음 작업이 있으면 그 Lot(들)이 모두 도착할 때까지 다른 Lot을 받지 않는다.
 if (frozenByTool.TryGetValue(tool.Id, out var fixedQueue) && fixedQueue.Count > 0)
 {
     var entry = fixedQueue.Peek();

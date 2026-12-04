@@ -100,7 +100,7 @@ public sealed class ResultRepository(string connectionString, string tenant = Te
             r => r.Int("CNT"), ("run", runId), T).Single();
     }
 
-    /// <summary>저장된 실행 1건의 작업 기록 (Frozen 구간 재계획용: 확정한 계획에서 고정할 작업).</summary>
+    /// <summary>저장된 실행 1건의 작업 기록 (Frozen 구간 재계획용 : 확정한 계획에서 고정할 작업).</summary>
     public List<FrozenOperation> LoadOperations(long runId)
     {
         using var c = new OracleConnection(connectionString);

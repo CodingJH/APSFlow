@@ -3,7 +3,7 @@ using APSFlow.Engine.Simulation;
 
 namespace APSFlow.Engine.Planning;
 
-/// <summary>수주 하나의 납기 약속: 그 주문의 Lot이 모두 끝나는 예상 시각과 납기를 비교한다.</summary>
+/// <summary>수주 하나의 납기 약속 : 그 주문의 Lot이 모두 끝나는 예상 시각과 납기를 비교한다.</summary>
 public sealed record OrderCommit(SalesOrder Order, string ProductName, int Lots, int WipLots, int LateLots, TimeSpan ExpectedCompletion)
 {
     /// <summary>납기 대비 여유 (양수 = 여유, 음수 = 지연).</summary>

@@ -116,7 +116,7 @@
         _selected = _analysis.LateLots.FirstOrDefault() ?? _analysis.Lots.FirstOrDefault();
     }
 
-    /// <summary>Lot 이력 타임라인: Step마다 한 줄 (대기 → 셋업 → 공정), 납기 세로선.</summary>
+    /// <summary>Lot 이력 타임라인 : Step마다 한 줄 (대기 → 셋업 → 공정), 납기 세로선.</summary>
     private RenderFragment LotTimeline(LotDelay lot) => __builder =>
     {
         const double W = 560, Label = 92, RowH = 24, Top = 18;

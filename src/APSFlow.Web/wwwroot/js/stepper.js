@@ -17,7 +17,7 @@ document.addEventListener('click', function (e) {
     if (isNaN(v)) v = parseFloat(input.placeholder);
     if (isNaN(v)) v = isFinite(min) ? min : 0;
 
-    // 배수에 맞춘 다음 칸으로 (예: 증감량 10에서 125 → ▲ 130, ▼ 120)
+    // 배수에 맞춘 다음 칸으로 (예 : 증감량 10에서 125 → ▲ 130, ▼ 120)
     const q = v / step;
     const near = Math.round(q);
     let next = Math.abs(q - near) < 1e-9 ? (near + dir) * step

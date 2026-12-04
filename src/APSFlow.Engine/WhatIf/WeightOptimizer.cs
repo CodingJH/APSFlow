@@ -11,11 +11,11 @@ public sealed record OptimizationResult(
     KpiSet Baseline, double InitialScore, IReadOnlyList<OptimizationRound> History);
 
 /// <summary>
-/// 시뮬레이션 기반 가중치 최적화 (Simulation Optimization):
+/// 시뮬레이션 기반 가중치 최적화 (Simulation Optimization) :
 /// 가중합 규칙의 가중치를 바꿔 가며 시뮬레이션을 돌리고, 종합 지표가 가장 좋은 가중치를 찾는다.
 /// 한 라운드마다 후보 가중치 여러 개를 병렬로 평가하고, 그 결과로 다음 탐색 지점을 정한다.
-///   - 절반: 지금까지의 최선 가중치 주변을 조금씩 흔든 후보 (국소 탐색, 점점 좁힘)
-///   - 절반: 전체 범위에서 무작위로 뽑은 후보 (다른 영역 탐색)
+///   - 절반 : 지금까지의 최선 가중치 주변을 조금씩 흔든 후보 (국소 탐색, 점점 좁힘)
+///   - 절반 : 전체 범위에서 무작위로 뽑은 후보 (다른 영역 탐색)
 /// 같은 seed면 항상 같은 결과가 나온다.
 /// </summary>
 public static class WeightOptimizer
@@ -28,7 +28,7 @@ public static class WeightOptimizer
         var baseline = ExperimentRunner.Evaluate(baseModel, baseScenario);
         var factorIds = DispatchFactors.All.Select(f => f.Id).ToArray();
 
-        // 출발점: 기준 시나리오의 가중치 (WEIGHTED가 아니면 기본 가중치)
+        // 출발점 : 기준 시나리오의 가중치 (WEIGHTED가 아니면 기본 가중치)
         var start = factorIds.Select(id => (baseScenario.Weights ?? WeightedRule.DefaultWeights).GetValueOrDefault(id)).ToArray();
         var (best, bestScore, bestKpis) = Evaluate(start);
         var initialScore = bestScore;

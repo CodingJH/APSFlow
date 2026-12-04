@@ -4,7 +4,7 @@ using APSFlow.Engine.Samples;
 namespace APSFlow.Web.Services;
 
 /// <summary>
-/// 서버 배포용: 설정 Database:InitializeOnStartup=true이면 시작할 때
+/// 서버 배포용 : 설정 Database:InitializeOnStartup=true이면 시작할 때
 /// 테이블이 없으면 만들고, 기준 정보가 비어 있으면 샘플 데이터를 넣는다.
 /// DB 컨테이너가 막 시작된 직후일 수 있으므로 몇 번 재시도한다.
 /// </summary>
@@ -39,7 +39,7 @@ public static class DatabaseInitializer
             }
             catch (Exception ex) when (attempt < 10)
             {
-                logger.LogWarning("DB 초기화 실패 ({Attempt}/10), 10초 후 재시도: {Message}", attempt, ex.Message);
+                logger.LogWarning("DB 초기화 실패 ({Attempt}/10), 10초 후 재시도 : {Message}", attempt, ex.Message);
                 Thread.Sleep(TimeSpan.FromSeconds(10));
             }
         }

@@ -4,12 +4,12 @@ using APSFlow.Engine.Model;
 namespace APSFlow.Engine.Samples;
 
 /// <summary>
-/// 운영 데이터: ERP·MES와 연계된 상태의 Fab을 재현한다 (항상 같은 결과가 나오도록 고정 Seed).
-///  - 기준 정보: 장비 그룹 8개(장비 19대), 제품 4종(재진입 Route 9~13 Step), Q-time, 셋업(레티클·이온 종류),
-///    배치 장비(DIFF Furnace: 같은 레시피 최대 4 Lot, 최소 2 Lot, 최대 120분 대기)
-///  - ERP: 고객 수주 16건 (긴급 2건) → 주문별 Lot과 납기
-///  - MES: 계획 시작 시점에 이미 공정 중인 재공 Lot(대기 중인 Step), 설비 이벤트(고장 1건, PM 3건)
-///  - 연계 이력: 최근 24시간의 ERP·MES 인터페이스 실행 기록
+/// 운영 데이터 : ERP·MES와 연계된 상태의 Fab을 재현한다 (항상 같은 결과가 나오도록 고정 Seed).
+///  - 기준 정보 : 장비 그룹 8개(장비 19대), 제품 4종(재진입 Route 9~13 Step), Q-time, 셋업(레티클·이온 종류),
+///    배치 장비(DIFF Furnace : 같은 레시피 최대 4 Lot, 최소 2 Lot, 최대 120분 대기)
+///  - ERP : 고객 수주 16건 (긴급 2건) → 주문별 Lot과 납기
+///  - MES : 계획 시작 시점에 이미 공정 중인 재공 Lot(대기 중인 Step), 설비 이벤트(고장 1건, PM 3건)
+///  - 연계 이력 : 최근 24시간의 ERP·MES 인터페이스 실행 기록
 /// 테스트용 소형 데이터는 <see cref="SampleFab"/>를 쓴다.
 /// </summary>
 public static class OperatingFab
@@ -90,7 +90,7 @@ public static class OperatingFab
             new Product("P-PM90", "PMIC 90nm", "Analog", "PM90"),
         ]);
 
-        // ERP 수주: (고객, 제품, Lot 수, 그중 MES 재공 수, 납기 배수, 긴급 여부)
+        // ERP 수주 : (고객, 제품, Lot 수, 그중 MES 재공 수, 납기 배수, 긴급 여부)
         (string Customer, string Product, int Lots, int Wip, double DueFactor, bool Urgent)[] orders =
         [
             ("알파모바일", "LG28", 5, 4, 2.6, false), ("베타오토", "PM90", 4, 3, 2.8, false),
@@ -100,8 +100,8 @@ public static class OperatingFab
             ("제타가전", "PM90", 4, 2, 3.0, false), ("알파모바일", "LG28", 4, 2, 3.2, false),
             ("델타스토리지", "DR1X", 4, 2, 3.0, false), ("에타메디컬", "LG28", 3, 1, 3.3, false),
             ("감마클라우드", "NA3D", 4, 2, 3.4, false), ("엡실론IoT", "DR1X", 3, 1, 3.2, false),
-            ("베타오토", "PM90", 2, 0, 2.7, true),   // 긴급: 차량용 PMIC 공급 부족
-            ("알파모바일", "LG28", 2, 1, 2.6, true), // 긴급: 신모델 양산 일정 앞당김
+            ("베타오토", "PM90", 2, 0, 2.7, true),   // 긴급 : 차량용 PMIC 공급 부족
+            ("알파모바일", "LG28", 2, 1, 2.6, true), // 긴급 : 신모델 양산 일정 앞당김
         ];
 
         var random = new Random(20261201);
@@ -119,13 +119,13 @@ public static class OperatingFab
                 var id = $"{o.Product}-{++lotSerial}";
                 if (i < o.Wip)
                 {
-                    // MES 재공: 앞선 수주일수록 공정이 많이 진행됨
+                    // MES 재공 : 앞선 수주일수록 공정이 많이 진행됨
                     var progress = Math.Clamp(0.75 - k * 0.04 + random.NextDouble() * 0.2, 0.1, 0.9);
                     lots.Add((id, TimeSpan.Zero, Math.Max(1, (int)Math.Round(progress * (route.Steps.Count - 1)))));
                 }
                 else
                 {
-                    // ERP 투입 예정: 48시간 동안 나눠 투입 (긴급 주문은 바로 투입)
+                    // ERP 투입 예정 : 48시간 동안 나눠 투입 (긴급 주문은 바로 투입)
                     releaseCursor += Min(o.Urgent ? 0 : 40 + random.Next(0, 4) * 10);
                     lots.Add((id, o.Urgent ? Min(30 + i * 20) : releaseCursor, 0));
                 }
@@ -145,7 +145,7 @@ public static class OperatingFab
                 start.AddHours(o.Urgent ? -3 - k % 3 : -24 * (orders.Length - k) / 3.0 - 6)));
         }
 
-        // MES 설비 이벤트: 현재 고장 수리 중 1건 + 예정된 PM 3건
+        // MES 설비 이벤트 : 현재 고장 수리 중 1건 + 예정된 PM 3건
         fab.Downtimes.AddRange(
         [
             new Downtime("ET03", Min(0), Min(100), DowntimeKind.Unscheduled, "RF 전원 이상 (수리 중)"),
@@ -154,7 +154,7 @@ public static class OperatingFab
             new Downtime("IM01", Min(2400), Min(120), DowntimeKind.Scheduled, "빔 라인 점검"),
         ]);
 
-        // DB에서 읽을 때와 같은 순서 (투입 시각 → Lot ID): 같은 시각에 도착한 Lot의 대기열 순서가 같아야 결과가 같다
+        // DB에서 읽을 때와 같은 순서 (투입 시각 → Lot ID) : 같은 시각에 도착한 Lot의 대기열 순서가 같아야 결과가 같다
         var ordered = fab.Lots.OrderBy(l => l.ReleaseTime).ThenBy(l => l.Id, StringComparer.Ordinal).ToList();
         fab.Lots.Clear();
         fab.Lots.AddRange(ordered);

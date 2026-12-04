@@ -4,14 +4,14 @@ using Oracle.ManagedDataAccess.Client;
 namespace APSFlow.Data;
 
 /// <summary>고객지원 문의 1건 (개인정보 포함).</summary>
-/// <param name="PhoneRegion">연락처 국가 (ISO 3166-1 alpha-2, 예: KR).</param>
-/// <param name="PhoneCountryCode">국가번호 (예: +82).</param>
-/// <param name="Phone">국가번호를 뺀 전화번호, 숫자만 (예: 01012345678).</param>
+/// <param name="PhoneRegion">연락처 국가 (ISO 3166-1 alpha-2, 예 : KR).</param>
+/// <param name="PhoneCountryCode">국가번호 (예 : +82).</param>
+/// <param name="Phone">국가번호를 뺀 전화번호, 숫자만 (예 : 01012345678).</param>
 public sealed record SupportInquiry(
     string Name, string? Organization, string PhoneRegion, string PhoneCountryCode, string Phone, string Email, string Content,
     bool PrivacyAgreed, bool CollectAgreed, string PolicyVersion, long? MemberId = null);
 
-/// <summary>문의 처리 상태: 접수 · 처리 중 · 완료.</summary>
+/// <summary>문의 처리 상태 : 접수 · 처리 중 · 완료.</summary>
 public enum InquiryStatus { Received, InProgress, Done }
 
 /// <summary>관리자 화면에 보여 줄 문의 1건.</summary>
@@ -124,7 +124,7 @@ public sealed class SupportRepository(string connectionString)
             .GroupBy(x => x.S).ToDictionary(g => g.Key, g => g.Sum(x => x.N));
     }
 
-    /// <summary>관리자 처리: 상태와 메모를 저장한다.</summary>
+    /// <summary>관리자 처리 : 상태와 메모를 저장한다.</summary>
     public void UpdateHandling(long inquiryId, InquiryStatus status, string? memo, long? adminId)
     {
         using var c = new OracleConnection(connectionString);

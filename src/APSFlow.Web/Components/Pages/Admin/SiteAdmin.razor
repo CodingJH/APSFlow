@@ -85,7 +85,7 @@ else
                 }
                 <div class="field">
                     <span>안내 상자 @Changed($"page.{_pageKey}.note") <small class="muted">설명 아래 강조 상자 (기본값 없음, 비우면 안 보임)</small></span>
-                    <textarea @bind="_pageNote" rows="3" placeholder="예: **12/10(수) 02:00~04:00** 점검으로 계획 확정이 잠시 멈춥니다."></textarea>
+                    <textarea @bind="_pageNote" rows="3" placeholder="예 : **12/10(수) 02:00~04:00** 점검으로 계획 확정이 잠시 멈춥니다."></textarea>
                 </div>
                 <div class="form-actions">
                     <button class="btn primary" @onclick="SavePage">저장</button>
@@ -139,7 +139,7 @@ else
                 <h2>공지 배너 <small>모든 화면 위쪽에 보이는 알림</small></h2>
                 <div class="field">
                     <span>문구 @Changed("notice.text") <small class="muted">비우면 배너를 내립니다</small></span>
-                    <textarea @bind="_noticeText" rows="3" placeholder="예: 12/10(수) 02:00~04:00 서버 점검이 있습니다."></textarea>
+                    <textarea @bind="_noticeText" rows="3" placeholder="예 : 12/10(수) 02:00~04:00 서버 점검이 있습니다."></textarea>
                 </div>
                 <div class="form-grid">
                     <label class="field">
@@ -238,7 +238,7 @@ else
         Toast.Show($"{what}을(를) 저장했습니다. 바로 반영됩니다.", ToastKind.Ok);
     }
 
-    private void Fail(Exception ex) => Toast.Show($"저장하지 못했습니다: {ex.Message}", ToastKind.Bad);
+    private void Fail(Exception ex) => Toast.Show($"저장하지 못했습니다 : {ex.Message}", ToastKind.Bad);
 
     // ───────── 메뉴 ─────────
     private void LoadMenu()

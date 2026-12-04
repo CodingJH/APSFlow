@@ -5,22 +5,22 @@ namespace APSFlow.Engine.Simulation;
 /// </summary>
 public enum E10State
 {
-    /// <summary>생산: 실제로 Lot을 처리하는 시간.</summary>
+    /// <summary>생산 : 실제로 Lot을 처리하는 시간.</summary>
     Productive,
 
-    /// <summary>대기: 장비는 쓸 수 있지만 처리할 Lot(WIP)이 없는 시간.</summary>
+    /// <summary>대기 : 장비는 쓸 수 있지만 처리할 Lot(WIP)이 없는 시간.</summary>
     Standby,
 
-    /// <summary>엔지니어링: 공정 개발·평가 등 비생산 작업 시간.</summary>
+    /// <summary>엔지니어링 : 공정 개발·평가 등 비생산 작업 시간.</summary>
     Engineering,
 
-    /// <summary>계획 정지: 셋업(레시피/레티클 교체), PM 등 계획된 정지 시간.</summary>
+    /// <summary>계획 정지 : 셋업(레시피/레티클 교체), PM 등 계획된 정지 시간.</summary>
     ScheduledDown,
 
-    /// <summary>비계획 정지: 고장 등 예상하지 못한 정지 시간.</summary>
+    /// <summary>비계획 정지 : 고장 등 예상하지 못한 정지 시간.</summary>
     UnscheduledDown,
 
-    /// <summary>비가동 계획: 애초에 가동하기로 하지 않은 시간 (휴무 등). 가동률 분모에서 빠진다.</summary>
+    /// <summary>비가동 계획 : 애초에 가동하기로 하지 않은 시간 (휴무 등). 가동률 분모에서 빠진다.</summary>
     NonScheduled,
 }
 

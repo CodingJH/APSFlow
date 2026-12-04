@@ -9,7 +9,7 @@ namespace APSFlow.Engine.Simulation;
 ///
 /// 이벤트 종류
 ///   - LotArrived  : Lot이 현재 Step의 장비 그룹 대기열에 도착 (투입 시, 이전 Step 완료 시)
-///   - ToolFinished: 장비가 Lot(배치 장비면 Lot 묶음) 처리를 마침 (셋업이 필요했다면 셋업 + 처리)
+///   - ToolFinished : 장비가 Lot(배치 장비면 Lot 묶음) 처리를 마침 (셋업이 필요했다면 셋업 + 처리)
 ///   - ToolUp      : 장비 정지(PM, 고장)가 끝남
 ///   - Wake        : 다시 배정할 시각이 됨 (배치 장비의 최소 배치 대기 마감, Frozen 작업의 계획 시작 시각)
 ///
@@ -43,7 +43,7 @@ public sealed class Simulator
     {
         var errors = _model.Validate();
         if (errors.Count > 0)
-            throw new InvalidOperationException("모델 오류:" + Environment.NewLine + string.Join(Environment.NewLine, errors));
+            throw new InvalidOperationException("모델 오류 :" + Environment.NewLine + string.Join(Environment.NewLine, errors));
 
         // 원본 모델의 Lot 상태를 바꾸지 않도록 시뮬레이션용 복사본을 쓴다 (여러 번 실행 가능).
         var lots = _model.Lots.Select(l => l.Clone()).ToList();
@@ -153,7 +153,7 @@ public sealed class Simulator
                     Dispatch(group.Id, now);
             }
 
-            // 안전장치: 고정 작업을 끝내 처리할 수 없으면 (예: 데이터가 바뀌어 순서가 모순) 고정을 풀고 남은 일을 마저 계획한다.
+            // 안전장치 : 고정 작업을 끝내 처리할 수 없으면 (예 : 데이터가 바뀌어 순서가 모순) 고정을 풀고 남은 일을 마저 계획한다.
             if (frozenKeys.Count == 0)
                 break;
             frozenKeys.Clear();
@@ -185,7 +185,7 @@ public sealed class Simulator
                 if (windows.Any(w => w.Start <= now && now < w.End))
                     continue; // 정지 중 → ToolUp 이벤트 때 다시 디스패칭
 
-                // Frozen: 이 장비에 고정된 다음 작업이 있으면 그 Lot(들)이 모두 도착할 때까지 다른 Lot을 받지 않는다.
+                // Frozen : 이 장비에 고정된 다음 작업이 있으면 그 Lot(들)이 모두 도착할 때까지 다른 Lot을 받지 않는다.
                 // 확정 계획의 시작 시각보다 앞당기지도 않는다 (현장은 그 시각에 맞춰 준비).
                 if (frozenByTool.TryGetValue(tool.Id, out var fixedQueue) && fixedQueue.Count > 0)
                 {
@@ -212,7 +212,7 @@ public sealed class Simulator
                     ? queue
                     : queue.Where(q => !frozenKeys.Contains((q.Lot.Id, q.Lot.CurrentStep!.Id))).ToList();
 
-                // 배치 장비: 최소 배치가 찼거나 최대 대기 시간이 지난 레시피의 Lot만 후보
+                // 배치 장비 : 최소 배치가 찼거나 최대 대기 시간이 지난 레시피의 Lot만 후보
                 if (group.IsBatch)
                 {
                     var byRecipe = candidates.GroupBy(q => BatchKey(q.Lot)).ToList();
@@ -235,7 +235,7 @@ public sealed class Simulator
                 var (picked, reason) = Select(candidates, context);
                 var batch = new List<QueuedLot> { picked };
 
-                // 배치: 같은 레시피의 Lot을 규칙이 고르는 순서대로 최대 배치 크기까지 채운다
+                // 배치 : 같은 레시피의 Lot을 규칙이 고르는 순서대로 최대 배치 크기까지 채운다
                 if (group.IsBatch)
                 {
                     var key = BatchKey(picked.Lot);
@@ -308,7 +308,7 @@ public sealed class Simulator
         }
     }
 
-    /// <summary>배치로 함께 넣을 수 있는 Lot인지 가르는 레시피: Step의 SetupKey, 없으면 같은 Route의 같은 Step.</summary>
+    /// <summary>배치로 함께 넣을 수 있는 Lot인지 가르는 레시피 : Step의 SetupKey, 없으면 같은 Route의 같은 Step.</summary>
     public static string BatchKey(Lot lot) => lot.CurrentStep!.SetupKey ?? $"{lot.Route.Id}/{lot.CurrentStep.Id}";
 
     /// <summary>
@@ -346,7 +346,7 @@ public sealed class Simulator
 
     /// <summary>
     /// start부터 work만큼 일했을 때 끝나는 시각. 고장 구간 동안에는 일이 멈춘다.
-    /// (예: 10분에 시작, 일 30분, 20~35분 고장 → 10~20분 일하고 35분부터 나머지 20분 → 55분)
+    /// (예 : 10분에 시작, 일 30분, 20~35분 고장 → 10~20분 일하고 35분부터 나머지 20분 → 55분)
     /// </summary>
     internal static TimeSpan Advance(TimeSpan start, TimeSpan work, IReadOnlyList<Downtime> breakdowns)
     {

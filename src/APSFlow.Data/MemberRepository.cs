@@ -6,7 +6,7 @@ namespace APSFlow.Data;
 /// <summary>회원 구분.</summary>
 public enum MemberType { Corp, Personal }
 
-/// <summary>회원 상태: 승인 대기 · 승인 · 거절 · 정지.</summary>
+/// <summary>회원 상태 : 승인 대기 · 승인 · 거절 · 정지.</summary>
 public enum MemberStatus { Pending, Approved, Rejected, Suspended }
 
 /// <summary>회원 권한.</summary>
@@ -30,7 +30,7 @@ public sealed record Member(
     string TermsVersion, string PrivacyVersion, DateTime AgreedAt, DateTime CreatedAt,
     DateTime? ApprovedAt, DateTime? LastLoginAt, bool MustChangePassword)
 {
-    /// <summary>회원이 보는 데이터 공간: 승인된 회원은 자기 공간, 그 밖에는 공개 데이터.</summary>
+    /// <summary>회원이 보는 데이터 공간 : 승인된 회원은 자기 공간, 그 밖에는 공개 데이터.</summary>
     public string DataTenant => Status == MemberStatus.Approved && TenantId is { Length: > 0 } t ? t : Tenants.Public;
 }
 
@@ -84,7 +84,7 @@ public sealed class MemberRepository(string connectionString)
         {
             if (!InquiryValidation.IsBizNo(s.BizNo)) errors.Add("사업자등록번호 10자리가 올바르지 않습니다.");
             if (string.IsNullOrWhiteSpace(s.CompanyName)) errors.Add("상호(법인)명을 입력해 주세요.");
-            if (InquiryValidation.CheckName(s.CeoName) is { } ceo) errors.Add("대표자명: " + ceo);
+            if (InquiryValidation.CheckName(s.CeoName) is { } ceo) errors.Add("대표자명 : " + ceo);
             if (!InquiryValidation.IsRegion(s.CompanyPhoneRegion) || !InquiryValidation.IsDialCode(s.CompanyPhoneCountryCode)
                 || !InquiryValidation.IsPhoneDigits(s.CompanyPhone))
                 errors.Add("기업 연락처는 숫자만 7~15자리로 입력해 주세요.");
@@ -92,7 +92,7 @@ public sealed class MemberRepository(string connectionString)
         return errors;
     }
 
-    /// <summary>가입 신청을 저장하고 새 회원 번호를 돌려준다 (상태: 승인 대기). 같은 아이디가 있으면 예외.</summary>
+    /// <summary>가입 신청을 저장하고 새 회원 번호를 돌려준다 (상태 : 승인 대기). 같은 아이디가 있으면 예외.</summary>
     public long Register(MemberSignup s)
     {
         var errors = Validate(s);
@@ -216,7 +216,7 @@ public sealed class MemberRepository(string connectionString)
             .ToDictionary(x => x.S, x => x.N);
     }
 
-    /// <summary>승인: 상태를 바꾸고 데이터 공간을 정한다 (공개 데이터 복사는 <see cref="TenantRepository.CopyPublicTo"/>).</summary>
+    /// <summary>승인 : 상태를 바꾸고 데이터 공간을 정한다 (공개 데이터 복사는 <see cref="TenantRepository.CopyPublicTo"/>).</summary>
     public string Approve(long memberId, long? adminId)
     {
         var tenant = Tenants.OfMember(memberId);
@@ -283,7 +283,7 @@ public sealed class MemberRepository(string connectionString)
         Db.Execute(c, null, "DELETE FROM MEMBER WHERE MEMBER_ID = :p_id", ("p_id", memberId));
     }
 
-    /// <summary>아이디 찾기: 성함과 연락처(숫자)가 맞는 회원의 아이디를 가려서 돌려준다.</summary>
+    /// <summary>아이디 찾기 : 성함과 연락처(숫자)가 맞는 회원의 아이디를 가려서 돌려준다.</summary>
     public List<string> FindMaskedEmails(string name, string phone)
     {
         using var c = Open();
@@ -292,7 +292,7 @@ public sealed class MemberRepository(string connectionString)
             .Select(InquiryValidation.MaskEmail).ToList();
     }
 
-    /// <summary>비밀번호 재설정 요청: 아이디와 성함이 맞으면 요청을 남긴다. 결과는 화면에 구분해 보여 주지 않는다 (아이디 확인 방지).</summary>
+    /// <summary>비밀번호 재설정 요청 : 아이디와 성함이 맞으면 요청을 남긴다. 결과는 화면에 구분해 보여 주지 않는다 (아이디 확인 방지).</summary>
     public bool RequestPasswordReset(string email, string name)
     {
         using var c = Open();

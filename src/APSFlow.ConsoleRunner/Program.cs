@@ -76,7 +76,7 @@ switch (command)
         break;
 
     default:
-        Console.WriteLine($"알 수 없는 명령: {command} (sample | operating | init-db | migrate | seed | db-run | runs)");
+        Console.WriteLine($"알 수 없는 명령 : {command} (sample | operating | init-db | migrate | seed | db-run | runs)");
         return 1;
 }
 return 0;
@@ -97,7 +97,7 @@ static void Compare(FabModel fab, Func<SimulationResult, long>? save)
     var rules = DispatchRules.CreateAll();
     var results = rules.Select(r => new Simulator(fab, r).Run()).ToList();
 
-    Console.WriteLine("=== 디스패칭 규칙 비교 (단위: min) ===");
+    Console.WriteLine("=== 디스패칭 규칙 비교 (단위 : min) ===");
     Console.WriteLine($"{"규칙",-9} {"Makespan",8} {"평균CT",7} {"HotLot CT",9} {"일반 CT",8} {"최대 CT",8} {"셋업 횟수",8} {"Q-time 위반",10} {"납기준수",8} {"지연(분)",8}{(save is null ? "" : "  RUN_ID")}");
     foreach (var r in results)
     {
@@ -114,12 +114,12 @@ static void Compare(FabModel fab, Func<SimulationResult, long>? save)
 
 static string M(TimeSpan t) => t.TotalMinutes.ToString("0");
 
-// 관리자 계정 만들기: 비밀번호는 화면에 보이지 않게 두 번 입력받는다 (명령줄 인자로 받지 않아 기록에 남지 않음)
+// 관리자 계정 만들기 : 비밀번호는 화면에 보이지 않게 두 번 입력받는다 (명령줄 인자로 받지 않아 기록에 남지 않음)
 static int CreateAdmin(string conn, string? email)
 {
     if (email is null || !InquiryValidation.IsEmail(email.Trim()))
     {
-        Console.WriteLine("사용법: admin 이메일   (예: admin admin@example.com)");
+        Console.WriteLine("사용법 : admin 이메일   (예 : admin admin@example.com)");
         return 1;
     }
     if (Console.IsInputRedirected)
@@ -128,14 +128,14 @@ static int CreateAdmin(string conn, string? email)
         return 1;
     }
 
-    Console.WriteLine("비밀번호 규칙: 8~64자, 영문 · 숫자 · 특수문자 포함");
-    var password = ReadHidden("비밀번호: ");
+    Console.WriteLine("비밀번호 규칙 : 8~64자, 영문 · 숫자 · 특수문자 포함");
+    var password = ReadHidden("비밀번호 : ");
     if (InquiryValidation.CheckPassword(password) is { } error)
     {
         Console.WriteLine(error);
         return 1;
     }
-    if (ReadHidden("비밀번호 확인: ") != password)
+    if (ReadHidden("비밀번호 확인 : ") != password)
     {
         Console.WriteLine("비밀번호가 서로 다릅니다.");
         return 1;

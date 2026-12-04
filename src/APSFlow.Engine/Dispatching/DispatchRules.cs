@@ -14,7 +14,7 @@ public static class DispatchRules
         "QTIME" => new QTimeRule(),
         "SETUP" => new SetupRule(),
         "WEIGHTED" => new WeightedRule(weights),
-        _ => throw new ArgumentException($"알 수 없는 규칙: {name}", nameof(name)),
+        _ => throw new ArgumentException($"알 수 없는 규칙 : {name}", nameof(name)),
     };
 
     public static IReadOnlyList<IDispatchRule> CreateAll() => Names.Select(n => Create(n)).ToList();

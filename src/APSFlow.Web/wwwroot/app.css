@@ -27,7 +27,7 @@
     --fs: 15px;          /* 본문 */
     --fs-sm: 13px;       /* 보조 글자 */
     --fs-xs: 12px;       /* 범례, 배지 */
-    --fs-input: 16px;    /* 입력창: 16px 미만이면 iOS가 확대함 */
+    --fs-input: 16px;    /* 입력창 : 16px 미만이면 iOS가 확대함 */
     --h1: 20px;
     --h2: 15px;
     --kpi: 20px;
@@ -56,7 +56,7 @@ h1:focus { outline: none; }
 h1 { font-size: var(--h1); margin: 0; line-height: 1.3; }
 h2 { font-size: var(--h2); margin: 0 0 12px; display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; line-height: 1.4; }
 h2 small, .sub, .note { color: var(--muted); font-weight: normal; font-size: var(--fs-sm); }
-/* 휴대폰: 제목 옆 작은 설명은 항상 다음 줄로 (들쭉날쭉한 줄바꿈 방지) */
+/* 휴대폰 : 제목 옆 작은 설명은 항상 다음 줄로 (들쭉날쭉한 줄바꿈 방지) */
 h2 small { flex-basis: 100%; }
 /* 카드 제목 아래 설명 문장 */
 .card-desc { margin: -6px 0 12px; color: var(--muted); font-size: var(--fs-sm); line-height: 1.55; }
@@ -82,7 +82,7 @@ input, select, button, textarea { font: inherit; color: inherit; }
     background: var(--accent); color: #fff; font-size: var(--fs-sm); cursor: pointer; white-space: nowrap; user-select: none;
 }
 .help-toggle:hover { filter: brightness(1.1); }
-/* 숨긴 체크박스는 화면에 고정: 버튼을 누를 때 포커스가 가도 페이지 맨 위로 스크롤되지 않게 */
+/* 숨긴 체크박스는 화면에 고정 : 버튼을 누를 때 포커스가 가도 페이지 맨 위로 스크롤되지 않게 */
 .help-switch { position: fixed; top: 0; left: 0; opacity: 0; pointer-events: none; }
 /* 단색 SVG 아이콘 */
 .icon { display: inline-block; flex: none; vertical-align: -3px; }
@@ -91,7 +91,7 @@ input, select, button, textarea { font: inherit; color: inherit; }
 /* ───────── 화면 골격 ───────── */
 .shell { display: block; min-height: calc(100vh - var(--topbar-h)); }
 
-/* 메뉴: PC 미만에서는 햄버거 버튼으로 여는 왼쪽 서랍 */
+/* 메뉴 : PC 미만에서는 햄버거 버튼으로 여는 왼쪽 서랍 */
 .nav-switch { position: fixed; top: 0; left: 0; opacity: 0; pointer-events: none; }
 .nav-toggle {
     flex: none; display: inline-flex; flex-direction: column; justify-content: center; gap: 4px;
@@ -119,7 +119,7 @@ html:has(.nav-switch:checked) body, html:has(.help-switch:checked) body { overfl
 .menu-search { width: 100%; margin-bottom: 12px; }
 .module { margin-bottom: 14px; }
 .module-title { font-size: var(--fs-xs); font-weight: 700; color: var(--muted); letter-spacing: .5px; padding: 4px 10px; }
-/* 모듈 사이 구분선(AppMenu.DividerAfter): 가운데가 진하고 양 끝이 흐려지는 얇은 선 */
+/* 모듈 사이 구분선(AppMenu.DividerAfter) : 가운데가 진하고 양 끝이 흐려지는 얇은 선 */
 .module.module-divider { position: relative; padding-bottom: 14px; margin-bottom: 16px; }
 .module.module-divider::after { content: ""; position: absolute; left: 6px; right: 6px; bottom: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--line) 15%, var(--line) 85%, transparent); }
 .sidenav a {
@@ -133,7 +133,7 @@ html:has(.nav-switch:checked) body, html:has(.help-switch:checked) body { overfl
 
 .content { padding: 14px var(--pad) 40px; min-width: 0; }
 
-/* 도움말: 휴대폰·태블릿에서는 오른쪽에서 나오는 서랍 */
+/* 도움말 : 휴대폰·태블릿에서는 오른쪽에서 나오는 서랍 */
 .help-backdrop {
     display: none; position: fixed; inset: 0; z-index: 30; background: rgba(15, 23, 35, .4);
 }
@@ -157,7 +157,7 @@ html:has(.nav-switch:checked) body, html:has(.help-switch:checked) body { overfl
 .help-panel ul { margin: 0; padding-left: 18px; }
 .help-panel li { margin-bottom: 4px; }
 .help-panel ul.related { list-style: none; padding: 0; }
-/* 함께 보기: 줄 간격을 좁게(행 높이 약 70%), 밑줄 없음 */
+/* 함께 보기 : 줄 간격을 좁게(행 높이 약 70%), 밑줄 없음 */
 .help-panel ul.related li { display: flex; margin-bottom: 2px; }
 .help-panel ul.related a { display: inline-flex; align-items: center; gap: 6px; padding: 0; text-decoration: none; }
 .help-panel ul.related a:hover { color: #1d4f9e; }
@@ -256,7 +256,7 @@ select:focus, input:focus { outline: 2px solid rgba(47, 111, 208, .35); outline-
 }
 .table.cards-sm td.num { text-align: left; }
 .table.cards-sm .stack { margin: 4px 0; }
-/* 누를 수 있는 카드 행: 선택·hover 배경이 글자에 붙지 않게 안쪽 여백 */
+/* 누를 수 있는 카드 행 : 선택·hover 배경이 글자에 붙지 않게 안쪽 여백 */
 .table.cards-sm.clickable tbody tr { padding: 10px 12px; }
 .table.cards-sm.clickable tbody tr:hover { background: #f5f8fc; }
 .table.cards-sm.clickable tbody tr.sel { background: var(--accent-bg); }
@@ -350,7 +350,7 @@ select:focus, input:focus { outline: 2px solid rgba(47, 111, 208, .35); outline-
 
 /* ───────── 탭 / 칩 ───────── */
 .tabs {
-    /* 휴대폰: 2칸 격자로 접어 모든 탭이 한눈에 보이게 (가로 스크롤로 숨지 않게) */
+    /* 휴대폰 : 2칸 격자로 접어 모든 탭이 한눈에 보이게 (가로 스크롤로 숨지 않게) */
     display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; margin: 0 0 14px;
     border-bottom: 1px solid var(--line);
 }
@@ -379,7 +379,7 @@ select:focus, input:focus { outline: 2px solid rgba(47, 111, 208, .35); outline-
 .effect-row .bar i { display: block; height: 100%; background: #b9cde6; }
 .effect-row .bar i.best { background: var(--good); }
 
-/* ───────── 대시보드: 납기 약속 ───────── */
+/* ───────── 대시보드 : 납기 약속 ───────── */
 .commit-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
 .commit { border: 1px solid var(--line); border-left: 4px solid var(--good); border-radius: 6px; padding: 7px 9px; font-size: var(--fs-xs); display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 .commit.late { border-left-color: var(--bad); background: #fff7f8; }
@@ -437,7 +437,7 @@ select:focus, input:focus { outline: 2px solid rgba(47, 111, 208, .35); outline-
 
     .content { padding: 18px var(--pad) 40px; }
 
-    /* 툴바: 라벨과 입력을 한 줄로 */
+    /* 툴바 : 라벨과 입력을 한 줄로 */
     .page-head { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; }
     .page-head > .sub { flex-basis: 100%; }
     .toolbar { align-items: center; gap: 10px 12px; }
@@ -480,7 +480,7 @@ select:focus, input:focus { outline: 2px solid rgba(47, 111, 208, .35); outline-
 }
 
 /* =====================================================================
-   PC (1024px~): 왼쪽 사이드 메뉴
+   PC (1024px~) : 왼쪽 사이드 메뉴
    ===================================================================== */
 @media (min-width: 1024px) {
     :root {
@@ -516,7 +516,7 @@ select:focus, input:focus { outline: 2px solid rgba(47, 111, 208, .35); outline-
 }
 
 /* =====================================================================
-   넓은 PC (1200px~): 카드 2단
+   넓은 PC (1200px~) : 카드 2단
    ===================================================================== */
 @media (min-width: 1200px) {
     .grid2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -524,7 +524,7 @@ select:focus, input:focus { outline: 2px solid rgba(47, 111, 208, .35); outline-
 }
 
 /* =====================================================================
-   와이드 (1440px~): 도움말 패널을 오른쪽 칸에 상시 표시 (스위치를 켜면 숨김)
+   와이드 (1440px~) : 도움말 패널을 오른쪽 칸에 상시 표시 (스위치를 켜면 숨김)
    ===================================================================== */
 @media (min-width: 1440px) {
     .shell { grid-template-columns: 210px minmax(0, 1fr) 290px; }
@@ -557,7 +557,7 @@ select:focus, input:focus { outline: 2px solid rgba(47, 111, 208, .35); outline-
     display: flex; align-items: flex-end; justify-content: center;
     animation: fade-in .15s ease;
 }
-/* 휴대폰: 아래에서 올라오는 시트 */
+/* 휴대폰 : 아래에서 올라오는 시트 */
 .modal {
     width: 100%; max-height: 85vh; max-height: 85dvh; overflow-y: auto;
     background: #fff; border-radius: 16px 16px 0 0; padding: 16px 18px 28px;
@@ -577,11 +577,11 @@ select:focus, input:focus { outline: 2px solid rgba(47, 111, 208, .35); outline-
 .modal .table { margin-top: 4px; }
 .modal .btn { margin-top: 14px; }
 
-/* 상세 시트가 열려 있는 동안: 시트 안 스크롤이 끝나도 뒤 본문이 밀리지 않게 */
+/* 상세 시트가 열려 있는 동안 : 시트 안 스크롤이 끝나도 뒤 본문이 밀리지 않게 */
 .modal { overscroll-behavior: contain; }
 .modal-backdrop { overscroll-behavior: contain; touch-action: none; }
 .modal-backdrop .modal { touch-action: pan-y; }
-/* html 만 잠금: body 까지 hidden 이면 body 가 스크롤 컨테이너가 되어 sticky 메뉴·도움말이 위로 튄다 */
+/* html 만 잠금 : body 까지 hidden 이면 body 가 스크롤 컨테이너가 되어 sticky 메뉴·도움말이 위로 튄다 */
 html:has(.modal-backdrop) { overflow: hidden; }
 /* 스크롤바가 사라지며 본문이 옆으로 밀리지 않게 자리 유지 */
 html { scrollbar-gutter: stable; }
@@ -665,14 +665,14 @@ html { scrollbar-gutter: stable; }
 @keyframes sheet-up { from { transform: translateY(30px); opacity: .6; } to { transform: none; opacity: 1; } }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 
-/* 태블릿 이상: 가운데 모달 */
+/* 태블릿 이상 : 가운데 모달 */
 @media (min-width: 768px) {
     .modal-backdrop { align-items: center; padding: 24px; }
     .modal { width: min(520px, 100%); border-radius: 14px; padding: 18px 22px 22px; box-shadow: 0 16px 40px rgba(0, 0, 0, .2); }
 }
 
 /* =====================================================================
-   고객지원: 문의 양식, 오픈소스 목록
+   고객지원 : 문의 양식, 오픈소스 목록
    ===================================================================== */
 .plain-list { margin: 0; padding-left: 18px; font-size: var(--fs-sm); line-height: 1.8; }
 .req { color: var(--bad); font-weight: 700; }
@@ -785,7 +785,7 @@ html { scrollbar-gutter: stable; }
     .guide-toc a.on { background: var(--accent-bg); color: var(--accent); font-weight: 700; }
 }
 
-/* ───── 연락처: 국가번호 콤보박스 + 번호 입력 ───── */
+/* ───── 연락처 : 국가번호 콤보박스 + 번호 입력 ───── */
 .field > label { display: block; }
 .phone-input {
     position: relative; display: flex; align-items: stretch; min-height: var(--control-h);
@@ -822,13 +822,13 @@ html { scrollbar-gutter: stable; }
 .ccp-name small { color: var(--muted); margin-left: 4px; }
 .ccp-empty { padding: 14px 10px; color: var(--muted); font-size: var(--fs-sm); text-align: center; }
 
-/* 숫자 전용 입력칸: 한글 조합 중에는 실제 글자·커서를 숨기고 숫자 덮개(.digits-mask)만 보인다 (js/digits-only.js) */
+/* 숫자 전용 입력칸 : 한글 조합 중에는 실제 글자·커서를 숨기고 숫자 덮개(.digits-mask)만 보인다 (js/digits-only.js) */
 input.ime-masked { color: transparent !important; caret-color: transparent; }
 .digits-mask {
     position: absolute; display: none; align-items: center; box-sizing: border-box;
     pointer-events: none; white-space: pre; overflow: hidden;
 }
-/* 덮개 안의 가짜 커서: 한글 조합 중에도 입력칸에 포커스가 있는 것처럼 커서가 제자리에서 깜빡인다 */
+/* 덮개 안의 가짜 커서 : 한글 조합 중에도 입력칸에 포커스가 있는 것처럼 커서가 제자리에서 깜빡인다 */
 .digits-mask .mask-caret {
     display: inline-block; width: 1px; height: 1.15em; margin-right: -1px; background: currentColor;
     animation: mask-caret-blink 1.06s step-end infinite;
@@ -836,7 +836,7 @@ input.ime-masked { color: transparent !important; caret-color: transparent; }
 @keyframes mask-caret-blink { 50% { opacity: 0; } }
 
 /* ───────── 공통 보조 ───────── */
-/* 체크박스 + 글자: 표·카드 안에서 체크박스와 글자가 같은 높이에 오고, 위 요소와 간격을 둔다 */
+/* 체크박스 + 글자 : 표·카드 안에서 체크박스와 글자가 같은 높이에 오고, 위 요소와 간격을 둔다 */
 .check { display: inline-flex; align-items: center; gap: 8px; min-height: var(--control-h); font-size: var(--fs-sm); cursor: pointer; }
 .check input[type="checkbox"] { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--accent); }
 .check.mt { margin-top: 12px; }
@@ -855,7 +855,7 @@ input.ime-masked { color: transparent !important; caret-color: transparent; }
 label.inline { display: inline-flex; align-items: center; gap: 4px; margin-right: 10px; font-size: var(--fs-sm); white-space: nowrap; }
 input.short { width: 72px; }
 
-/* 실험 설계: 요인 행 (요인 선택 + 요인 종류에 맞는 수준 입력) */
+/* 실험 설계 : 요인 행 (요인 선택 + 요인 종류에 맞는 수준 입력) */
 .factor-rows { display: flex; flex-direction: column; gap: 10px; }
 .factor-row { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
 .factor-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
@@ -881,7 +881,7 @@ input.short { width: 72px; }
 .spec pre.g-code { white-space: pre; line-height: 1.6; }
 .spec .g-table.tables td:nth-child(2) { white-space: nowrap; }
 
-/* What-if 돌발 상황 대응 입력: 넓은 화면(1200px~)이 아니면 표 대신 한 건을 카드 한 장으로 보여 준다.
+/* What-if 돌발 상황 대응 입력 : 넓은 화면(1200px~)이 아니면 표 대신 한 건을 카드 한 장으로 보여 준다.
    휴대폰은 항목 이름 위 · 입력 아래로 세로로 쌓고, 태블릿은 종류 · 대상 · 발생 시각을 한 줄에 놓는다. */
 .table.events thead { display: none; }
 .table.events, .table.events tbody { display: block; }
@@ -966,6 +966,9 @@ input.short { width: 72px; }
 .wl-hero { text-align: center; padding: 18px 0 14px; }
 .wl-logo { margin: 0; font-size: 44px; font-weight: 800; letter-spacing: -.5px; line-height: 1.1; color: #16233a; }
 .wl-logo span { color: var(--accent); }
+/* 문장 속 APSFlow : 로고와 같은 글꼴 굵기 · 색 */
+.wl-mark { font-weight: 800; letter-spacing: -.3px; color: #16233a; }
+.wl-mark span { color: var(--accent); }
 .wl-tagline { margin: 10px 0 4px; font-size: 18px; font-weight: 600; word-break: keep-all; }
 .wl-sub { margin: 0; color: var(--muted); font-size: var(--fs-sm); word-break: keep-all; }
 .wl-video { margin: 10px 0 0; }
@@ -1006,7 +1009,7 @@ input.short { width: 72px; }
     .wl-effects, .wl-start { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
-/* 가로로 스크롤되는 표: 넘치면 위에 안내 문구, 가려진 쪽 가장자리는 흐리게 (js/scroll-hint.js가 클래스를 단다) */
+/* 가로로 스크롤되는 표 : 넘치면 위에 안내 문구, 가려진 쪽 가장자리는 흐리게 (js/scroll-hint.js가 클래스를 단다) */
 .scroll-x.scrollable::before {
     content: "표를 옆으로 밀어서 더 볼 수 있습니다 ›"; display: block; position: sticky; left: 0;
     padding: 0 0 6px; color: var(--accent); font-size: var(--fs-xs); font-weight: 600; white-space: nowrap;
@@ -1042,7 +1045,7 @@ input.short { width: 72px; }
 .des .scroll-x > .g-table { min-width: 560px; }
 .table td.nowrap { white-space: nowrap; }
 
-/* ───────── 회원: 로그인 버튼 · 인사 (상단 바 · 왼쪽 메뉴) ───────── */
+/* ───────── 회원 : 로그인 버튼 · 인사 (상단 바 · 왼쪽 메뉴) ───────── */
 .account-box { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .account-hello { color: inherit; text-decoration: none; font-size: var(--fs-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .account-hello:hover { text-decoration: underline; }

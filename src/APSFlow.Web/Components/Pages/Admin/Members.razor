@@ -111,7 +111,7 @@
     <DetailModal Title="@($"회원 #{s.Id} · {s.Email}")" Rows="Rows(s)" OnClose="CloseSelected">
         <label class="field">
             <span>사유 <small class="muted">거절 · 정지할 때 회원에게 보여 줍니다</small></span>
-            <input @bind="_note" maxlength="400" placeholder="예: 신청 정보 확인 불가" />
+            <input @bind="_note" maxlength="400" placeholder="예 : 신청 정보 확인 불가" />
         </label>
         <div class="modal-actions wrap">
             @if (s.Status is MemberStatus.Pending or MemberStatus.Rejected)
@@ -239,7 +239,7 @@
     {
         var rows = new List<(string, string)>
         {
-            ("상태", StatusLabel(m.Status) + (m.StatusNote is { Length: > 0 } n ? $" (사유: {n})" : "")),
+            ("상태", StatusLabel(m.Status) + (m.StatusNote is { Length: > 0 } n ? $" (사유 : {n})" : "")),
             ("구분", (m.Type == MemberType.Corp ? "기업회원" : "개인회원") + " · " + (m.Role == MemberRole.Admin ? "관리자" : "일반")),
         };
         if (m.Type == MemberType.Corp)
@@ -278,7 +278,7 @@
         }
         catch (Exception ex)
         {
-            Toast.Show($"처리하지 못했습니다: {ex.Message}", ToastKind.Bad);
+            Toast.Show($"처리하지 못했습니다 : {ex.Message}", ToastKind.Bad);
             return false;
         }
         finally { _busy = false; }

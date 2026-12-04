@@ -30,7 +30,7 @@ public sealed class TenantRepository(string connectionString)
         tx.Commit();
     }
 
-    /// <summary>내 데이터 초기화: 실행 이력까지 지우고 공개 데이터로 다시 채운다.</summary>
+    /// <summary>내 데이터 초기화 : 실행 이력까지 지우고 공개 데이터로 다시 채운다.</summary>
     public void Reset(string tenant)
     {
         DeleteRuns(tenant);
@@ -71,7 +71,7 @@ public sealed class TenantRepository(string connectionString)
             Db.Execute(c, tx, $"DELETE FROM {table} WHERE TENANT_ID = :p_tenant", ("p_tenant", tenant));
     }
 
-    /// <summary>복사할 컬럼: TENANT_ID와 자동 번호(identity) 컬럼을 뺀 나머지.</summary>
+    /// <summary>복사할 컬럼 : TENANT_ID와 자동 번호(identity) 컬럼을 뺀 나머지.</summary>
     private static List<string> CopyColumns(OracleConnection c, string table) =>
         Db.Query(c,
             "SELECT COLUMN_NAME FROM USER_TAB_COLUMNS WHERE TABLE_NAME = :p_table AND COLUMN_NAME <> 'TENANT_ID' " +

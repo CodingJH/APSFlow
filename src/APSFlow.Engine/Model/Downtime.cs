@@ -10,12 +10,12 @@ public enum DowntimeKind
 }
 
 /// <summary>
-/// 장비 정지 구간: 장비 ToolId가 Start부터 Duration 동안 Lot을 처리할 수 없다.
+/// 장비 정지 구간 : 장비 ToolId가 Start부터 Duration 동안 Lot을 처리할 수 없다.
 /// E10 상태로는 Scheduled → 계획 정지, Unscheduled → 비계획 정지로 집계된다.
 /// </summary>
 public sealed record Downtime
 {
-    /// <param name="note">정지 사유 (예: "반납", "MES 고장 보고"). 화면 표시용이며 계산에는 쓰지 않는다.</param>
+    /// <param name="note">정지 사유 (예 : "반납", "MES 고장 보고"). 화면 표시용이며 계산에는 쓰지 않는다.</param>
     public Downtime(string toolId, TimeSpan start, TimeSpan duration, DowntimeKind kind = DowntimeKind.Scheduled, string? note = null)
     {
         Note = string.IsNullOrWhiteSpace(note) ? null : note;

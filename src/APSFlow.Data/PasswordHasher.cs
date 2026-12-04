@@ -6,7 +6,7 @@ namespace APSFlow.Data;
 
 /// <summary>
 /// 비밀번호 해시 (PBKDF2-HMAC-SHA512, 반복 210,000회, salt 16바이트).
-/// 저장 형식: <c>v1$반복횟수$salt(Base64)$hash(Base64)</c>. 평문 비밀번호는 어디에도 저장하지 않는다.
+/// 저장 형식 : <c>v1$반복횟수$salt(Base64)$hash(Base64)</c>. 평문 비밀번호는 어디에도 저장하지 않는다.
 /// </summary>
 public static class PasswordHasher
 {

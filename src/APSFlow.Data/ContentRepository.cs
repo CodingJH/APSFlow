@@ -29,7 +29,7 @@ public sealed class ContentRepository(string connectionString)
             ("p_key", key), ("p_value", value), ("p_admin", adminId));
     }
 
-    /// <summary>문구를 지워 기본 문구로 되돌린다. prefix로 끝나는 키(예: "help.whatif")를 한꺼번에 지울 수도 있다.</summary>
+    /// <summary>문구를 지워 기본 문구로 되돌린다. prefix로 끝나는 키(예 : "help.whatif")를 한꺼번에 지울 수도 있다.</summary>
     public void Remove(string key, bool prefix = false)
     {
         using var c = new OracleConnection(connectionString);
