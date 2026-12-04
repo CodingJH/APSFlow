@@ -5,7 +5,8 @@ namespace APSFlow.Engine.Samples;
 
 /// <summary>
 /// 운영 데이터: ERP·MES와 연계된 상태의 Fab을 재현한다 (항상 같은 결과가 나오도록 고정 Seed).
-///  - 기준 정보: 장비 그룹 8개(장비 19대), 제품 4종(재진입 Route 9~13 Step), Q-time, 셋업(레티클·이온 종류)
+///  - 기준 정보: 장비 그룹 8개(장비 19대), 제품 4종(재진입 Route 9~13 Step), Q-time, 셋업(레티클·이온 종류),
+///    배치 장비(DIFF Furnace: 같은 레시피 최대 4 Lot, 최소 2 Lot, 최대 120분 대기)
 ///  - ERP: 고객 수주 16건 (긴급 2건) → 주문별 Lot과 납기
 ///  - MES: 계획 시작 시점에 이미 공정 중인 재공 Lot(대기 중인 Step), 설비 이벤트(고장 1건, PM 3건)
 ///  - 연계 이력: 최근 24시간의 ERP·MES 인터페이스 실행 기록
@@ -16,7 +17,7 @@ public static class OperatingFab
     public const int UrgentPriority = 10;
 
     /// <summary>수주 납기 배수에 곱하는 값 (작을수록 납기가 촉박).</summary>
-    private const double DueTightness = 0.66;
+    private const double DueTightness = 0.56;
 
     public static (FabModel Fab, EnterpriseData Enterprise) Create(DateTime? planStart = null)
     {
@@ -26,7 +27,7 @@ public static class OperatingFab
         fab.ToolGroups.AddRange(
         [
             new ToolGroup("CLEAN", "Wet Clean (세정)"),
-            new ToolGroup("DIFF", "Diffusion / Oxidation (확산·산화)"),
+            new ToolGroup("DIFF", "Diffusion / Oxidation (확산·산화)", batchSize: 4, minBatchSize: 2, maxBatchWait: Min(120)), // Furnace 배치
             new ToolGroup("DEPO", "CVD Deposition (증착)"),
             new ToolGroup("PHOTO", "Photolithography (노광)", Min(20)), // 레티클 교체
             new ToolGroup("ETCH", "Dry Etch (식각)"),
@@ -47,7 +48,7 @@ public static class OperatingFab
         {
             ["LG28"] = new("LG28",
             [
-                S("S010", "CLEAN", 30), S("S020", "DIFF", 110), S("S030", "PHOTO", 45, "RET-LG-01"), S("S040", "ETCH", 55),
+                S("S010", "CLEAN", 30), S("S020", "DIFF", 180, "FN-GATEOX"), S("S030", "PHOTO", 45, "RET-LG-01"), S("S040", "ETCH", 55),
                 S("S050", "CLEAN", 30), S("S060", "IMP", 40, "IMP-BORON"), S("S070", "DEPO", 70), S("S080", "CMP", 45),
                 S("S090", "PHOTO", 45, "RET-LG-02"), S("S100", "ETCH", 55), S("S110", "DEPO", 70), S("S120", "CMP", 45),
                 S("S130", "METRO", 20),
@@ -57,7 +58,7 @@ public static class OperatingFab
             ["DR1X"] = new("DR1X",
             [
                 S("S010", "CLEAN", 30), S("S020", "DEPO", 85), S("S030", "PHOTO", 40, "RET-DR-01"), S("S040", "ETCH", 60),
-                S("S050", "IMP", 45, "IMP-PHOS"), S("S060", "DIFF", 100), S("S070", "PHOTO", 40, "RET-DR-02"), S("S080", "ETCH", 60),
+                S("S050", "IMP", 45, "IMP-PHOS"), S("S060", "DIFF", 150, "FN-ANNEAL"), S("S070", "PHOTO", 40, "RET-DR-02"), S("S080", "ETCH", 60),
                 S("S090", "CLEAN", 30), S("S100", "DEPO", 85), S("S110", "CMP", 50), S("S120", "METRO", 20),
             ],
             [new QTimeConstraint("S050", "S060", Min(180)), new QTimeConstraint("S090", "S100", Min(120))]),
@@ -72,8 +73,8 @@ public static class OperatingFab
 
             ["PM90"] = new("PM90",
             [
-                S("S010", "CLEAN", 30), S("S020", "DIFF", 120), S("S030", "PHOTO", 35, "RET-PM-01"), S("S040", "IMP", 50, "IMP-ARSENIC"),
-                S("S050", "DIFF", 90), S("S060", "PHOTO", 35, "RET-PM-02"), S("S070", "ETCH", 50), S("S080", "DEPO", 60),
+                S("S010", "CLEAN", 30), S("S020", "DIFF", 180, "FN-GATEOX"), S("S030", "PHOTO", 35, "RET-PM-01"), S("S040", "IMP", 50, "IMP-ARSENIC"),
+                S("S050", "DIFF", 150, "FN-ANNEAL"), S("S060", "PHOTO", 35, "RET-PM-02"), S("S070", "ETCH", 50), S("S080", "DEPO", 60),
                 S("S090", "METRO", 20),
             ],
             [new QTimeConstraint("S010", "S020", Min(120))]),

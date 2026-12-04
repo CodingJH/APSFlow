@@ -8,6 +8,9 @@ CREATE TABLE IF NOT EXISTS TOOL_GROUP (
     NAME           VARCHAR2(100)  NOT NULL,
     SETUP_MIN      NUMBER(10,2)   DEFAULT 0 NOT NULL,
     SORT_ORDER     NUMBER(3)      DEFAULT 0 NOT NULL,   -- 화면 표시 순서 (공정 흐름 순)
+    BATCH_SIZE     NUMBER(3)      DEFAULT 1 NOT NULL,   -- 배치 장비(Furnace)의 최대 Lot 수, 1이면 일반 장비
+    MIN_BATCH      NUMBER(3)      DEFAULT 1 NOT NULL,   -- 배치 시작 최소 Lot 수
+    BATCH_WAIT_MIN NUMBER(10,2)   DEFAULT 0 NOT NULL,   -- 최소 배치를 기다리는 최대 시간(분)
     CONSTRAINT PK_TOOL_GROUP PRIMARY KEY (TOOL_GROUP_ID),
     CONSTRAINT CK_TOOL_GROUP_SETUP CHECK (SETUP_MIN >= 0)
 );

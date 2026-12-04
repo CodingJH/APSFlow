@@ -6,6 +6,8 @@ namespace APSFlow.Engine.Simulation;
 /// Lot 하나가 장비 하나에서 Step 하나를 처리한 기록 (Gantt 막대 1개에 해당).
 /// Start ~ ProcessStart 구간은 셋업, ProcessStart ~ End 구간은 실제 공정.
 /// Reason: 가중합 규칙처럼 사유를 남기는 규칙이면 이 Lot을 고른 이유 (아니면 null).
+/// BatchId: 배치 장비에서 함께 처리한 묶음 번호 (같은 BatchId의 기록은 장비·시각이 같다), BatchSize: 그 묶음의 Lot 수.
+/// Frozen: Frozen 구간 때문에 이전 계획 그대로 고정된 작업.
 /// </summary>
 public sealed record OperationRecord(
     string LotId,
@@ -17,12 +19,18 @@ public sealed record OperationRecord(
     TimeSpan End,
     TimeSpan SetupTime = default,
     DispatchReason? Reason = null,
-    TimeSpan Interrupted = default)
+    TimeSpan Interrupted = default,
+    string? BatchId = null,
+    int BatchSize = 1,
+    bool Frozen = false)
 {
     public TimeSpan WaitTime => Start - QueueEntered;
     public TimeSpan ProcessStart => Start + SetupTime;
     /// <summary>실제 공정 시간 (고장으로 멈춘 시간 Interrupted는 제외).</summary>
     public TimeSpan ProcessTime => End - ProcessStart - Interrupted;
+
+    /// <summary>장비 사용 1회를 가리키는 키 (배치는 묶음 전체가 한 번).</summary>
+    public string UseKey => BatchId ?? $"{LotId}/{StepId}";
 }
 
 /// <summary>Q-time 제약을 어긴 기록.</summary>
@@ -85,13 +93,14 @@ public sealed class SimulationResult
 
         Tools = tools.Select(t =>
         {
-            var ops = operations.Where(o => o.ToolId == t.ToolId).ToList();
+            // 배치는 Lot 여러 개가 장비를 한 번 쓰므로 묶음당 한 번만 센다
+            var ops = operations.Where(o => o.ToolId == t.ToolId).DistinctBy(o => o.UseKey).ToList();
             var busy = ops.Aggregate(TimeSpan.Zero, (sum, o) => sum + o.ProcessTime);
             var setup = ops.Aggregate(TimeSpan.Zero, (sum, o) => sum + o.SetupTime);
             var setupCount = ops.Count(o => o.SetupTime > TimeSpan.Zero);
             double Ratio(TimeSpan x) => Makespan == TimeSpan.Zero ? 0 : x / Makespan;
 
-            // 장비는 한 번에 Lot 1개를 처리하므로 공정 / 셋업 / 대기 중 하나 → 남는 시간은 모두 대기(Standby).
+            // 장비는 한 번에 작업 1개(Lot 1개 또는 배치 1개)를 처리하므로 공정 / 셋업 / 대기 중 하나 → 남는 시간은 모두 대기(Standby).
             // E10에서 셋업은 계획 정지(Scheduled Downtime)로 분류한다.
             // 관측 기간(0 ~ Makespan) 안의 정지 시간만 집계
             TimeSpan Down(Model.DowntimeKind kind) => Downtimes

@@ -38,7 +38,8 @@ public static class DataHealthCheck
         // 2) 셋업 설정
         var groups = model.ToolGroups.ToDictionary(g => g.Id);
         foreach (var r in model.Routes)
-        foreach (var s in r.Steps.Where(s => s.SetupKey is not null && groups.TryGetValue(s.ToolGroupId, out var g) && g.SetupTime == TimeSpan.Zero))
+        // (배치 장비는 셋업 키를 레시피로 써서 같은 레시피끼리 묶으므로 셋업 시간이 0이어도 정상)
+        foreach (var s in r.Steps.Where(s => s.SetupKey is not null && groups.TryGetValue(s.ToolGroupId, out var g) && g.SetupTime == TimeSpan.Zero && !g.IsBatch))
             Add(IssueSeverity.Warning, "셋업", $"Route {r.Id} / {s.Id}",
                 $"셋업 키 '{s.SetupKey}'가 있지만 {s.ToolGroupId}의 셋업 시간이 0분입니다.", $"{s.ToolGroupId} 그룹의 셋업 시간을 입력하세요.");
 

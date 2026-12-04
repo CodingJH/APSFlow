@@ -76,6 +76,10 @@
             <button class="btn small" @onclick="() => _events.Add(NewEvent(EventKind.UrgentOrder))">+ 긴급 주문</button>
             <button class="btn small" @onclick="() => _events.Add(NewEvent(EventKind.Breakdown))">+ 장비 고장</button>
             <button class="btn small" @onclick="() => _events.Add(NewEvent(EventKind.Removal))">+ 장비 반납</button>
+            <div class="field" title="재계획할 때 기준 계획에서 이 시간 안에 시작하던 작업은 장비·순서를 바꾸지 않습니다 (현장이 이미 준비한 작업)">
+                <span>Frozen 구간</span>
+                <Dropdown TValue="int" Options="SimulationService.FenceOptions" AriaLabel="Frozen 구간" @bind-Value="_fenceHours" />
+            </div>
             <button class="btn primary" disabled="@(_busy || _events.Count == 0)" @onclick="RunDisruption"><Icon Name="bolt" Size="15" />대응안 비교 실행</button>
         </div>
     </section>
@@ -98,20 +102,27 @@
                 <table class="table responses">
                     <thead>
                         <tr>
-                            <th>대응안</th><th class="num">종합</th><th class="num">납기 준수</th>
+                            <th>대응안</th><th class="num">종합</th><th class="num">납기 준수</th><th class="num" title="기준 계획 대비 장비가 바뀌었거나 @Fmt.Dur(PlanComparison.ShiftThreshold) 이상 움직인 작업">계획 변경</th>
                             @foreach (var id in Kpis.All) { <th class="num">@Kpis.Label(id) <small>(@Kpis.DisplayUnit(id))</small></th> }
                         </tr>
                     </thead>
                     <tbody>
-                        <tr class="subtotal">@ResponseCells("평상시", "돌발 상황이 없을 때의 기준 계획", da.Baseline, 100)</tr>
-                        <tr>@ResponseCells(da.Disrupted.Name, da.Disrupted.Description, da.Disrupted.Kpis, da.Disrupted.Score)</tr>
+                        <tr class="subtotal">@ResponseCells("평상시", "돌발 상황이 없을 때의 기준 계획", da.Baseline, 100, null)</tr>
+                        <tr>@ResponseCells(da.Disrupted.Name, da.Disrupted.Description, da.Disrupted.Kpis, da.Disrupted.Score, da.Disrupted.Change)</tr>
                         @foreach (var r in da.Responses)
                         {
-                            <tr class="@(r == best ? "best-row" : "")">@ResponseCells(r.Name, r.Description, r.Kpis, r.Score)</tr>
+                            <tr class="@(r == best ? "best-row" : "")">@ResponseCells(r.Name, r.Description, r.Kpis, r.Score, r.Change)</tr>
                         }
                     </tbody>
                 </table>
             </div>
+<p class="note">
+                계획 변경 = 기준 계획(평상시)의 작업 중 장비가 바뀌었거나 시작이 @Fmt.Dur(PlanComparison.ShiftThreshold) 이상 움직인 비율. 높을수록 현장이 다시 준비해야 할 일이 많습니다.
+                @if (da.Fence > TimeSpan.Zero)
+                {
+                    <span>모든 안은 Frozen 구간 <b>@Fmt.Dur(da.Fence)</b>(~@Fmt.At(da.Fence))을 고정한 채 재계획했습니다. 그 안에서는 긴급 주문도 끼어들 수 없어 회복이 늦어질 수 있습니다 (안정성과 대응 속도의 맞교환).</span>
+                }
+            </p>
             <p class="note">장비 지원안은 실제로 장비를 확보할 수 있을 때만 의미가 있습니다. 규칙 · 가중치 변경안은 작업 계획 화면에서 바로 적용할 수 있습니다.</p>
         </section>
 
@@ -147,7 +158,7 @@
         <section class="card">
             <h2>시나리오 설정 <small>비워 둔 칸은 기준 정보 값 그대로</small></h2>
             <table class="table form">
-                <thead><tr><th>장비 그룹</th><th class="num">장비 수 <small>(대)</small></th><th class="num">셋업 <small>(분)</small></th></tr></thead>
+                <thead><tr><th>장비 그룹</th><th class="num">장비 수 <small>(대)</small></th><th class="num">셋업 <small>(분)</small></th><th class="num">배치 <small>(Lot)</small></th></tr></thead>
                 <tbody>
                     @foreach (var g in Sim.Fab.ToolGroups)
                     {
@@ -161,23 +172,34 @@
                                 <span class="stepper" data-step="5"><input type="number" min="0" max="@Scenario.MaxSetupMinutes" placeholder="@Fmt.Min(g.SetupTime)"
                                        value="@(_setups.TryGetValue(g.Id, out var s) ? Fmt.N(s) : null)" @onchange="e => SetDouble(_setups, g.Id, e.Value)" /><StepButtons /></span>
                             </td>
+                            <td class="num">
+                                @if (g.IsBatch)
+                                {
+                                    <span class="stepper" data-step="1"><input type="number" min="1" max="@Scenario.MaxBatchSize" placeholder="@g.BatchSize"
+                                           value="@(_batchSizes.TryGetValue(g.Id, out var b) ? b : null)" @onchange="e => SetInt(_batchSizes, g.Id, e.Value)" /><StepButtons /></span>
+                                }
+                                else
+                                {
+                                    <span class="muted">-</span>
+                                }
+                            </td>
                         </tr>
                     }
                     <tr>
                         <td>투입 Lot 수 <small class="muted">(재공 포함)</small></td>
-                        <td class="num" colspan="2">
+                        <td class="num" colspan="3">
                             <span class="stepper" data-step="1"><input type="number" min="1" max="@Scenario.MaxLots" placeholder="@Sim.Fab.Lots.Count" value="@_lotCount" @onchange="e => _lotCount = ParseInt(e.Value)" /><StepButtons /></span>
                         </td>
                     </tr>
                     <tr>
                         <td>신규 투입 간격 <small class="muted">(분)</small></td>
-                        <td class="num" colspan="2">
+                        <td class="num" colspan="3">
                             <span class="stepper" data-step="5"><input type="number" min="0" max="@Scenario.MaxReleaseIntervalMinutes" placeholder="기준과 같게" value="@_interval" @onchange="e => _interval = ParseDouble(e.Value)" /><StepButtons /></span>
                         </td>
                     </tr>
                     <tr>
                         <td>디스패칭 규칙</td>
-                        <td class="num" colspan="2">
+                        <td class="num" colspan="3">
                             <Dropdown TValue="string" AriaLabel="디스패칭 규칙" Options="SimulationService.RuleOptions" @bind-Value="_scenarioRule" />
                         </td>
                     </tr>
@@ -415,6 +437,7 @@
     // 시나리오 비교
     private readonly Dictionary<string, int> _toolCounts = [];
     private readonly Dictionary<string, double> _setups = [];
+    private readonly Dictionary<string, int> _batchSizes = [];
     private int? _lotCount;
     private double? _interval;
     private string _scenarioRule = "WEIGHTED";
@@ -502,6 +525,7 @@
             Weights = new Dictionary<string, double>(_scenarioWeights),
             ToolCounts = new Dictionary<string, int>(_toolCounts),
             SetupMinutes = new Dictionary<string, double>(_setups),
+            BatchSizes = new Dictionary<string, int>(_batchSizes),
             LotCount = _lotCount,
             ReleaseIntervalMinutes = _interval,
             Downtimes = _downtimes.Select(d => new Downtime(d.ToolId, TimeSpan.FromHours(d.StartHours), TimeSpan.FromMinutes(d.Duration), d.Kind)).ToList(),
@@ -510,12 +534,16 @@
         _scenarioResult = Simulate(scenario);
     });
 
-    private SimulationResult Simulate(Scenario s) => new Simulator(s.Build(Sim.Fab), s.CreateRule()).Run();
+    private SimulationResult Simulate(Scenario s, FrozenPlan? frozen = null) => new Simulator(s.Build(Sim.Fab), s.CreateRule(), frozen).Run();
+
+    /// <summary>돌발 상황 재계획의 Frozen 구간(시간). 0 = 고정 없음.</summary>
+    private int _fenceHours;
 
     private void ResetScenario()
     {
         _toolCounts.Clear();
         _setups.Clear();
+        _batchSizes.Clear();
         _lotCount = null;
         _interval = null;
         _scenarioRule = "WEIGHTED";
@@ -695,12 +723,14 @@
         var baseline = BaseScenario();
         var disrupted = baseline with { Name = "돌발 상황", AddedLots = added, Downtimes = downtimes };
         var objective = new Objective(new Dictionary<KpiId, double>(_objective));
-        _disruption = await Heavy.RunAsync(() => DisruptionPlanner.Analyze(Sim.Fab, baseline, disrupted, objective, groups));
+        var fence = TimeSpan.FromHours(_fenceHours);
+        _disruption = await Heavy.RunAsync(() => DisruptionPlanner.Analyze(Sim.Fab, baseline, disrupted, objective, groups, fence));
+        var frozen = _fenceHours > 0 ? FrozenPlan.From(Simulate(baseline), fence) : null;
 
         // 긴급 주문 Lot의 완료 시각: 대응 없음 vs 추천안
         var best = _disruption.Best;
-        var none = Simulate(disrupted).Lots.ToDictionary(l => l.LotId);
-        var withBest = Simulate(best.Scenario).Lots.ToDictionary(l => l.LotId);
+        var none = Simulate(disrupted, frozen).Lots.ToDictionary(l => l.LotId);
+        var withBest = Simulate(best.Scenario, frozen).Lots.ToDictionary(l => l.LotId);
         _urgentLots = added.Select(l => (l.Id, l.Route.Id, l.ReleaseTime, l.DueTime!.Value, none[l.Id].CompletionTime, withBest[l.Id].CompletionTime)).ToList();
     });
 
@@ -712,11 +742,12 @@
         return shock <= 0 ? "-" : Fmt.N(Fmt.R0(Math.Clamp((da.Disrupted.Score - da.Best.Score) / shock, -1, 1) * 100));
     }
 
-    private RenderFragment ResponseCells(string name, string description, KpiSet k, double score) => __builder =>
+    private RenderFragment ResponseCells(string name, string description, KpiSet k, double score, PlanChange? change) => __builder =>
     {
         <td><b>@name</b><br /><small class="muted">@description</small></td>
         <td class="num"><b>@Fmt.N(Fmt.R1(score))</b></td>
         <td class="num">@k.OnTimeRate.ToString("P0")</td>
+        <td class="num">@(change is null ? "-" : change.ChangeRate.ToString("P0"))</td>
         @foreach (var id in Kpis.All)
         {
             <td class="num">@Fmt.N(Kpis.Display(id, k[id]))</td>

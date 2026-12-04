@@ -26,6 +26,9 @@ public sealed class SchemaManager(string connectionString)
         (string Table, string Column, string Definition)[] added =
         [
             ("TOOL_GROUP", "SORT_ORDER", "NUMBER(3) DEFAULT 0 NOT NULL"),
+            ("TOOL_GROUP", "BATCH_SIZE", "NUMBER(3) DEFAULT 1 NOT NULL"),
+            ("TOOL_GROUP", "MIN_BATCH", "NUMBER(3) DEFAULT 1 NOT NULL"),
+            ("TOOL_GROUP", "BATCH_WAIT_MIN", "NUMBER(10,2) DEFAULT 0 NOT NULL"),
             ("LOT", "DUE_MIN", "NUMBER(10,2)"),
             ("LOT", "ORDER_ID", "VARCHAR2(30)"),
             ("LOT", "WAFER_QTY", "NUMBER(3) DEFAULT 25 NOT NULL"),

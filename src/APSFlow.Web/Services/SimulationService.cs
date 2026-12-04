@@ -93,8 +93,34 @@ public sealed class SimulationService
         }
     }
 
-    public SimulationResult Run(string ruleName, IReadOnlyDictionary<string, double>? weights = null) =>
-        new Simulator(Fab, DispatchRules.Create(RuleNames.Contains(ruleName) ? ruleName : RuleNames[0], weights)).Run();
+    /// <param name="frozen">Frozen 구간: 확정 계획에서 고정할 작업 (null이면 고정 없음).</param>
+    public SimulationResult Run(string ruleName, IReadOnlyDictionary<string, double>? weights = null, FrozenPlan? frozen = null) =>
+        new Simulator(Fab, DispatchRules.Create(RuleNames.Contains(ruleName) ? ruleName : RuleNames[0], weights), frozen).Run();
+
+    /// <summary>Frozen 구간 선택지 (시간). 0 = 고정 없음.</summary>
+    public static IReadOnlyList<(int, string)> FenceOptions { get; } =
+        [(0, "없음"), (2, "2시간"), (4, "4시간"), (8, "8시간"), (12, "12시간"), (24, "24시간")];
+
+    private (long RunId, IReadOnlyList<FrozenOperation> Ops)? _releasedOps;
+
+    /// <summary>가장 최근에 확정한 계획의 작업 목록 (DB에서 한 번 읽어 둔다). 확정한 계획이 없으면 null.</summary>
+    public (long RunId, IReadOnlyList<FrozenOperation> Ops)? ReleasedOperations()
+    {
+        if (_conn is null || LastReleased?.RefId is not { } runId)
+            return null;
+        if (_releasedOps is { } cached && cached.RunId == runId)
+            return cached;
+        try
+        {
+            var ops = new ResultRepository(_conn).LoadOperations(runId);
+            _releasedOps = ops.Count == 0 ? null : (runId, ops);
+        }
+        catch
+        {
+            _releasedOps = null;
+        }
+        return _releasedOps;
+    }
 
     public List<SimulationResult> RunAll() => DispatchRules.CreateAll().Select(r => new Simulator(Fab, r).Run()).ToList();
 
@@ -106,6 +132,7 @@ public sealed class SimulationService
     {
         var conn = _conn ?? throw new InvalidOperationException("DB 연결 정보가 없습니다.");
         var runId = new ResultRepository(conn).Save(result);
+        _releasedOps = (runId, result.Operations.Select(o => new FrozenOperation(o.LotId, o.StepId, o.ToolId, o.Start)).ToList());
         var record = new InterfaceRecord(DateTime.Now, "MES", "OUT", "작업 지시(Dispatch List) 배포", result.Operations.Count, "OK",
             $"계획 #{runId} 확정 ({result.RuleName}) · 납기 준수 {result.OnTimeRate:P0}", runId);
         var repo = new FabRepository(conn);

@@ -1,17 +1,20 @@
 using APSFlow.Engine.Dispatching;
 using APSFlow.Engine.Model;
+using APSFlow.Engine.Simulation;
 
 namespace APSFlow.Engine.WhatIf;
 
 /// <summary>돌발 상황 대응안 하나와 그 결과.</summary>
-public sealed record ResponseResult(string Name, string Description, Scenario Scenario, KpiSet Kpis, double Score);
+/// <param name="Change">기준 계획과 비교한 계획 변경량 (현장이 받아들여야 할 혼란의 크기).</param>
+public sealed record ResponseResult(string Name, string Description, Scenario Scenario, KpiSet Kpis, double Score, PlanChange Change);
 
 /// <summary>
 /// 돌발 상황 분석 결과.
 /// Baseline = 돌발 상황이 없을 때(기준 계획), Disrupted = 돌발 상황이 생겼는데 아무 대응도 안 했을 때.
 /// 점수는 모두 Baseline = 100 기준 (높을수록 나쁨) → Disrupted 점수가 돌발 상황의 충격, 대응안 점수가 회복 정도.
 /// </summary>
-public sealed record DisruptionAnalysis(KpiSet Baseline, ResponseResult Disrupted, IReadOnlyList<ResponseResult> Responses)
+/// <param name="Fence">Frozen 구간: 재계획할 때 기준 계획에서 이 시간 안에 시작하던 작업은 장비·순서를 고정 (0이면 고정 없음).</param>
+public sealed record DisruptionAnalysis(KpiSet Baseline, ResponseResult Disrupted, IReadOnlyList<ResponseResult> Responses, TimeSpan Fence = default)
 {
     public ResponseResult Best => Responses.Prepend(Disrupted).MinBy(r => r.Score)!;
 }
@@ -31,8 +34,9 @@ public static class DisruptionPlanner
     /// <param name="baseline">돌발 상황이 없는 기준 시나리오.</param>
     /// <param name="disrupted">기준 시나리오에 돌발 상황(추가 Lot, 정지 구간)을 넣은 시나리오.</param>
     /// <param name="affectedGroups">고장·반납으로 능력이 줄어든 장비 그룹 (장비 지원 대응안을 만든다).</param>
+    /// <param name="fence">Frozen 구간. 0보다 크면 모든 재계획(대응 없음 포함)이 기준 계획의 앞부분을 고정한 채로 계산된다.</param>
     public static DisruptionAnalysis Analyze(FabModel model, Scenario baseline, Scenario disrupted, Objective objective,
-        IEnumerable<string> affectedGroups)
+        IEnumerable<string> affectedGroups, TimeSpan fence = default)
     {
         var options = new List<(string Name, string Description, Scenario Scenario)>();
         // 지금 규칙(가중치까지 같으면)과 같은 대응안은 "대응 없음"과 같으므로 뺀다
@@ -49,18 +53,27 @@ public static class DisruptionPlanner
                     disrupted with { ToolCounts = new Dictionary<string, int>(disrupted.ToolCounts) { [group] = current + 1 } }));
         }
 
-        var baseKpis = ExperimentRunner.Evaluate(model, baseline);
+        var basePlan = ExperimentRunner.Simulate(model, baseline);
+        var baseKpis = KpiSet.From(basePlan);
+        var frozen = fence > TimeSpan.Zero ? FrozenPlan.From(basePlan, fence) : null;
+
+        (KpiSet, PlanChange) Replan(Scenario s)
+        {
+            var plan = ExperimentRunner.Simulate(model, s, frozen);
+            return (KpiSet.From(plan), PlanComparison.Compare(basePlan, plan, fence));
+        }
+
         var results = new ResponseResult[options.Count];
         Parallel.For(0, options.Count, i =>
         {
             var (name, description, scenario) = options[i];
-            var kpis = ExperimentRunner.Evaluate(model, scenario);
-            results[i] = new ResponseResult(name, description, scenario, kpis, objective.Score(kpis, baseKpis));
+            var (kpis, change) = Replan(scenario);
+            results[i] = new ResponseResult(name, description, scenario, kpis, objective.Score(kpis, baseKpis), change);
         });
 
-        var disruptedKpis = ExperimentRunner.Evaluate(model, disrupted);
-        var none = new ResponseResult("대응 없음", "규칙과 장비를 바꾸지 않고 그대로 진행", disrupted, disruptedKpis, objective.Score(disruptedKpis, baseKpis));
-        return new DisruptionAnalysis(baseKpis, none, results.OrderBy(r => r.Score).ToList());
+        var (disruptedKpis, noneChange) = Replan(disrupted);
+        var none = new ResponseResult("대응 없음", "규칙과 장비를 바꾸지 않고 그대로 진행", disrupted, disruptedKpis, objective.Score(disruptedKpis, baseKpis), noneChange);
+        return new DisruptionAnalysis(baseKpis, none, results.OrderBy(r => r.Score).ToList(), fence);
     }
 
     /// <summary>장비 반납·장기 정지: from 시각부터 계획 끝까지 쓸 수 없게 한다 (계획 정지로 처리 → 미리 알고 배정).</summary>

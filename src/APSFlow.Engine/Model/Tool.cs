@@ -1,7 +1,7 @@
 namespace APSFlow.Engine.Model;
 
 /// <summary>
-/// 실제 장비 1대. 한 번에 Lot 하나를 처리한다.
+/// 실제 장비 1대. 한 번에 Lot 하나를 처리한다 (배치 그룹의 장비는 같은 레시피의 Lot 여러 개를 함께 처리).
 /// </summary>
 public sealed class Tool
 {

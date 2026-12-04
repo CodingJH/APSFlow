@@ -15,7 +15,7 @@
     <section class="card">
         <h2>장비 그룹 · 장비 <small>@Sim.Fab.ToolGroups.Count 그룹 · @Sim.Fab.Tools.Count 대</small></h2>
         <table class="table cards-sm">
-            <thead><tr><th>그룹</th><th>이름</th><th class="num">셋업 시간</th><th>장비</th></tr></thead>
+            <thead><tr><th>그룹</th><th>이름</th><th class="num">셋업 시간</th><th>배치 <small>(최대)</small></th><th>장비</th></tr></thead>
             <tbody>
                 @foreach (var g in Sim.Fab.ToolGroups)
                 {
@@ -23,12 +23,13 @@
                         <td>@g.Id</td>
                         <td data-label="이름">@g.Name</td>
                         <td class="num" data-label="셋업 시간">@(g.SetupTime > TimeSpan.Zero ? Fmt.Dur(g.SetupTime) : "-")</td>
+                        <td data-label="배치" class="nowrap">@if (g.IsBatch) { <span>@g.BatchSize Lot</span><br /><small class="muted">최소 @g.MinBatchSize · 대기 @Fmt.Dur(g.MaxBatchWait)</small> } else { <span>-</span> }</td>
                         <td data-label="장비">@string.Join(", ", Sim.Fab.Tools.Where(t => t.ToolGroupId == g.Id).Select(t => t.Id))</td>
                     </tr>
                 }
             </tbody>
         </table>
-        <p class="note">셋업 시간 = 레티클·이온 종류처럼 셋업 키가 다른 Lot으로 바꿀 때 드는 시간.</p>
+        <p class="note">셋업 시간 = 레티클·이온 종류처럼 셋업 키가 다른 Lot으로 바꿀 때 드는 시간. 배치 = Furnace처럼 같은 레시피(셋업 키)의 Lot 여러 개를 한 번에 넣어 함께 처리하는 장비. 최소 배치가 모이지 않으면 최대 대기 시간까지 기다렸다가 있는 Lot만으로 시작합니다.</p>
     </section>
 
     <section class="card">

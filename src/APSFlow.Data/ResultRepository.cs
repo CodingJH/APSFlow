@@ -97,6 +97,15 @@ public sealed class ResultRepository(string connectionString)
             r => r.Int("CNT"), ("run", runId)).Single();
     }
 
+    /// <summary>저장된 실행 1건의 작업 기록 (Frozen 구간 재계획용: 확정한 계획에서 고정할 작업).</summary>
+    public List<FrozenOperation> LoadOperations(long runId)
+    {
+        using var c = new OracleConnection(connectionString);
+        c.Open();
+        return Db.Query(c, "SELECT LOT_ID, STEP_ID, TOOL_ID, START_MIN FROM SIM_OPERATION WHERE RUN_ID = :run ORDER BY START_MIN, TOOL_ID",
+            r => new FrozenOperation(r.Str("LOT_ID"), r.Str("STEP_ID"), r.Str("TOOL_ID"), r.Minutes("START_MIN")), ("run", runId));
+    }
+
     /// <summary>실행 1건 삭제 (작업·Lot·장비·Q-time 결과는 FK ON DELETE CASCADE로 함께 삭제).</summary>
     public void Delete(long runId)
     {

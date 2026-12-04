@@ -23,6 +23,9 @@ public sealed record Scenario
     /// <summary>장비 그룹 Id → 셋업 시간(분).</summary>
     public IReadOnlyDictionary<string, double> SetupMinutes { get; init; } = new Dictionary<string, double>();
 
+    /// <summary>장비 그룹 Id → 최대 배치 크기 (배치 장비의 한 번에 넣는 Lot 수).</summary>
+    public IReadOnlyDictionary<string, int> BatchSizes { get; init; } = new Dictionary<string, int>();
+
     /// <summary>투입 Lot 수 (수요). 기준보다 많으면 기준 Lot들을 같은 제품 구성으로 반복 투입.</summary>
     public int? LotCount { get; init; }
 
@@ -37,6 +40,7 @@ public sealed record Scenario
 
     // 입력 상한: 지나치게 큰 값으로 메모리·CPU를 다 쓰지 않게 한다.
     public const int MaxToolsPerGroup = 20;
+    public const int MaxBatchSize = 12;
     public const int MaxLots = 200;
     public const double MaxSetupMinutes = 1440;
     public const double MaxReleaseIntervalMinutes = 10_000;
@@ -47,6 +51,8 @@ public sealed record Scenario
     {
         if (ToolCounts.Values.Any(c => c > MaxToolsPerGroup))
             throw new ArgumentOutOfRangeException(nameof(ToolCounts), $"장비 수는 {MaxToolsPerGroup}대 이하여야 합니다.");
+        if (BatchSizes.Values.Any(b => b < 1 || b > MaxBatchSize))
+            throw new ArgumentOutOfRangeException(nameof(BatchSizes), $"배치 크기는 1~{MaxBatchSize} Lot이어야 합니다.");
         if (SetupMinutes.Values.Any(m => !(m >= 0 && m <= MaxSetupMinutes)))
             throw new ArgumentOutOfRangeException(nameof(SetupMinutes), $"셋업 시간은 0~{MaxSetupMinutes}분이어야 합니다.");
         if (LotCount > MaxLots)
@@ -68,8 +74,10 @@ public sealed record Scenario
         var fab = new FabModel();
 
         foreach (var g in baseModel.ToolGroups)
-            fab.ToolGroups.Add(SetupMinutes.TryGetValue(g.Id, out var setup)
-                ? new ToolGroup(g.Id, g.Name, TimeSpan.FromMinutes(setup))
+            fab.ToolGroups.Add(SetupMinutes.ContainsKey(g.Id) || BatchSizes.ContainsKey(g.Id)
+                ? g.With(
+                    SetupMinutes.TryGetValue(g.Id, out var setup) ? TimeSpan.FromMinutes(setup) : null,
+                    BatchSizes.TryGetValue(g.Id, out var batch) ? batch : null)
                 : g);
 
         foreach (var g in baseModel.ToolGroups)

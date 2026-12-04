@@ -334,6 +334,14 @@ select:focus, input:focus { outline: 2px solid rgba(47, 111, 208, .35); outline-
 .gantt .down.pm { fill: #6b7380; opacity: .85; }
 .gantt .down.bd { fill: url(#bdhatch); stroke: #d0313f; }
 .gantt .down-label { font-size: 11px; font-weight: 700; fill: #fff; paint-order: stroke; stroke: rgba(0, 0, 0, .35); stroke-width: 2px; }
+.gantt .batch-lane { stroke: rgba(255, 255, 255, .7); stroke-width: 1; }
+.gantt .frame.frozen { stroke: #1f2937; stroke-width: 2; stroke-dasharray: 5 2; }
+.gantt .frame.hot.frozen { stroke: var(--hot); }
+.gantt .frozen-zone { fill: #8a94a6; opacity: .12; pointer-events: none; }
+.gantt .fence { stroke: #1f2937; stroke-width: 2; stroke-dasharray: 6 3; }
+.gantt .fence-label { font-size: 11px; font-weight: 700; fill: #1f2937; text-anchor: end; }
+.legend i.batch { background: linear-gradient(#3478c6 0 33%, #fff 33% 36%, #2ea06e 36% 66%, #fff 66% 69%, #d68928 69%); }
+.legend i.frozen { border: 2px dashed #1f2937; background: rgba(138, 148, 166, .25); }
 
 /* ───────── SVG 차트 ───────── */
 /* 휴대폰에서는 글자가 너무 작아지지 않게 최소 폭을 두고 카드 안에서 가로 스크롤 */
@@ -1036,3 +1044,4 @@ input.short { width: 72px; }
 .ev.dis { background: #fdf0de; color: #a8641a; font-family: inherit; }
 .ev.fin { background: #e3f4ec; color: #237a54; }
 .des .scroll-x > .g-table { min-width: 560px; }
+.table td.nowrap { white-space: nowrap; }

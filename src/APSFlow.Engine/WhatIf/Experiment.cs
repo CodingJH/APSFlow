@@ -8,7 +8,7 @@ namespace APSFlow.Engine.WhatIf;
 /// <summary>요인 값의 종류. 화면은 종류에 맞는 입력 방식을 쓰고, 계산 전에 종류별 규칙으로 검사한다.</summary>
 public enum FactorKind
 {
-    /// <summary>정수 개수 (장비 대수, Lot 수).</summary>
+    /// <summary>정수 개수 (장비 대수, Lot 수, 배치 크기).</summary>
     Count,
 
     /// <summary>시간(분).</summary>
@@ -51,6 +51,10 @@ public sealed record WhatIfFactor(
                 list.Add(new($"SETUP:{g.Id}", $"{g.Id} 셋업 시간", "분", FactorKind.Minutes, 0, Scenario.MaxSetupMinutes, 5,
                     g.SetupTime.TotalMinutes,
                     (s, v) => s with { SetupMinutes = With(s.SetupMinutes, g.Id, v) }));
+            if (g.IsBatch)
+                list.Add(new($"BATCH:{g.Id}", $"{g.Id} 배치 크기", "Lot", FactorKind.Count, 1, Scenario.MaxBatchSize, 1,
+                    g.BatchSize,
+                    (s, v) => s with { BatchSizes = With(s.BatchSizes, g.Id, (int)v) }));
         }
 
         var planned = model.Lots.Where(l => !l.IsWip).OrderBy(l => l.ReleaseTime).ToList();
@@ -192,6 +196,9 @@ public static class ExperimentRunner
         return new ExperimentResult(design, baseline, runs, effects);
     }
 
-    public static KpiSet Evaluate(FabModel baseModel, Scenario scenario) =>
-        KpiSet.From(new Simulator(scenario.Build(baseModel), scenario.CreateRule()).Run());
+    public static KpiSet Evaluate(FabModel baseModel, Scenario scenario) => KpiSet.From(Simulate(baseModel, scenario));
+
+    /// <summary>시나리오를 적용한 모델로 시뮬레이션 (frozen: 이전 계획에서 고정할 작업).</summary>
+    public static SimulationResult Simulate(FabModel baseModel, Scenario scenario, FrozenPlan? frozen = null) =>
+        new Simulator(scenario.Build(baseModel), scenario.CreateRule(), frozen).Run();
 }

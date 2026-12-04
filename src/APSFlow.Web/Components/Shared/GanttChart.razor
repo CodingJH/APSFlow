@@ -10,6 +10,14 @@
         }
         <span><i class="hatch"></i>셋업</span>
         <span><i class="hot"></i>Hot Lot</span>
+        @if (_batches.Count > 0)
+        {
+            <span><i class="batch"></i>배치 (함께 처리한 Lot)</span>
+        }
+        @if (Fence is { } f && f > TimeSpan.Zero)
+        {
+            <span><i class="frozen"></i>Frozen (확정 계획 고정)</span>
+        }
         @if (Result.Downtimes.Count > 0)
         {
             <span><i class="pm"></i>PM·반납</span>
@@ -73,9 +81,18 @@
             </g>
         }
 
-        @* 작업 막대 *@
-        @foreach (var op in Result.Operations)
+        @* Frozen 구간: 확정 계획을 고정한 범위 *@
+        @if (Fence is { } fence && fence > TimeSpan.Zero)
         {
+            <rect x="@LabelWidth" y="@HeaderHeight" width="@Fmt.N(X(fence.TotalMinutes) - LabelWidth)" height="@Fmt.N(Height - HeaderHeight)" class="frozen-zone" />
+            <line x1="@Fmt.N(X(fence.TotalMinutes))" y1="0" x2="@Fmt.N(X(fence.TotalMinutes))" y2="@Fmt.N(Height)" class="fence" />
+            <g><text x="@Fmt.N(X(fence.TotalMinutes) - 4)" y="18" class="fence-label">◂ Frozen</text></g>
+        }
+
+        @* 작업 막대 (배치는 묶음 하나를 막대 하나로) *@
+        @foreach (var op in _bars)
+        {
+            var members = op.BatchId is { } bid ? _batches[bid] : null;
             var row = _tools.IndexOf(op.ToolId);
             var top = HeaderHeight + row * RowHeight + RowHeight * 0.18;
             var h = RowHeight * 0.64;
@@ -83,18 +100,31 @@
             var xp = X(op.ProcessStart.TotalMinutes);
             var x1 = X(op.End.TotalMinutes);
             var lot = _lots[op.LotId];
-            var hot = SimulationService.IsHot(Result, lot);
+            var hot = members is null ? SimulationService.IsHot(Result, lot) : members.Any(m => SimulationService.IsHot(Result, _lots[m.LotId]));
+            var label = members is null || members.Count == 1 ? op.LotId : $"배치 ×{members.Count}";
             <g class="op tap" @onclick="() => _selected = op">
                 <title>@Tooltip(op)</title>
                 @if (op.SetupTime > TimeSpan.Zero)
                 {
                     <rect x="@Fmt.N(x0)" y="@Fmt.N(top)" width="@Fmt.N(xp - x0)" height="@Fmt.N(h)" fill="url(#hatch)" />
                 }
-                <rect x="@Fmt.N(xp)" y="@Fmt.N(top)" width="@Fmt.N(x1 - xp)" height="@Fmt.N(h)" fill="@Sim.ColorOfRoute(lot.RouteId)" class="process" />
-                <rect x="@Fmt.N(x0)" y="@Fmt.N(top)" width="@Fmt.N(x1 - x0)" height="@Fmt.N(h)" class="@(hot ? "frame hot" : "frame")" />
-                @if (x1 - xp > op.LotId.Length * 7 + 6)
+                @if (members is null)
                 {
-                    <g><text x="@Fmt.N((xp + x1) / 2)" y="@Fmt.N(top + h / 2 + 4)" class="bar-label">@op.LotId</text></g>
+                    <rect x="@Fmt.N(xp)" y="@Fmt.N(top)" width="@Fmt.N(x1 - xp)" height="@Fmt.N(h)" fill="@Sim.ColorOfRoute(lot.RouteId)" class="process" />
+                }
+                else
+                {
+                    @* 배치: 함께 들어간 Lot마다 가로 줄 하나 (제품 색) *@
+                    @for (var k = 0; k < members.Count; k++)
+                    {
+                        <rect x="@Fmt.N(xp)" y="@Fmt.N(top + h * k / members.Count)" width="@Fmt.N(x1 - xp)" height="@Fmt.N(h / members.Count)"
+                              fill="@Sim.ColorOfRoute(_lots[members[k].LotId].RouteId)" class="process batch-lane" />
+                    }
+                }
+                <rect x="@Fmt.N(x0)" y="@Fmt.N(top)" width="@Fmt.N(x1 - x0)" height="@Fmt.N(h)" class="@((hot ? "frame hot" : "frame") + (op.Frozen ? " frozen" : ""))" />
+                @if (x1 - xp > label.Length * 7 + 6)
+                {
+                    <g><text x="@Fmt.N((xp + x1) / 2)" y="@Fmt.N(top + h / 2 + 4)" class="bar-label">@label</text></g>
                 }
             </g>
         }
@@ -104,7 +134,27 @@
 @if (_selected is { } sel)
 {
     var lot = _lots[sel.LotId];
-    <DetailModal Title="@($"{sel.LotId} · {sel.StepId} @ {sel.ToolId}")" Rows="OpRows(sel, lot)" OnClose="() => _selected = null">
+    var batch = sel.BatchId is { } sb ? _batches[sb] : null;
+    <DetailModal Title="@(batch is null ? $"{sel.LotId} · {sel.StepId} @ {sel.ToolId}" : $"배치 {sel.BatchId} · {batch.Count} Lot @ {sel.ToolId}")" Rows="OpRows(sel, lot, batch)" OnClose="() => _selected = null">
+        @if (batch is not null)
+        {
+            <h4 class="modal-sub">함께 처리한 Lot <small>같은 레시피를 한 번에 넣어 공정 시간은 한 번만 듭니다</small></h4>
+            <table class="table">
+                <thead><tr><th>Lot</th><th>Step</th><th class="num">대기</th><th class="num">납기</th></tr></thead>
+                <tbody>
+                    @foreach (var m in batch)
+                    {
+                        var ml = _lots[m.LotId];
+                        <tr>
+                            <td><i class="dot" style="background:@Sim.ColorOfRoute(ml.RouteId)"></i>@m.LotId @if (SimulationService.IsHot(Result, ml)) { <span class="tag hot">HOT</span> }</td>
+                            <td>@ml.RouteId · @m.StepId</td>
+                            <td class="num">@Fmt.Dur(m.WaitTime)</td>
+                            <td class="num @(ml.OnTime == false ? "bad-text" : "")">@(ml.DueTime is { } d ? Fmt.At(d) : "-")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
         @if (sel.Reason is { } reason)
         {
             <h4 class="modal-sub">선택 사유 <small>후보 @(reason.CandidateCount)개 중 총점 @reason.TotalScore.ToString("0.00")로 선택</small></h4>
@@ -130,6 +180,15 @@
 @code {
     [Parameter, EditorRequired] public SimulationResult Result { get; set; } = null!;
 
+    /// <summary>Frozen 구간 끝 (지정하면 계획 시작 ~ Fence를 회색으로 표시).</summary>
+    [Parameter] public TimeSpan? Fence { get; set; }
+
+    /// <summary>그릴 막대: 일반 작업은 하나씩, 배치는 묶음의 첫 기록 하나.</summary>
+    private List<OperationRecord> _bars = [];
+
+    /// <summary>배치 번호 → 함께 처리한 작업 기록.</summary>
+    private Dictionary<string, List<OperationRecord>> _batches = [];
+
     private const int RowHeight = 36;
     private const int HeaderHeight = 28;
     private const int LabelWidth = 80;
@@ -141,7 +200,15 @@
     private OperationRecord? _selected;
     private APSFlow.Engine.Model.Downtime? _downtime;
 
-    private IReadOnlyList<(string, string)> OpRows(OperationRecord op, LotResult lot) =>
+    private IReadOnlyList<(string, string)> OpRows(OperationRecord op, LotResult lot, List<OperationRecord>? batch) => batch is not null
+        ?
+        [
+            ("셋업", op.SetupTime > TimeSpan.Zero ? Fmt.Dur(op.SetupTime) : "없음"),
+            ("공정", $"{Fmt.At(op.ProcessStart)} ~ {Fmt.At(op.End)} ({Fmt.Dur(op.ProcessTime)})"),
+            .. (op.Interrupted > TimeSpan.Zero ? new[] { ("고장 정지", Fmt.Dur(op.Interrupted)) } : []),
+            .. (op.Frozen ? new[] { ("Frozen", "확정 계획 그대로 고정된 작업") } : []),
+        ]
+        :
     [
         ("제품", lot.RouteId + (lot.Priority > 0 ? $" (우선순위 {lot.Priority})" : "") + (lot.IsWip ? " · 재공" : "")),
         ("수주", Sim.OrderOf(lot.LotId) is { } o ? $"{o.Customer} · {o.Id}" : "-"),
@@ -149,6 +216,7 @@
         ("셋업", op.SetupTime > TimeSpan.Zero ? Fmt.Dur(op.SetupTime) : "없음"),
         ("공정", $"{Fmt.At(op.ProcessStart)} ~ {Fmt.At(op.End)} ({Fmt.Dur(op.ProcessTime)})"),
         .. (op.Interrupted > TimeSpan.Zero ? new[] { ("고장 정지", Fmt.Dur(op.Interrupted)) } : []),
+        .. (op.Frozen ? new[] { ("Frozen", "확정 계획 그대로 고정된 작업 (장비·순서 유지)") } : []),
         ("Lot 납기", lot.DueTime is { } due ? $"{Fmt.At(due)} ({(lot.OnTime == true ? "준수 예상" : $"{Fmt.Dur(lot.Tardiness)} 지연 예상")})" : "없음"),
     ];
 
@@ -156,6 +224,8 @@
     {
         _tools = Result.Tools.Select(t => t.ToolId).ToList();
         _lots = Result.Lots.ToDictionary(l => l.LotId);
+        _batches = Result.Operations.Where(o => o.BatchId is not null).GroupBy(o => o.BatchId!).ToDictionary(g => g.Key, g => g.ToList());
+        _bars = Result.Operations.DistinctBy(o => o.UseKey).ToList();
         // 처음에는 전체 계획이 약 1600px 안에 들어오게 (확대·축소 버튼으로 조절)
         if (!_zoomTouched)
             _pixelsPerMinute = Math.Clamp(1600 / Math.Max(60, Result.Makespan.TotalMinutes), 0.1, 4);
@@ -177,10 +247,14 @@
         _pixelsPerMinute = Math.Clamp(_pixelsPerMinute * factor, 0.1, 16);
     }
 
-    private string Tooltip(OperationRecord op) =>
+    private string Tooltip(OperationRecord op) => op.BatchId is { } b
+        ? $"배치 {b} @ {op.ToolId} · {_batches[b].Count} Lot ({string.Join(", ", _batches[b].Select(m => m.LotId))})\n" +
+          $"공정 {Fmt.At(op.ProcessStart)} ~ {Fmt.At(op.End)} ({Fmt.Dur(op.ProcessTime)})" + (op.Frozen ? "\nFrozen: 확정 계획 고정" : "")
+        :
         $"{op.LotId} ({_lots[op.LotId].RouteId}) {op.StepId} @ {op.ToolId}\n" +
         $"대기 {Fmt.Dur(op.WaitTime)} (대기열 진입 {Fmt.At(op.QueueEntered)})\n" +
         (op.SetupTime > TimeSpan.Zero ? $"셋업 {Fmt.Dur(op.SetupTime)}\n" : "") +
         $"공정 {Fmt.At(op.ProcessStart)} ~ {Fmt.At(op.End)} ({Fmt.Dur(op.ProcessTime)})" +
-        (op.Reason is { } r ? $"\n선택 사유: {r}" : "");
+        (op.Reason is { } r ? $"\n선택 사유: {r}" : "") +
+        (op.Frozen ? "\nFrozen: 확정 계획 고정" : "");
 }

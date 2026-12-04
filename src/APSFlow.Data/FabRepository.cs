@@ -22,8 +22,9 @@ public sealed class FabRepository(string connectionString)
         var fab = new FabModel();
 
         fab.ToolGroups.AddRange(Db.Query(c,
-            "SELECT TOOL_GROUP_ID, NAME, SETUP_MIN FROM TOOL_GROUP ORDER BY SORT_ORDER, TOOL_GROUP_ID",
-            r => new ToolGroup(r.Str("TOOL_GROUP_ID"), r.Str("NAME"), r.Minutes("SETUP_MIN"))));
+            "SELECT TOOL_GROUP_ID, NAME, SETUP_MIN, BATCH_SIZE, MIN_BATCH, BATCH_WAIT_MIN FROM TOOL_GROUP ORDER BY SORT_ORDER, TOOL_GROUP_ID",
+            r => new ToolGroup(r.Str("TOOL_GROUP_ID"), r.Str("NAME"), r.Minutes("SETUP_MIN"),
+                r.Int("BATCH_SIZE"), r.Int("MIN_BATCH"), r.Minutes("BATCH_WAIT_MIN"))));
 
         fab.Tools.AddRange(Db.Query(c,
             "SELECT T.TOOL_ID, T.TOOL_GROUP_ID FROM TOOL T JOIN TOOL_GROUP G ON G.TOOL_GROUP_ID = T.TOOL_GROUP_ID ORDER BY G.SORT_ORDER, T.TOOL_ID",
@@ -126,8 +127,10 @@ public sealed class FabRepository(string connectionString)
         for (var i = 0; i < fab.ToolGroups.Count; i++)
         {
             var g = fab.ToolGroups[i];
-            Db.Execute(c, tx, "INSERT INTO TOOL_GROUP (TOOL_GROUP_ID, NAME, SETUP_MIN, SORT_ORDER) VALUES (:p_id, :p_name, :p_setup, :p_sort)",
-                ("p_id", g.Id), ("p_name", g.Name), ("p_setup", Db.ToMinutes(g.SetupTime)), ("p_sort", i + 1));
+            Db.Execute(c, tx, "INSERT INTO TOOL_GROUP (TOOL_GROUP_ID, NAME, SETUP_MIN, SORT_ORDER, BATCH_SIZE, MIN_BATCH, BATCH_WAIT_MIN) " +
+                "VALUES (:p_id, :p_name, :p_setup, :p_sort, :p_batch, :p_minbatch, :p_wait)",
+                ("p_id", g.Id), ("p_name", g.Name), ("p_setup", Db.ToMinutes(g.SetupTime)), ("p_sort", i + 1),
+                ("p_batch", g.BatchSize), ("p_minbatch", g.MinBatchSize), ("p_wait", Db.ToMinutes(g.MaxBatchWait)));
         }
 
         foreach (var t in fab.Tools)
