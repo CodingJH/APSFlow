@@ -7,7 +7,7 @@
 
 <div class="welcome">
     <header class="wl-hero">
-        <h1 class="wl-logo">APS<span>Flow</span></h1>
+        <h1 class="wl-logo"><img class="wl-logo-img" src="favicon.svg" alt="" />APS<span>Flow</span></h1>
         <p class="wl-tagline">@SiteContent.Render(Site.Get("welcome.tagline") ?? SiteContent.WelcomeTagline)</p>
         <p class="wl-sub">@SiteContent.Render(Site.Get("welcome.sub") ?? SiteContent.WelcomeSub)</p>
         @if (Site.Get("page.home.note") is { Length: > 0 } note)

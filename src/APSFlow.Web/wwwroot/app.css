@@ -73,6 +73,9 @@ input, select, button, textarea { font: inherit; color: inherit; }
 }
 .brand { color: #fff; font-size: 19px; font-weight: 700; text-decoration: none; letter-spacing: .3px; flex: none; }
 .brand span { color: #7db3ff; }
+/* 로고 아이콘(favicon.svg) : 글자 왼쪽, 글자 높이에 맞춘다 */
+.topbar .brand { display: inline-flex; align-items: center; }
+.brand-logo { width: 26px; height: 26px; flex: none; display: block; margin-right: 8px; }
 .crumb { display: none; color: #c6d0dd; font-size: var(--fs-sm); white-space: nowrap; }
 .crumb b { color: #6f8197; margin: 0 4px; }
 .source { display: none; margin-left: auto; color: #9fb0c4; font-size: var(--fs-xs); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40%; }
@@ -113,7 +116,7 @@ input, select, button, textarea { font: inherit; color: inherit; }
 html:has(.nav-switch:checked), html:has(.help-switch:checked) { overflow: hidden; }
 html:has(.nav-switch:checked) body, html:has(.help-switch:checked) body { overflow: hidden; }
 .sidenav-head { display: flex; align-items: center; justify-content: space-between; margin: 0 0 12px; padding: 2px 2px 10px 6px; border-bottom: 1px solid var(--line); }
-.sidenav .sidenav-head .brand { display: inline; min-height: 0; padding: 0; font-size: 19px; font-weight: 700; color: var(--text); background: none; }
+.sidenav .sidenav-head .brand { display: inline-flex; align-items: center; gap: 0; min-height: 0; padding: 0; font-size: 19px; font-weight: 700; color: var(--text); background: none; }
 .sidenav-head .brand span { color: var(--accent); }
 .sidenav-head .help-close { float: none; margin: 0; }
 .menu-search { width: 100%; margin-bottom: 12px; }
@@ -966,6 +969,8 @@ input.short { width: 72px; }
 .wl-hero { text-align: center; padding: 18px 0 14px; }
 .wl-logo { margin: 0; font-size: 44px; font-weight: 800; letter-spacing: -.5px; line-height: 1.1; color: #16233a; }
 .wl-logo span { color: var(--accent); }
+.wl-logo { display: inline-flex; align-items: center; }
+.wl-logo-img { width: 1em; height: 1em; flex: none; display: block; margin-right: .25em; }
 /* 문장 속 APSFlow : 로고와 같은 글꼴 굵기 · 색 */
 .wl-mark { font-weight: 800; letter-spacing: -.3px; color: #16233a; }
 .wl-mark span { color: var(--accent); }

@@ -12,7 +12,7 @@
 
 <header class="topbar">
     <label for="nav-switch" class="nav-toggle" title="메뉴" aria-label="메뉴 열기"><span></span><span></span><span></span></label>
-    <a class="brand" href="">APS<span>Flow</span></a>
+    <a class="brand" href=""><img class="brand-logo" src="favicon.svg" alt="" />APS<span>Flow</span></a>
     @if (_current is not null)
     {
         <span class="crumb">@_current.Module <b>›</b> @_current.Title</span>
@@ -26,7 +26,7 @@
     <label for="nav-switch" class="nav-backdrop" aria-hidden="true"></label>
     <aside class="sidenav">
         <div class="sidenav-head">
-            <a class="brand" href="">APS<span>Flow</span></a>
+            <a class="brand" href=""><img class="brand-logo" src="favicon.svg" alt="" />APS<span>Flow</span></a>
             <label for="nav-switch" class="help-close" title="닫기">✕</label>
         </div>
         <input class="menu-search" placeholder="메뉴 찾기 (예 : 지연, PM)" @bind="_query" @bind:event="oninput" />
