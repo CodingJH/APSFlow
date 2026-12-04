@@ -1,0 +1,18 @@
+@* 권한이 없는 화면에 들어오면 로그인 화면으로 보낸다 (로그인한 회원이면 권한 없음 안내) *@
+@inject NavigationManager Nav
+@inject CurrentUser User
+
+@if (User.IsSignedIn)
+{
+    <h1 class="page-title">접근 권한이 없습니다</h1>
+    <p class="sub">이 화면은 관리자만 볼 수 있습니다.</p>
+    <a class="btn" href="">처음으로</a>
+}
+
+@code {
+    protected override void OnInitialized()
+    {
+        if (!User.IsSignedIn)
+            Nav.NavigateTo($"login?returnUrl={Uri.EscapeDataString("/" + Nav.ToBaseRelativePath(Nav.Uri))}");
+    }
+}

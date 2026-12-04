@@ -10,8 +10,11 @@ public sealed record RunSummary(
     double MakespanMin, double AvgCycleTimeMin, int SetupCount, int QTimeViolations);
 
 /// <summary>시뮬레이션 결과를 DB에 저장하고 이력을 조회한다.</summary>
-public sealed class ResultRepository(string connectionString)
+/// <param name="tenant">데이터 공간. 이력 조회 · 삭제는 이 공간의 실행만 다룬다.</param>
+public sealed class ResultRepository(string connectionString, string tenant = Tenants.Public)
 {
+    private (string, object?) T => ("p_tenant", tenant);
+
     /// <summary>결과 전체(요약 + 작업 + Lot + 장비 + Q-time 위반)를 저장하고 새 RUN_ID를 돌려준다.</summary>
     public long Save(SimulationResult result)
     {
@@ -21,12 +24,12 @@ public sealed class ResultRepository(string connectionString)
 
         long runId;
         using (var cmd = Db.Command(c,
-                   "INSERT INTO SIM_RUN (RULE_NAME, LOT_COUNT, MAKESPAN_MIN, AVG_CT_MIN, SETUP_COUNT, QTIME_VIOLATIONS) " +
-                   "VALUES (:p_rule, :p_lots, :makespan, :avgct, :setups, :qtime) RETURNING RUN_ID INTO :runId",
+                   "INSERT INTO SIM_RUN (TENANT_ID, RULE_NAME, LOT_COUNT, MAKESPAN_MIN, AVG_CT_MIN, SETUP_COUNT, QTIME_VIOLATIONS) " +
+                   "VALUES (:p_tenant, :p_rule, :p_lots, :makespan, :avgct, :setups, :qtime) RETURNING RUN_ID INTO :runId",
                    tx,
                    ("p_rule", result.RuleName), ("p_lots", result.Lots.Count),
                    ("makespan", Db.ToMinutes(result.Makespan)), ("avgct", Db.ToMinutes(result.AverageCycleTime)),
-                   ("setups", result.TotalSetupCount), ("qtime", result.QTimeViolations.Count)))
+                   ("setups", result.TotalSetupCount), ("qtime", result.QTimeViolations.Count), T))
         {
             var idParam = new OracleParameter("runId", OracleDbType.Int64, ParameterDirection.Output);
             cmd.Parameters.Add(idParam);
@@ -75,7 +78,7 @@ public sealed class ResultRepository(string connectionString)
         c.Open();
         return Db.Query(c,
             "SELECT RUN_ID, RULE_NAME, RUN_AT, LOT_COUNT, MAKESPAN_MIN, AVG_CT_MIN, SETUP_COUNT, QTIME_VIOLATIONS " +
-            "FROM SIM_RUN ORDER BY RUN_ID DESC FETCH FIRST :p_max ROWS ONLY",
+            "FROM SIM_RUN WHERE TENANT_ID = :p_tenant ORDER BY RUN_ID DESC FETCH FIRST :p_max ROWS ONLY",
             r => new RunSummary(
                 (long)r.GetDecimal(r.GetOrdinal("RUN_ID")),
                 r.Str("RULE_NAME"),
@@ -85,7 +88,7 @@ public sealed class ResultRepository(string connectionString)
                 r.Minutes("AVG_CT_MIN").TotalMinutes,
                 r.Int("SETUP_COUNT"),
                 r.Int("QTIME_VIOLATIONS")),
-            ("p_max", max));
+            ("p_max", max), T);
     }
 
     /// <summary>저장된 실행 1건의 작업 기록 수 (검증용).</summary>
@@ -93,8 +96,8 @@ public sealed class ResultRepository(string connectionString)
     {
         using var c = new OracleConnection(connectionString);
         c.Open();
-        return Db.Query(c, "SELECT COUNT(*) AS CNT FROM SIM_OPERATION WHERE RUN_ID = :run",
-            r => r.Int("CNT"), ("run", runId)).Single();
+        return Db.Query(c, "SELECT COUNT(*) AS CNT FROM SIM_OPERATION O JOIN SIM_RUN R ON R.RUN_ID = O.RUN_ID WHERE O.RUN_ID = :run AND R.TENANT_ID = :p_tenant",
+            r => r.Int("CNT"), ("run", runId), T).Single();
     }
 
     /// <summary>저장된 실행 1건의 작업 기록 (Frozen 구간 재계획용: 확정한 계획에서 고정할 작업).</summary>
@@ -102,8 +105,9 @@ public sealed class ResultRepository(string connectionString)
     {
         using var c = new OracleConnection(connectionString);
         c.Open();
-        return Db.Query(c, "SELECT LOT_ID, STEP_ID, TOOL_ID, START_MIN FROM SIM_OPERATION WHERE RUN_ID = :run ORDER BY START_MIN, TOOL_ID",
-            r => new FrozenOperation(r.Str("LOT_ID"), r.Str("STEP_ID"), r.Str("TOOL_ID"), r.Minutes("START_MIN")), ("run", runId));
+        return Db.Query(c, "SELECT O.LOT_ID, O.STEP_ID, O.TOOL_ID, O.START_MIN FROM SIM_OPERATION O JOIN SIM_RUN R ON R.RUN_ID = O.RUN_ID " +
+            "WHERE O.RUN_ID = :run AND R.TENANT_ID = :p_tenant ORDER BY O.START_MIN, O.TOOL_ID",
+            r => new FrozenOperation(r.Str("LOT_ID"), r.Str("STEP_ID"), r.Str("TOOL_ID"), r.Minutes("START_MIN")), ("run", runId), T);
     }
 
     /// <summary>실행 1건 삭제 (작업·Lot·장비·Q-time 결과는 FK ON DELETE CASCADE로 함께 삭제).</summary>
@@ -111,6 +115,6 @@ public sealed class ResultRepository(string connectionString)
     {
         using var c = new OracleConnection(connectionString);
         c.Open();
-        Db.Execute(c, null, "DELETE FROM SIM_RUN WHERE RUN_ID = :run", ("run", runId));
+        Db.Execute(c, null, "DELETE FROM SIM_RUN WHERE RUN_ID = :run AND TENANT_ID = :p_tenant", ("run", runId), T);
     }
 }

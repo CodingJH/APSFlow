@@ -1,0 +1,332 @@
+@page "/admin/members"
+@attribute [Authorize(Roles = AuthClaims.AdminRole)]
+@inject MemberService Svc
+@inject CurrentUser User
+@inject ToastService Toast
+
+<div class="page-head">
+    <PageHeading Href="admin/members" />
+    <PageIntro Href="admin/members">회원가입을 신청한 기업회원 · 개인회원을 확인하고 승인 · 거절 · 정지합니다. 승인하면 공개 데이터를 복사해 회원 전용 데이터 공간을 만듭니다.</PageIntro>
+</div>
+
+<div class="kpis compact">
+    @foreach (var (status, label) in StatusLabels)
+    {
+        <button type="button" class="kpi kpi-button @(_status == status ? "on" : "")" @onclick="() => Filter(status)">
+            <span class="kpi-label">@label</span><b>@_counts.GetValueOrDefault(status)</b>
+        </button>
+    }
+    <button type="button" class="kpi kpi-button @(_status is null ? "on" : "")" @onclick="() => Filter(null)">
+        <span class="kpi-label">전체</span><b>@_counts.Values.Sum()</b>
+    </button>
+</div>
+
+@if (_requests.Count > 0)
+{
+    <section class="card attention">
+        <h2>비밀번호 재설정 요청 <small>@(_requests.Count)건 처리 대기</small></h2>
+        <div class="scroll-x">
+            <table class="table">
+                <thead><tr><th>요청 시각</th><th>아이디</th><th>성함</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var r in _requests)
+                    {
+                        <tr>
+                            <td class="nowrap">@r.RequestedAt.ToString("MM'/'dd HH:mm")</td><td>@r.Email</td><td>@r.Name</td>
+                            <td class="nowrap">
+                                <button class="btn small primary" @onclick="() => IssueTemp(r.MemberId, r.Email)">임시 비밀번호 발급</button>
+                                <button class="btn small" @onclick="() => CancelRequest(r.MemberId)">요청 닫기</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+
+<section class="card">
+    <div class="toolbar">
+        <h2>회원 목록 <small>@(_members.Count)명</small></h2>
+        <div class="chips">
+            <button type="button" class="chip @(_type is null ? "on" : "")" @onclick="() => FilterType(null)">전체</button>
+            <button type="button" class="chip @(_type == MemberType.Corp ? "on" : "")" @onclick="() => FilterType(MemberType.Corp)">기업회원</button>
+            <button type="button" class="chip @(_type == MemberType.Personal ? "on" : "")" @onclick="() => FilterType(MemberType.Personal)">개인회원</button>
+        </div>
+        <input class="search-input" placeholder="아이디 · 성함 · 상호 검색" @bind="_keyword" @bind:event="oninput" @bind:after="Load" />
+    </div>
+    @if (_members.Count == 0)
+    {
+        <p class="empty">조건에 맞는 회원이 없습니다.</p>
+    }
+    else
+    {
+        <div class="scroll-x">
+            <table class="table hover">
+                <thead><tr><th>번호</th><th>신청</th><th>구분</th><th>아이디</th><th>성함 / 상호</th><th>상태</th><th>권한</th><th>마지막 로그인</th></tr></thead>
+                <tbody>
+                    @foreach (var m in _members)
+                    {
+                        <tr class="clickable" @onclick="() => _selected = m">
+                            <td>@m.Id</td>
+                            <td class="nowrap">@m.CreatedAt.ToString("yyyy-MM-dd")</td>
+                            <td class="nowrap">@(m.Type == MemberType.Corp ? "기업" : "개인")</td>
+                            <td>@m.Email</td>
+                            <td>@m.Name@(m.Type == MemberType.Corp ? $" / {m.CompanyName}" : $" / {m.Affiliation}")</td>
+                            <td class="nowrap"><span class="tag @StatusClass(m.Status)">@StatusLabel(m.Status)</span></td>
+                            <td class="nowrap">@(m.Role == MemberRole.Admin ? "관리자" : "일반")</td>
+                            <td class="nowrap">@(m.LastLoginAt?.ToString("MM'/'dd HH:mm") ?? "-")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<section class="card">
+    <h2>관리자 기록 <small>최근 30건</small></h2>
+    @if (_log.Count == 0)
+    {
+        <p class="empty">기록이 없습니다.</p>
+    }
+    else
+    {
+        <div class="scroll-x">
+            <table class="table">
+                <thead><tr><th>시각</th><th>처리자</th><th>작업</th><th>대상</th><th>내용</th></tr></thead>
+                <tbody>
+                    @foreach (var l in _log)
+                    {
+                        <tr><td class="nowrap">@l.At.ToString("MM'/'dd HH:mm")</td><td>@(l.AdminEmail ?? "콘솔")</td><td>@ActionLabel(l.Action)</td><td>@l.Target</td><td>@l.Detail</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@if (_selected is { } s)
+{
+    <DetailModal Title="@($"회원 #{s.Id} · {s.Email}")" Rows="Rows(s)" OnClose="CloseSelected">
+        <label class="field">
+            <span>사유 <small class="muted">거절 · 정지할 때 회원에게 보여 줍니다</small></span>
+            <input @bind="_note" maxlength="400" placeholder="예: 신청 정보 확인 불가" />
+        </label>
+        <div class="modal-actions wrap">
+            @if (s.Status is MemberStatus.Pending or MemberStatus.Rejected)
+            {
+                <button class="btn primary" disabled="@_busy" @onclick="() => Approve(s)">승인</button>
+            }
+            @if (s.Status == MemberStatus.Suspended)
+            {
+                <button class="btn primary" disabled="@_busy" @onclick="() => SetStatus(s, MemberStatus.Approved)">정지 해제</button>
+            }
+            @if (s.Status == MemberStatus.Pending)
+            {
+                <button class="btn" disabled="@_busy" @onclick="() => SetStatus(s, MemberStatus.Rejected)">거절</button>
+            }
+            @if (s.Status == MemberStatus.Approved && s.Id != User.MemberId)
+            {
+                <button class="btn" disabled="@_busy" @onclick="() => SetStatus(s, MemberStatus.Suspended)">정지</button>
+            }
+            @if (s.Status == MemberStatus.Approved && s.Id != User.MemberId)
+            {
+                <button class="btn" disabled="@_busy" @onclick="() => ToggleAdmin(s)">@(s.Role == MemberRole.Admin ? "관리자 해제" : "관리자 지정")</button>
+            }
+            @if (s.Status == MemberStatus.Approved)
+            {
+                <button class="btn" disabled="@_busy" @onclick="() => IssueTemp(s.Id, s.Email)">임시 비밀번호</button>
+            }
+            @if (s.Id != User.MemberId)
+            {
+                <button class="btn danger" disabled="@_busy" @onclick="() => _confirmDelete = s">회원 삭제</button>
+            }
+        </div>
+    </DetailModal>
+}
+
+@if (_confirmDelete is { } d)
+{
+    <DetailModal Title="회원 삭제" OnClose="() => _confirmDelete = null">
+        <p class="modal-text"><b>@d.Email</b> 회원의 정보와 회원 전용 데이터(기준 정보 · 실행 이력)를 <b>모두 지웁니다.</b> 되돌릴 수 없습니다. 탈퇴 요청이나 보유 기간이 지난 거절 신청을 파기할 때 씁니다.</p>
+        <div class="modal-actions">
+            <button class="btn" @onclick="() => _confirmDelete = null">취소</button>
+            <button class="btn danger" disabled="@_busy" @onclick="() => Delete(d)">삭제</button>
+        </div>
+    </DetailModal>
+}
+
+@if (_temp is { } t)
+{
+    <DetailModal Title="임시 비밀번호 발급" OnClose="() => _temp = null">
+        <p class="modal-text"><b>@t.Email</b> 회원의 임시 비밀번호입니다. <b>이 창을 닫으면 다시 볼 수 없습니다.</b> 회원에게 안전한 방법으로 전달하세요. 회원은 이 비밀번호로 로그인하면 바로 새 비밀번호로 바꿔야 합니다.</p>
+        <p class="temp-password"><code>@t.Password</code></p>
+        <div class="modal-actions"><button class="btn primary" @onclick="() => _temp = null">확인</button></div>
+    </DetailModal>
+}
+
+@code {
+    private static readonly (MemberStatus, string)[] StatusLabels =
+        [(MemberStatus.Pending, "승인 대기"), (MemberStatus.Approved, "승인"), (MemberStatus.Rejected, "거절"), (MemberStatus.Suspended, "정지")];
+
+    private MemberStatus? _status = MemberStatus.Pending;
+    private MemberType? _type;
+    private string _keyword = "";
+    private List<Member> _members = [];
+    private Dictionary<MemberStatus, int> _counts = [];
+    private List<AccountRequest> _requests = [];
+    private List<AdminLogEntry> _log = [];
+    private Member? _selected, _confirmDelete;
+    private (string Email, string Password)? _temp;
+    private string _note = "";
+    private bool _busy;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAll();
+        if (_counts.GetValueOrDefault(MemberStatus.Pending) == 0)
+        {
+            _status = null; // 대기 중인 신청이 없으면 전체를 보여 준다
+            await Load();
+        }
+    }
+
+    private async Task LoadAll()
+    {
+        await Load();
+        _counts = await Task.Run(() => Svc.Members.CountByStatus());
+        _requests = await Task.Run(() => Svc.Members.ListRequests());
+        _log = await Task.Run(() => Svc.Members.ListLog(30));
+    }
+
+    private async Task Load() => _members = await Task.Run(() => Svc.Members.List(_status, _type, _keyword));
+
+    private Task Filter(MemberStatus? status) { _status = status; return Load(); }
+    private Task FilterType(MemberType? type) { _type = type; return Load(); }
+
+    public static string StatusLabel(MemberStatus s) => s switch
+    {
+        MemberStatus.Approved => "승인",
+        MemberStatus.Rejected => "거절",
+        MemberStatus.Suspended => "정지",
+        _ => "승인 대기",
+    };
+
+    private static string StatusClass(MemberStatus s) => s switch
+    {
+        MemberStatus.Approved => "good",
+        MemberStatus.Rejected or MemberStatus.Suspended => "hot",
+        _ => "warn",
+    };
+
+    private static string ActionLabel(string action) => action switch
+    {
+        "APPROVE" => "승인",
+        "REJECT" => "거절",
+        "SUSPEND" => "정지",
+        "RESTORE" => "복구",
+        "ROLE" => "권한 변경",
+        "TEMP_PASSWORD" => "임시 비밀번호",
+        "DELETE" => "회원 삭제",
+        "CONTENT" => "문구 수정",
+        "INQUIRY" => "문의 처리",
+        "CREATE_ADMIN" => "관리자 생성",
+        _ => action,
+    };
+
+    private static IReadOnlyList<(string, string)> Rows(Member m)
+    {
+        var rows = new List<(string, string)>
+        {
+            ("상태", StatusLabel(m.Status) + (m.StatusNote is { Length: > 0 } n ? $" (사유: {n})" : "")),
+            ("구분", (m.Type == MemberType.Corp ? "기업회원" : "개인회원") + " · " + (m.Role == MemberRole.Admin ? "관리자" : "일반")),
+        };
+        if (m.Type == MemberType.Corp)
+        {
+            rows.Add(("상호(법인)명", m.CompanyName ?? ""));
+            rows.Add(("사업자등록번호", m.BizNo is { Length: 10 } b ? $"{b[..3]}-{b[3..5]}-{b[5..]}" : m.BizNo ?? ""));
+            rows.Add(("대표자명", m.CeoName ?? ""));
+            rows.Add(("기업 연락처", $"{m.CompanyPhoneCountryCode} {m.CompanyPhone}"));
+            rows.Add(("담당자", m.Name));
+        }
+        else
+        {
+            rows.Add(("성함", m.Name));
+            rows.Add(("소속", m.Affiliation ?? ""));
+        }
+        rows.Add(("연락처", $"{m.PhoneCountryCode} {m.Phone}"));
+        rows.Add(("신청 · 동의", $"{m.CreatedAt:yyyy-MM-dd HH:mm} · 이용약관 {m.TermsVersion} · 개인정보 {m.PrivacyVersion}"));
+        rows.Add(("승인", m.ApprovedAt?.ToString("yyyy-MM-dd HH:mm") ?? "-"));
+        rows.Add(("데이터 공간", m.TenantId ?? "-"));
+        rows.Add(("마지막 로그인", m.LastLoginAt?.ToString("yyyy-MM-dd HH:mm") ?? "-"));
+        return rows;
+    }
+
+    private async Task<bool> Run(Func<Task> action, string done)
+    {
+        if (_busy) return false;
+        _busy = true;
+        try
+        {
+            await action();
+            Toast.Show(done, ToastKind.Ok);
+            _selected = null;
+            _note = "";
+            await LoadAll();
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Toast.Show($"처리하지 못했습니다: {ex.Message}", ToastKind.Bad);
+            return false;
+        }
+        finally { _busy = false; }
+    }
+
+    private void CloseSelected()
+    {
+        _selected = null;
+        _note = "";
+    }
+
+    private Task Approve(Member m) => Run(() => Task.Run(() => Svc.Approve(m.Id, User.MemberId)), $"{m.Email} 승인 · 데이터 공간을 만들었습니다.");
+
+    private Task SetStatus(Member m, MemberStatus status) => Run(() => Task.Run(() =>
+    {
+        Svc.Members.SetStatus(m.Id, status, _note);
+        Svc.Members.Log(User.MemberId, status switch { MemberStatus.Rejected => "REJECT", MemberStatus.Approved => "RESTORE", _ => "SUSPEND" }, $"member:{m.Id}", _note);
+        Svc.Invalidate(m.Id);
+    }), $"{m.Email}: {(status == MemberStatus.Approved ? "정지 해제" : StatusLabel(status))}");
+
+    private Task ToggleAdmin(Member m) => Run(() => Task.Run(() =>
+    {
+        var toAdmin = m.Role != MemberRole.Admin;
+        if (!toAdmin && Svc.Members.CountAdmins() <= 1)
+            throw new InvalidOperationException("마지막 관리자는 해제할 수 없습니다.");
+        Svc.Members.SetRole(m.Id, toAdmin ? MemberRole.Admin : MemberRole.User);
+        Svc.Members.Log(User.MemberId, "ROLE", $"member:{m.Id}", toAdmin ? "관리자 지정" : "관리자 해제");
+        Svc.Invalidate(m.Id);
+    }), $"{m.Email}: {(m.Role == MemberRole.Admin ? "관리자 해제" : "관리자 지정")}");
+
+    private async Task IssueTemp(long memberId, string email)
+    {
+        var password = PasswordHasher.NewTemporary();
+        var ok = await Run(() => Task.Run(() =>
+        {
+            Svc.Members.SetPassword(memberId, password, mustChange: true);
+            Svc.Members.CloseRequests(memberId, done: true, User.MemberId);
+            Svc.Members.Log(User.MemberId, "TEMP_PASSWORD", $"member:{memberId}", "임시 비밀번호 발급 (값은 기록하지 않음)");
+            Svc.Invalidate(memberId);
+        }), "임시 비밀번호를 발급했습니다.");
+        if (ok) _temp = (email, password);
+    }
+
+    private Task CancelRequest(long memberId) => Run(() => Task.Run(() => Svc.Members.CloseRequests(memberId, done: false, User.MemberId)), "요청을 닫았습니다.");
+
+    private Task Delete(Member m)
+    {
+        _confirmDelete = null;
+        return Run(() => Task.Run(() => Svc.Delete(m.Id, User.MemberId)), $"{m.Email} 회원을 삭제했습니다.");
+    }
+}

@@ -65,5 +65,11 @@ public static class Db
         return r.IsDBNull(i) ? null : r.GetString(i);
     }
 
+    internal static DateTime? DateOrNull(this OracleDataReader r, string column)
+    {
+        var i = r.GetOrdinal(column);
+        return r.IsDBNull(i) ? null : r.GetDateTime(i);
+    }
+
     internal static int Int(this OracleDataReader r, string column) => (int)r.GetDecimal(r.GetOrdinal(column));
 }

@@ -48,6 +48,44 @@ public static partial class InquiryValidation
           or >= (char)0xA960 and <= (char)0xA97F      // 자모 확장-A
           or >= (char)0xD7B0 and <= (char)0xD7FF;     // 자모 확장-B
 
+    /// <summary>사업자등록번호 10자리(숫자만)와 국세청 검증 규칙(가중치 1,3,7,1,3,7,1,3,5 체크섬).</summary>
+    public static bool IsBizNo(string? bizNo)
+    {
+        if (bizNo is not { Length: 10 } || !bizNo.All(char.IsAsciiDigit))
+            return false;
+        int[] weights = [1, 3, 7, 1, 3, 7, 1, 3, 5];
+        var sum = 0;
+        for (var i = 0; i < 9; i++)
+            sum += (bizNo[i] - '0') * weights[i];
+        sum += (bizNo[8] - '0') * 5 / 10;
+        return (10 - sum % 10) % 10 == bizNo[9] - '0';
+    }
+
+    /// <summary>비밀번호 규칙: 8~64자, 영문 · 숫자 · 특수문자를 모두 포함, 공백 없음. 문제가 없으면 null.</summary>
+    public static string? CheckPassword(string? password)
+    {
+        var p = password ?? "";
+        if (p.Length < 8 || p.Length > 64) return "비밀번호는 8~64자로 입력해 주세요.";
+        if (p.Any(char.IsWhiteSpace)) return "비밀번호에는 공백을 쓸 수 없습니다.";
+        if (!p.Any(char.IsAsciiLetter) || !p.Any(char.IsAsciiDigit) || !p.Any(c => !char.IsLetterOrDigit(c)))
+            return "비밀번호는 영문, 숫자, 특수문자를 모두 포함해야 합니다.";
+        return null;
+    }
+
+    /// <summary>이메일을 가린다 (예: abcdef@domain.com → ab****@do****.com). 아이디 찾기 결과에 쓴다.</summary>
+    public static string MaskEmail(string email)
+    {
+        var at = email.IndexOf('@');
+        if (at <= 0) return "***";
+        var local = email[..at];
+        var domain = email[(at + 1)..];
+        var dot = domain.LastIndexOf('.');
+        var host = dot > 0 ? domain[..dot] : domain;
+        var tld = dot > 0 ? domain[dot..] : "";
+        static string Mask(string s) => s.Length <= 2 ? s[..1] + new string('*', Math.Max(1, s.Length - 1)) : s[..2] + new string('*', s.Length - 2);
+        return Mask(local) + "@" + Mask(host) + tld;
+    }
+
     [GeneratedRegex(@"^[0-9]{7,15}$")]
     private static partial Regex PhoneDigits();
 

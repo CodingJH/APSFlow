@@ -1,0 +1,128 @@
+@page "/login"
+@layout AuthLayout
+@inject MemberService Members
+@inject SignInTickets Tickets
+@inject CurrentUser User
+@inject NavigationManager Nav
+
+<PageTitle>로그인 · APSFlow</PageTitle>
+
+<section class="auth-card">
+    <div class="auth-logo">
+        <img src="favicon.svg" alt="" width="44" height="44" />
+        <span class="auth-brand">APS<span>Flow</span></span>
+    </div>
+
+    @if (User.IsSignedIn)
+    {
+        <h1 class="auth-title">이미 로그인했습니다</h1>
+        @if (!string.IsNullOrEmpty(ReturnUrl))
+        {
+            <p class="auth-msg warn">요청한 화면은 관리자만 볼 수 있습니다.</p>
+        }
+        <p class="auth-msg"><b>@User.Name</b>님(@User.Email)으로 로그인되어 있습니다.</p>
+        <a class="btn primary block" href="">처음으로</a>
+    }
+    else
+    {
+        <h1 class="auth-title">로그인</h1>
+        @if (Expired == 1)
+        {
+            <p class="auth-msg warn">로그인 처리 시간이 지났습니다. 다시 로그인해 주세요.</p>
+        }
+        @if (!Members.Available)
+        {
+            <p class="auth-msg warn">지금은 DB에 연결되어 있지 않아 로그인할 수 없습니다.</p>
+        }
+
+        <form class="auth-form" @onsubmit="Submit" @onsubmit:preventDefault>
+            <label class="field">
+                <span>아이디 <small class="muted">이메일</small></span>
+                <input type="email" @bind="_email" @bind:event="oninput" maxlength="200" autocomplete="username" inputmode="email"
+                       placeholder="name@example.com" required autofocus />
+            </label>
+            <label class="field">
+                <span>비밀번호</span>
+                <input type="password" @bind="_password" @bind:event="oninput" maxlength="64" autocomplete="current-password" required />
+            </label>
+
+            @if (_error is not null)
+            {
+                <p class="form-error" role="alert">⚠ @_error</p>
+            }
+
+            <button type="submit" class="btn primary block" disabled="@(_busy || !Members.Available)">@(_busy ? "확인 중…" : "로그인")</button>
+        </form>
+
+        <nav class="auth-links">
+            <a href="signup">회원가입</a>
+            <span aria-hidden="true">|</span>
+            <a href="account/find">아이디 · 비밀번호 찾기</a>
+        </nav>
+        <p class="auth-note">회원가입은 관리자가 확인 · 승인한 뒤에 로그인할 수 있습니다. 조회 기능은 로그인 없이 이용할 수 있습니다.</p>
+    }
+</section>
+
+@code {
+    [SupplyParameterFromQuery] public string? ReturnUrl { get; set; }
+    [SupplyParameterFromQuery] public int? Expired { get; set; }
+
+    private string _email = "";
+    private string _password = "";
+    private string? _error;
+    private bool _busy;
+
+    private async Task Submit()
+    {
+        if (_busy) return;
+        _error = null;
+        if (!APSFlow.Data.InquiryValidation.IsEmail(_email.Trim()))
+        {
+            _error = "아이디는 이메일 형식으로 입력해 주세요.";
+            return;
+        }
+        if (_password.Length == 0)
+        {
+            _error = "비밀번호를 입력해 주세요.";
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            var (outcome, member) = await Members.LoginAsync(_email, _password);
+            switch (outcome)
+            {
+                case LoginOutcome.Ok:
+                    var ticket = Tickets.Issue(AuthClaims.ToPrincipal(member!));
+                    var back = member!.MustChangePassword ? "/account?mustchange=1" : (ReturnUrl ?? "/");
+                    Nav.NavigateTo($"account/signin?ticket={ticket}&returnUrl={Uri.EscapeDataString(back)}", forceLoad: true);
+                    return;
+                case LoginOutcome.Locked:
+                    _error = $"로그인에 {MemberRepository.MaxFailures}번 실패해 계정이 잠겼습니다. {MemberRepository.LockTime.TotalMinutes:0}분 뒤에 다시 시도해 주세요.";
+                    break;
+                case LoginOutcome.Pending:
+                    _error = "가입 신청을 관리자가 확인하고 있습니다. 승인된 뒤에 로그인할 수 있습니다.";
+                    break;
+                case LoginOutcome.Rejected:
+                    _error = "가입 신청이 승인되지 않았습니다." + (member?.StatusNote is { Length: > 0 } n ? $" (사유: {n})" : "") + " 고객지원 › 문의로 연락해 주세요.";
+                    break;
+                case LoginOutcome.Suspended:
+                    _error = "이용이 정지된 계정입니다. 고객지원 › 문의로 연락해 주세요.";
+                    break;
+                default:
+                    _error = "아이디 또는 비밀번호가 올바르지 않습니다.";
+                    break;
+            }
+        }
+        catch (Exception)
+        {
+            _error = "지금은 로그인할 수 없습니다. 잠시 후 다시 시도해 주세요.";
+        }
+        finally
+        {
+            _busy = false;
+            _password = "";
+        }
+    }
+}

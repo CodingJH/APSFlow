@@ -1,0 +1,167 @@
+@page "/admin/inquiries"
+@attribute [Authorize(Roles = AuthClaims.AdminRole)]
+@inject MemberService Svc
+@inject CurrentUser User
+@inject ToastService Toast
+
+<div class="page-head">
+    <PageHeading Href="admin/inquiries" />
+    <PageIntro Href="admin/inquiries">고객지원 › 문의로 접수된 내역을 확인하고 처리 상태(접수 → 처리 중 → 완료)와 관리자 메모를 남깁니다.</PageIntro>
+</div>
+
+<div class="kpis compact">
+    @foreach (var (status, label) in Statuses)
+    {
+        <button type="button" class="kpi kpi-button @(_status == status ? "on" : "")" @onclick="() => Filter(status)">
+            <span class="kpi-label">@label</span><b>@_counts.GetValueOrDefault(status)</b>
+        </button>
+    }
+    <button type="button" class="kpi kpi-button @(_status is null ? "on" : "")" @onclick="() => Filter(null)">
+        <span class="kpi-label">전체</span><b>@_counts.Values.Sum()</b>
+    </button>
+</div>
+
+<section class="card">
+    <div class="toolbar">
+        <h2>문의 목록 <small>@(_items.Count)건</small></h2>
+        <input class="search-input" placeholder="성함 · 이메일 · 소속 · 내용 검색" @bind="_keyword" @bind:event="oninput" @bind:after="Load" />
+    </div>
+    @if (_error is not null)
+    {
+        <p class="empty">@_error</p>
+    }
+    else if (_items.Count == 0)
+    {
+        <p class="empty">조건에 맞는 문의가 없습니다.</p>
+    }
+    else
+    {
+        <div class="scroll-x">
+            <table class="table hover">
+                <thead><tr><th>번호</th><th>접수</th><th>성함</th><th>이메일</th><th>내용</th><th>회원</th><th>상태</th><th>처리</th></tr></thead>
+                <tbody>
+                    @foreach (var q in _items)
+                    {
+                        <tr class="clickable" @onclick="() => Open(q)">
+                            <td>#@q.Id</td>
+                            <td class="nowrap">@q.CreatedAt.ToString("MM'/'dd HH:mm")</td>
+                            <td>@q.Name@(q.Organization is { Length: > 0 } o ? $" ({o})" : "")</td>
+                            <td>@q.Email</td>
+                            <td class="clip">@q.Content</td>
+                            <td>@(q.MemberEmail ?? "-")</td>
+                            <td><span class="tag @InquiryText.Tag(q.Status)">@InquiryText.Label(q.Status)</span></td>
+                            <td class="nowrap">@(q.HandledAt?.ToString("MM'/'dd HH:mm") ?? "-")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@if (_selected is { } s)
+{
+    <DetailModal Title="@($"문의 #{s.Id}")" Rows="Rows(s)" OnClose="() => _selected = null">
+        <div class="inquiry-content">@s.Content</div>
+        <label class="field">
+            <span>처리 상태</span>
+            <div class="chips">
+                @foreach (var (status, label) in Statuses)
+                {
+                    <button type="button" class="chip @(_editStatus == status ? "on" : "")" @onclick="() => _editStatus = status">@label</button>
+                }
+            </div>
+        </label>
+        <label class="field">
+            <span>관리자 메모 <small class="muted">답변 내용 · 처리 경과 (문의자에게 보이지 않음)</small></span>
+            <textarea @bind="_memo" rows="4" maxlength="2000"></textarea>
+        </label>
+        <div class="modal-actions">
+            <a class="btn" href="@($"mailto:{s.Email}?subject={Uri.EscapeDataString($"[APSFlow 문의 #{s.Id}] 답변드립니다")}")">메일로 답변</a>
+            <button class="btn primary" disabled="@_busy" @onclick="Save">저장</button>
+        </div>
+    </DetailModal>
+}
+
+@code {
+    private static readonly (InquiryStatus, string)[] Statuses =
+        [(InquiryStatus.Received, "접수"), (InquiryStatus.InProgress, "처리 중"), (InquiryStatus.Done, "완료")];
+
+    private InquiryStatus? _status;
+    private string _keyword = "";
+    private List<InquiryRecord> _items = [];
+    private Dictionary<InquiryStatus, int> _counts = [];
+    private InquiryRecord? _selected;
+    private InquiryStatus _editStatus;
+    private string _memo = "";
+    private string? _error;
+    private bool _busy;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Load();
+        await LoadCounts();
+    }
+
+    private async Task Load()
+    {
+        try
+        {
+            _items = await Task.Run(() => Svc.Inquiries.List(_status, keyword: _keyword));
+            _error = null;
+        }
+        catch (Exception)
+        {
+            _error = "문의 내역을 불러오지 못했습니다.";
+        }
+    }
+
+    private async Task LoadCounts()
+    {
+        try { _counts = await Task.Run(() => Svc.Inquiries.CountByStatus()); }
+        catch (Exception) { _counts = []; }
+    }
+
+    private Task Filter(InquiryStatus? s) { _status = s; return Load(); }
+
+    private void Open(InquiryRecord q)
+    {
+        _selected = q;
+        _editStatus = q.Status;
+        _memo = q.AdminMemo ?? "";
+    }
+
+    private static IReadOnlyList<(string, string)> Rows(InquiryRecord q) =>
+    [
+        ("접수", q.CreatedAt.ToString("yyyy-MM-dd HH:mm")),
+        ("성함 · 소속", q.Name + (q.Organization is { Length: > 0 } o ? $" · {o}" : "")),
+        ("연락처", $"{q.PhoneCountryCode} {q.Phone}"),
+        ("이메일", q.Email),
+        ("회원", q.MemberEmail ?? "손님 (로그인하지 않음)"),
+        ("메일 전달", q.MailStatus),
+        ("동의한 방침", q.PolicyVersion),
+    ];
+
+    private async Task Save()
+    {
+        if (_selected is not { } s || _busy) return;
+        _busy = true;
+        try
+        {
+            await Task.Run(() =>
+            {
+                Svc.Inquiries.UpdateHandling(s.Id, _editStatus, _memo, User.MemberId);
+                Svc.Members.Log(User.MemberId, "INQUIRY", $"inquiry:{s.Id}", InquiryText.Label(_editStatus));
+            });
+            Toast.Show($"문의 #{s.Id}을(를) 저장했습니다.", ToastKind.Ok);
+            _selected = null;
+            await Load();
+            await LoadCounts();
+        }
+        catch (Exception ex)
+        {
+            Toast.Show($"저장하지 못했습니다: {ex.Message}", ToastKind.Bad);
+        }
+        finally { _busy = false; }
+    }
+}

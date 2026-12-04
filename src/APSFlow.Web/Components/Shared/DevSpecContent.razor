@@ -89,6 +89,11 @@
         모든 시간 값은 <b>계획 시작(APS_CONFIG.PLAN_START)부터 경과한 분</b>으로 저장합니다(접미사 <code>_MIN</code>).
         결과 테이블(SIM_*)은 실행 당시의 스냅샷이므로 기준 정보 테이블과 FK로 묶지 않습니다 — 기준 정보를 바꿔도 과거 계획은 남아야 하기 때문입니다.
     </p>
+    <p>
+        업무 테이블(기준 정보 · ERP · MES · 연계 · SIM_RUN)에는 모두 <b>TENANT_ID</b>(데이터 공간)가 있습니다. 손님과 승인 전 회원은 공개 데모 데이터 <code>PUBLIC</code>을,
+        승인된 회원은 자기 공간 <code>M{MEMBER_ID}</code>를 씁니다. 기준 정보 테이블은 PK · FK 맨 앞에 TENANT_ID를 넣어 공간마다 같은 코드(예: 장비 ID)를 쓸 수 있고,
+        IDENTITY 키를 쓰는 IF_LOG · SIM_RUN은 TENANT_ID 열과 인덱스로 나눕니다. 그림 2-1은 읽기 쉽도록 TENANT_ID를 생략했습니다.
+    </p>
     <figure class="g-fig d-svg">
         <svg viewBox="0 0 1060 748" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="DB ERD">
             <defs>
@@ -154,7 +159,12 @@
             <tr><th>IF_LOG</th><td>연계</td><td>인터페이스 실행 기록: 시스템(ERP·MES), 방향(IN·OUT), 이름, 건수, 상태(OK·WARN·FAIL), REF_ID(확정 계획의 RUN_ID)</td></tr>
             <tr><th>SIM_RUN</th><td>계획 결과</td><td>확정한 계획의 요약 (규칙, Makespan, 평균 CT, 셋업, Q-time 위반). RUN_ID는 IDENTITY</td></tr>
             <tr><th>SIM_OPERATION<br />SIM_LOT_RESULT<br />SIM_TOOL_RESULT<br />SIM_QTIME_VIOLATION</th><td>계획 결과</td><td>작업(Gantt 막대) · Lot · 장비 · Q-time 위반 상세. SIM_RUN에 ON DELETE CASCADE</td></tr>
-            <tr><th>SUPPORT_INQUIRY</th><td>고객지원</td><td>문의(개인정보 포함). 두 동의 컬럼은 CHECK 제약으로 'Y'만 허용, 약관 버전 저장</td></tr>
+            <tr><th>SUPPORT_INQUIRY</th><td>고객지원</td><td>문의(개인정보 포함). 두 동의 컬럼은 CHECK 제약으로 'Y'만 허용, 약관 버전 저장. 처리 상태(STATUS: 접수 · 처리 중 · 완료), 관리자 메모(ADMIN_MEMO), 처리 시각 · 처리자, 로그인한 회원의 문의는 MEMBER_ID</td></tr>
+            <tr><th>MEMBER</th><td>회원</td><td>회원 1명 = 1행. 아이디(EMAIL, 소문자 · UNIQUE), PASSWORD_HASH(PBKDF2, 평문 없음), 구분(CORP · PERSONAL), 성함 · 소속 · 연락처, 기업 정보(사업자등록번호 · 상호 · 대표자 · 대표 연락처), 권한(ROLE: USER · ADMIN), 상태(STATUS: PENDING · APPROVED · REJECTED · SUSPENDED)와 사유, TENANT_ID, 동의한 약관 · 방침 버전과 시각, 승인 시각 · 승인자, 마지막 로그인, 실패 횟수 · 잠금 시각, 비밀번호 변경 강제(MUST_CHANGE_PW)</td></tr>
+            <tr><th>ACCOUNT_REQUEST</th><td>회원</td><td>비밀번호 재설정 요청(OPEN · DONE · CANCELED). MEMBER FK, 회원 삭제 시 CASCADE</td></tr>
+            <tr><th>SITE_CONTENT</th><td>관리</td><td>홈페이지 관리에서 바꾼 화면 문구(키 → 값 CLOB). 없는 키는 코드의 기본 문구를 씀</td></tr>
+            <tr><th>ADMIN_LOG</th><td>관리</td><td>관리자 조작 기록: 승인 · 거절 · 정지 · 권한 · 임시 비밀번호 · 데이터 초기화 · 문구 수정 · 문의 처리 (ADMIN_ID NULL = 콘솔)</td></tr>
+            <tr><th>SCHEMA_MIGRATION</th><td>관리</td><td>한 번만 실행해야 하는 데이터 마이그레이션의 완료 표시 (예: TENANT_V1)</td></tr>
         </tbody>
     </table>
 
@@ -163,7 +173,9 @@
         <li><b>생성</b>: <code>Sql/schema.sql</code>(포함 리소스)을 세미콜론 단위로 실행. 모든 문장이 <code>CREATE TABLE IF NOT EXISTS</code>라 여러 번 실행해도 안전합니다.</li>
         <li><b>마이그레이션</b>: 나중에 추가한 컬럼은 SchemaManager의 목록(테이블, 컬럼, 정의)을 보고 <code>USER_TAB_COLUMNS</code>에 없을 때만 <code>ALTER TABLE ADD</code>. 데이터는 유지됩니다.</li>
         <li><b>초기화</b>: <code>drop.sql</code>(FK 역순) → <code>schema.sql</code>. 개발용 <code>init-db</code> 명령에서만 사용합니다.</li>
-        <li><b>적재</b>: <code>seed</code>는 기준 정보·ERP·MES·연계 데이터만 한 트랜잭션으로 교체하고, 계획 결과와 문의는 유지합니다.</li>
+        <li><b>적재</b>: <code>seed</code>는 PUBLIC 공간의 기준 정보·ERP·MES·연계 데이터만 한 트랜잭션으로 교체하고, 계획 결과 · 문의 · 회원 데이터는 유지합니다.</li>
+        <li><b>테넌트 마이그레이션(TENANT_V1)</b>: TENANT_ID가 없던 기존 DB는 <code>migrate</code>가 대상 테이블을 <code>*_BAK</code>으로 백업 → 다시 생성 → 백업을 PUBLIC으로 복사하고, SCHEMA_MIGRATION에 완료를 기록해 두 번 실행되지 않습니다. 끝나면 테이블별 백업 · PUBLIC 건수를 출력해 비교할 수 있습니다.</li>
+        <li><b>회원 공간</b>: 승인하면 TenantRepository.CopyPublicTo가 PUBLIC의 업무 데이터를 <code>M{MEMBER_ID}</code>로 복사합니다(INSERT … SELECT, IDENTITY 열 제외). 회원의 "내 데이터 초기화"는 같은 복사를 다시 하고, 회원 삭제는 그 공간을 지웁니다.</li>
     </ul>
 </section>
 
@@ -183,6 +195,9 @@
         <tbody>
             <tr><th>MainLayout</th><td>상단 바(로고, 위치, 데이터 출처, 도움말), 왼쪽 메뉴(모듈별 그룹 + 검색, 시작하기 뒤와 고객지원 뒤에 구분선 = AppMenu.DividerAfter), 본문, 오른쪽 도움말 패널. 메뉴·도움말 서랍은 숨긴 체크박스(#nav-switch, #help-switch)와 CSS로 열고 닫아 JavaScript 없이 동작</td></tr>
             <tr><th>AppMenu</th><td>메뉴·화면 제목·도움말(설명, 볼 것, 용어, 함께 보기)의 단일 정의. 사이드 메뉴, 상단 위치, 도움말, 검색, PageHeading이 모두 이 목록을 사용. 시작하기(StartModule)는 처음 보는 사람을 위한 안내 모듈이고, DividerAfter는 뒤에 구분선을 긋는 모듈 목록</td></tr>
+            <tr><th>AccountBox</th><td>상단 바(도움말 왼쪽)와 왼쪽 메뉴(검색창과 시작하기 사이) 두 곳. 손님 = 로그인 버튼, 로그인 후 = "안녕하세요, ○○님." · 내 정보 · 로그아웃(확인 팝업)</td></tr>
+            <tr><th>SiteContent</th><td>AppMenu 기본값 위에 SITE_CONTENT 덮어쓰기를 합친 메뉴(표시 · 이름 · 순서) · 도움말 · 공지 배너 · 화면 문구. 저장하면 캐시를 비우고 Changed 이벤트로 열린 화면을 다시 그림. 관리자 모듈은 Admin일 때만 메뉴 · 검색에 나타남</td></tr>
+            <tr><th>AuthLayout</th><td>로그인 · 회원가입 · 계정 찾기 전용 레이아웃(메뉴 없이 화면 가운데 카드)</td></tr>
             <tr><th>PrintLayout</th><td>인쇄·PDF 전용 레이아웃(메뉴 없음). 사용자 가이드·개발 명세의 /print 화면이 사용</td></tr>
             <tr><th>반응형 CSS</th><td>모바일 우선. 기준 = 휴대폰, 768px(태블릿) · 1024px(PC, 메뉴 고정) · 1200px · 1440px(도움말 패널 고정). 좁은 화면에서 표는 카드형(.cards-sm + data-label)</td></tr>
         </tbody>
@@ -209,7 +224,10 @@
             <tr><th>/compare</th><td>규칙 비교</td><td>RunAll()로 6개 규칙 실행, 지표별 최선값 강조</td></tr>
             <tr><th>/delay</th><td>납기 지연 원인</td><td>DelayAnalysis: Lot별 CT를 공정·셋업·대기·고장으로 분해, 지연 Lot 대기의 그룹별 기여도, Lot 이력 타임라인</td></tr>
             <tr><th>/whatif</th><td>What-if</td><td>① DisruptionPlanner(긴급 주문·고장·반납 대응안 비교) ② Scenario.Build 후 기준과 비교 ③ ExperimentDesign(요인 종류별 수준 입력 → LevelSpec) 병렬 실행 ④ WeightOptimizer. 무거운 실행은 HeavyRunGate로 한 번에 하나</td></tr>
-            <tr><th>/history</th><td>실행 이력</td><td>ResultRepository.ListRuns() — 확정한 계획 목록</td></tr>
+            <tr><th>/history</th><td>실행 이력</td><td>ResultRepository.ListRuns() — 지금 데이터 공간(PUBLIC 또는 내 공간)에서 확정한 계획 목록</td></tr>
+            <tr><th>/login<br />/signup<br />/account/find<br />/account</th><td>회원</td><td>로그인(아이디 = 이메일, 검증 후 1회용 티켓 → /account/signin), 회원가입(기업 · 개인 탭, 문의 화면의 입력 컴포넌트 재사용, 약관 3종 필수 동의, 승인제 안내), 아이디 찾기(성함 + 연락처 → 가린 이메일) · 비밀번호 재설정 요청, 내 정보(비밀번호 변경 · 임시 비밀번호면 강제, 내 데이터 초기화, 내 문의). /account는 [Authorize]</td></tr>
+            <tr><th>/admin/members<br />/admin/inquiries<br />/admin/site</th><td>관리자</td><td>[Authorize(Roles = "Admin")]로 서버에서 막음. 회원가입 관리(상태 · 구분 필터, 승인 = 공간 복사, 거절 · 정지 · 정지 해제, 관리자 지정 · 해제, 재설정 요청 → 임시 비밀번호 1회 표시, 조작 기록), 문의 내역 관리(상태 · 메모), 홈페이지 관리(메뉴 · 화면 문구 · 도움말 · 공지 · 첫 화면 탭, 항목마다 기본값 표시 · 복원)</td></tr>
+            <tr><th>/account/signin<br />/account/signout</th><td>엔드포인트</td><td>Minimal API(GET). 티켓을 소비해 쿠키를 쓰거나 지우고 returnUrl(같은 사이트 경로만)로 이동</td></tr>
             <tr><th>/support<br />/dev/spec<br />/des<br />/opensource</th><td>고객지원 · 개발자</td><td>문의(EditForm + DataAnnotations + 서버 재검증), 개발 명세(가이드처럼 웹 본문과 인쇄 본문을 같은 컴포넌트로 공유), APSFlow DES(Des.razor 13장: DES 개념 · Time Horizon · 엔진 소스 · 디스패칭 요인 · KPI/CT/E10 · 시뮬레이션 기반 의사결정 · 검증 · 가정과 한계 · 용어, 인라인 SVG 그림 11개. WEIGHTED 실행 결과로 결정 사유, CT 구성과 X-factor, Little의 법칙, E10 분해, 사건 수 · Lot 사건 추적, 불변 조건 7개 검사(재실행 결정성 포함)를 계산), 오픈소스 고지</td></tr>
         </tbody>
     </table>
@@ -224,13 +242,16 @@
             <tr><th>WeightEditor</th><td>Weights, OnChanged</td><td>WEIGHTED 규칙의 요인 가중치(0~5) 편집</td></tr>
             <tr><th>DetailModal</th><td>Title, Rows, ChildContent</td><td>탭·클릭 상세 팝업 (휴대폰에서도 동작)</td></tr>
             <tr><th>PageHeading · Icon</th><td>Href / Name, Size</td><td>메뉴 정의의 제목을 h1·탭 제목으로, 단색 SVG 아이콘</td></tr>
-            <tr><th>CountryCodePicker</th><td>Value, ValueChanged</td><td>검색 가능한 국가번호 선택 (문의 화면)</td></tr>
+            <tr><th>CountryCodePicker</th><td>Value, ValueChanged</td><td>검색 가능한 국가번호 선택 (문의 · 회원가입 화면)</td></tr>
+            <tr><th>PageIntro</th><td>Href, ChildContent</td><td>화면 제목 아래 설명. 홈페이지 관리의 덮어쓰기(page.{href}.sub)가 있으면 그것을, 없으면 기본 문구(ChildContent)를 보이고, 안내 상자(page.{href}.note)를 덧붙임. 기본 문구는 tools/gen-page-defaults.pl이 PageDefaults.cs로 뽑아 관리 화면에 보여 줌</td></tr>
+            <tr><th>RedirectToLogin</th><td>-</td><td>[Authorize] 화면에 손님이 들어오면 /login?returnUrl=로 보냄 (로그인했지만 권한이 없으면 안내)</td></tr>
         </tbody>
     </table>
 
     <h3 class="g-h3">3.5 화면 상태와 표시 규칙</h3>
     <ul class="g-list">
-        <li><b>데이터 스냅샷</b>: SimulationService(싱글톤)는 FabModel·EnterpriseData를 불변 레코드 하나로 들고 있다가 Reload 때 통째로 교체합니다. 화면은 읽기만 하므로 동시 접속에도 일관됩니다.</li>
+        <li><b>데이터 공간</b>: TenantRegistry(싱글톤)가 공간별 SimulationService를 하나씩 들고 있고, DI는 scoped 팩토리로 지금 사용자(CurrentUser.Tenant)의 인스턴스를 줍니다. 화면은 그대로 <code>@@inject SimulationService</code>를 씁니다.</li>
+        <li><b>데이터 스냅샷</b>: SimulationService(공간마다 하나)는 FabModel·EnterpriseData를 불변 레코드 하나로 들고 있다가 Reload 때 통째로 교체합니다. 화면은 읽기만 하므로 동시 접속에도 일관됩니다.</li>
         <li><b>화면 상태</b>: 규칙, 가중치, 시나리오 입력, 결과는 페이지 컴포넌트의 필드에 둡니다 (회로 = 브라우저 탭 단위).</li>
         <li><b>시간 표시</b>: 시각은 Fmt.At(예: 12/01 14:30), 기간은 Fmt.Dur(예: 3시간 20분), KPI는 시간 단위(Fmt.Hours). 화면에 보이는 반올림은 모두 Fmt.R1 · R0(0.5는 올림)으로 통일해, 같은 값이 화면마다 다르게 보이지 않습니다.</li>
         <li><b>입력 검증</b>: 화면에서 먼저 막고, 엔진이 계산 직전에 같은 규칙으로 다시 검사합니다.</li>
@@ -302,6 +323,8 @@
         <li><b>SimulationService.ReleasePlan</b>: 계획 저장 → IF_LOG에 "작업 지시 배포"(OUT, REF_ID = RUN_ID) → 연계 데이터 다시 읽기.</li>
         <li><b>SimulationService.ReleasedOperations</b>: 가장 최근 확정 계획(IF_LOG OUT의 REF_ID)의 작업을 한 번 읽어 두고, 작업 계획 화면이 Frozen 구간을 고르면 FrozenPlan으로 만들어 Run에 넘깁니다.</li>
         <li><b>SupportService</b>: 문의 저장(서버 재검증) → SMTP가 설정되어 있으면 담당자 메일 전송, 아니면 SKIPPED 기록.</li>
+        <li><b>MemberRepository · MemberService</b>: 가입(서버 재검증, 비밀번호는 해시만 저장), 로그인(없는 아이디도 더미 해시로 같은 시간, 5회 실패 시 15분 잠금, 승인 대기 · 거절 · 정지 안내는 비밀번호가 맞을 때만), 승인(공간 복사 + ADMIN_LOG), 권한 · 상태 변경, 임시 비밀번호, 아이디 찾기 · 재설정 요청. 승인 · 권한 · 공간이 바뀌면 캐시를 비워 다음 요청에서 쿠키를 다시 확인하게 합니다.</li>
+        <li><b>TenantRepository · ContentRepository</b>: 공간 복사 · 초기화 · 삭제, 화면 문구 MERGE · 삭제(접두어 단위 기본값 복원).</li>
         <li><b>HeavyRunGate</b>: 실험·최적화·돌발 대응처럼 CPU를 많이 쓰는 실행을 앱 전체에서 하나만 허용.</li>
     </ul>
 </section>
@@ -317,6 +340,7 @@
             <tr><th>Batch · FrozenPlan</th><td>같은 레시피 묶음 · 최대/최소 배치 · 최대 대기 후 단독 시작, 배치 가동률 중복 없음, Capacity 배치 부하. 같은 데이터 + Fence면 확정 계획을 그대로 재현, 다른 규칙 · 고장에도 고정 작업의 장비 · 순서 유지, 없는 Lot · 장비 무시</td></tr>
             <tr><th>Dispatch · Weighted</th><td>규칙별 선택, 요인 정규화, 선택 사유, 납기 KPI</td></tr>
             <tr><th>WhatIf · InputLimit</th><td>시나리오가 기준 모델을 바꾸지 않음, 투입 반복 패턴, 실험 결정성, 입력 상한·조합 수 넘침 방지</td></tr>
+            <tr><th>Member · ContentText</th><td>PasswordHasher(형식 v1$반복$salt$hash, 매번 다른 salt, 변조 감지, 잘못된 형식 거부), 사업자등록번호 체크섬, 비밀번호 규칙, 가린 이메일, 가입 입력 검증, 화면 문구의 HTML 이스케이프 · **굵게** · 줄바꿈. 회원 저장소(가입 · 승인 · 공간 복사 · 잠금)는 Oracle 테스트 스키마가 있을 때만</td></tr>
             <tr><th>Data (Oracle, 선택)</th><td>운영 데이터 왕복(재공·정지·수주·연계 이력 유지, 시뮬레이션 결과 동일), 계획 저장·조회·삭제, 문의 저장. 서비스 스키마와 분리된 테스트 전용 스키마(APSFLOW_TEST_ORACLE)에서만 실행하고, 없으면 건너뜀</td></tr>
         </tbody>
     </table>
@@ -325,6 +349,9 @@
     <pre class="g-code">dotnet test                                          # 단위 테스트 (DB 테스트는 테스트 전용 스키마가 있을 때만)
 ./tools/run-web.ps1                                  # 웹 빌드 → artifacts/web → localhost:5013 실행
 dotnet run --project src/APSFlow.ConsoleRunner -- seed   # 운영 데이터 적재 (계획 결과·문의 유지)
+dotnet run --project src/APSFlow.ConsoleRunner -- migrate         # 스키마 생성 · 테넌트 마이그레이션 (백업 후, 한 번만)
+dotnet run --project src/APSFlow.ConsoleRunner -- admin a@b.com   # 관리자 계정 생성 · 지정 (비밀번호는 가려서 두 번 입력)
+dotnet run --project src/APSFlow.ConsoleRunner -- members         # 회원 목록
 ./tools/build-guide-pdf.ps1                          # 사용자 가이드 · 개발 명세 PDF 생성</pre>
 
     <h3 class="g-h3">5.3 운영 · 보안</h3>
@@ -332,6 +359,10 @@ dotnet run --project src/APSFlow.ConsoleRunner -- seed   # 운영 데이터 적�
         <li>웹은 <b>localhost에서만</b> 접속을 받고, 외부 접속은 Cloudflare Tunnel이 HTTPS로 연결합니다. 공유기 포트를 열지 않습니다.</li>
         <li>호스트 이름 제한(AllowedHosts), HSTS, 비밀번호·연결 문자열의 코드 외부 보관(환경 변수 · user-secrets).</li>
         <li>실행 파일은 <code>artifacts/web</code> 한 폴더에만 모이며, 정적 파일은 wwwroot 목록에 있는 것만 제공되어 소스·설정 파일은 내려받을 수 없습니다.</li>
+        <li><b>로그인</b>: 쿠키 인증(apsflow.auth, HttpOnly, SameSite=Lax, HTTPS 요청이면 Secure, 8시간 슬라이딩). 앱 전체가 Interactive Server라 화면에서는 쿠키를 쓸 수 없으므로, /login 화면이 서버에서 비밀번호를 확인한 뒤 60초짜리 1회용 티켓을 만들고 /account/signin이 일반 HTTP 요청에서 쿠키를 씁니다. 로그아웃도 같은 방식입니다.</li>
+        <li><b>쿠키 재확인</b>: 요청마다 OnValidatePrincipal이 쿠키의 권한 · 공간 · 변경 강제 값을 DB와 비교(회원별 30초 캐시)해, 정지 · 권한 해제 · 삭제된 회원의 쿠키를 거부합니다.</li>
+        <li><b>비밀번호</b>: PBKDF2-SHA512, 21만 회 반복, 16바이트 salt, 비교는 FixedTimeEquals. 전송은 HTTPS가 암호화하고 서버는 받자마자 해시로 바꿉니다. 브라우저에서 해시하면 그 해시가 곧 비밀번호가 되어 더 안전하지 않으므로 쓰지 않습니다. 평문은 저장 · 로그 모두 하지 않습니다.</li>
+        <li><b>권한</b>: 관리자 화면은 메뉴를 숨기는 것과 별개로 [Authorize(Roles = "Admin")]로 서버에서 막습니다. 계획 확정 · MES 전송은 승인 회원만(PUBLIC 공간에는 쓰지 않음). 관리자가 입력한 화면 문구는 HTML 이스케이프 후 **굵게** · 줄바꿈만 서식으로 바꿉니다.</li>
         <li>오류는 원인 확인을 위해 상세 내용을 표시합니다. 외부 공개 범위를 넓힐 때는 이 설정을 다시 검토합니다.</li>
     </ul>
 </section>

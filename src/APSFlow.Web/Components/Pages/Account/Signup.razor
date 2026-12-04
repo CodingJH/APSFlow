@@ -1,0 +1,251 @@
+@page "/signup"
+@layout AuthLayout
+@inject MemberService Members
+
+<PageTitle>회원가입 · APSFlow</PageTitle>
+
+<section class="auth-card wide">
+    <div class="auth-logo">
+        <img src="favicon.svg" alt="" width="40" height="40" />
+        <span class="auth-brand">APS<span>Flow</span></span>
+    </div>
+    <h1 class="auth-title">회원가입</h1>
+
+    @if (_doneEmail is not null)
+    {
+        <div class="done-card">
+            <div class="done-icon">✓</div>
+            <h2>가입 신청이 접수되었습니다</h2>
+            <p>아이디 <b>@_doneEmail</b></p>
+            <p class="auth-msg">관리자가 신청 내용을 확인 · 승인하면 로그인할 수 있습니다. 승인 전에 로그인하면 "확인 중" 안내가 나옵니다.</p>
+            <a class="btn primary" href="login">로그인 화면으로</a>
+        </div>
+    }
+    else
+    {
+        <p class="auth-msg info"><Icon Name="lock" Size="15" /> 회원가입은 <b>관리자가 확인한 뒤 승인</b>하는 방식입니다. 승인되면 로그인할 수 있고, 내 데이터 공간에서 계획 확정 등 기록이 남는 기능을 쓸 수 있습니다.</p>
+
+        <div class="seg-tabs" role="tablist" aria-label="회원 구분">
+            <button type="button" role="tab" aria-selected="@(_type == MemberType.Corp)" class="@(_type == MemberType.Corp ? "on" : "")" @onclick="() => SetType(MemberType.Corp)">기업회원</button>
+            <button type="button" role="tab" aria-selected="@(_type == MemberType.Personal)" class="@(_type == MemberType.Personal ? "on" : "")" @onclick="() => SetType(MemberType.Personal)">개인회원</button>
+        </div>
+
+        <form class="signup-form" @onsubmit="Submit" @onsubmit:preventDefault novalidate>
+            @if (_type == MemberType.Corp)
+            {
+                <h2 class="form-section">기업 정보</h2>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>사업자등록번호 <span class="req">*</span> <small class="muted">숫자 10자리</small></span>
+                        <input @bind="_bizNo" maxlength="10" inputmode="numeric" pattern="[0-9]*" placeholder="1234567890" data-digits-only />
+                        @Err("bizNo")
+                    </label>
+                    <label class="field">
+                        <span>상호(법인)명 <span class="req">*</span></span>
+                        <input @bind="_company" maxlength="100" autocomplete="organization" placeholder="주식회사 에이피에스" />
+                        @Err("company")
+                    </label>
+                    <label class="field">
+                        <span>대표자명 <span class="req">*</span></span>
+                        <input @bind="_ceo" maxlength="50" placeholder="홍길동" />
+                        @Err("ceo")
+                    </label>
+                    <div class="field">
+                        <label for="su-cphone">연락처 <span class="req">*</span> <small class="muted">하이픈(-) 없이 숫자만</small></label>
+                        <div class="phone-input">
+                            <CountryCodePicker @bind-Value="_companyCountry" />
+                            <input id="su-cphone" @bind="_companyPhone" maxlength="15" type="tel" inputmode="numeric" pattern="[0-9]*" placeholder="0212345678" data-digits-only />
+                        </div>
+                        @Err("companyPhone")
+                    </div>
+                </div>
+                <h2 class="form-section">담당자 정보</h2>
+            }
+            else
+            {
+                <h2 class="form-section">회원 정보</h2>
+            }
+
+            <div class="form-grid">
+                <label class="field">
+                    <span>성함 <span class="req">*</span></span>
+                    <input @bind="_name" maxlength="50" autocomplete="name" placeholder="홍길동" />
+                    @Err("name")
+                </label>
+                @if (_type == MemberType.Personal)
+                {
+                    <label class="field">
+                        <span>소속 <span class="req">*</span></span>
+                        <input @bind="_affiliation" maxlength="100" autocomplete="organization" placeholder="회사 / 학교 / 부서" />
+                        @Err("affiliation")
+                    </label>
+                }
+                <div class="field">
+                    <label for="su-phone">연락처 <span class="req">*</span> <small class="muted">하이픈(-) 없이 숫자만</small></label>
+                    <div class="phone-input">
+                        <CountryCodePicker @bind-Value="_country" />
+                        <input id="su-phone" @bind="_phone" maxlength="15" type="tel" inputmode="numeric" pattern="[0-9]*" autocomplete="tel-national" placeholder="01012345678" data-digits-only />
+                    </div>
+                    @Err("phone")
+                </div>
+                <label class="field">
+                    <span>아이디 <span class="req">*</span> <small class="muted">이메일 형식</small></span>
+                    <input @bind="_email" type="email" maxlength="200" inputmode="email" autocomplete="username" placeholder="name@example.com" />
+                    @Err("email")
+                </label>
+                <label class="field">
+                    <span>비밀번호 <span class="req">*</span> <small class="muted">8~64자, 영문 · 숫자 · 특수문자 포함</small></span>
+                    <input @bind="_password" type="password" maxlength="64" autocomplete="new-password" />
+                    @Err("password")
+                </label>
+                <label class="field">
+                    <span>비밀번호 확인 <span class="req">*</span></span>
+                    <input @bind="_password2" type="password" maxlength="64" autocomplete="new-password" />
+                    @Err("password2")
+                </label>
+            </div>
+            <p class="note">비밀번호는 HTTPS로 암호화되어 전송되고, 서버는 받자마자 복원할 수 없는 해시(PBKDF2-SHA512)로 바꿔 저장합니다. 운영자도 원래 비밀번호를 알 수 없습니다.</p>
+
+            <h2 class="form-section">약관 동의</h2>
+            <label class="consent all">
+                <input type="checkbox" checked="@AllAgreed" @onchange="ToggleAll" />
+                <b>전체 동의</b>
+            </label>
+            <div class="consent-box">
+                <label class="consent"><input type="checkbox" @bind="_age" /><span><span class="req">[필수]</span> 만 14세 이상입니다.</span></label>
+            </div>
+            <div class="consent-box">
+                <label class="consent"><input type="checkbox" @bind="_terms" /><span><span class="req">[필수]</span> 서비스 이용약관에 동의합니다.</span></label>
+                <details><summary>내용 보기</summary>@Clauses(MemberPolicy.Terms)</details>
+            </div>
+            <div class="consent-box">
+                <label class="consent"><input type="checkbox" @bind="_collect" /><span><span class="req">[필수]</span> 개인정보 수집 · 이용에 동의합니다.</span></label>
+                <details><summary>내용 보기</summary>@Clauses(MemberPolicy.Collection)</details>
+            </div>
+            <div class="consent-box">
+                <label class="consent"><input type="checkbox" @bind="_privacy" /><span><span class="req">[필수]</span> 개인정보 처리방침을 확인했습니다.</span></label>
+                <details><summary>내용 보기</summary>@Clauses(SupportPolicy.Privacy)</details>
+            </div>
+            @Err("agree")
+
+            @if (_error is not null)
+            {
+                <p class="form-error" role="alert">⚠ @_error</p>
+            }
+
+            <div class="form-actions">
+                <button type="submit" class="btn primary" disabled="@(_busy || !AllAgreed || !Members.Available)">@(_busy ? "신청 중…" : "가입 신청")</button>
+                <a class="btn" href="login">취소</a>
+                <span class="note">이용약관 @MemberPolicy.TermsVersion · 개인정보 처리방침 @SupportPolicy.Version</span>
+            </div>
+        </form>
+    }
+</section>
+
+@code {
+    private MemberType _type = MemberType.Corp;
+    private string _bizNo = "", _company = "", _ceo = "", _companyPhone = "";
+    private Country _companyCountry = CountryCodes.Default;
+    private string _name = "", _affiliation = "", _phone = "", _email = "", _password = "", _password2 = "";
+    private Country _country = CountryCodes.Default;
+    private bool _age, _terms, _collect, _privacy, _busy;
+    private string? _error;
+    private string? _doneEmail;
+    private Dictionary<string, string> _errors = [];
+
+    private bool AllAgreed => _age && _terms && _collect && _privacy;
+
+    private void SetType(MemberType type)
+    {
+        _type = type;
+        _errors.Clear();
+        _error = null;
+    }
+
+    private void ToggleAll(ChangeEventArgs e) => _age = _terms = _collect = _privacy = e.Value is true;
+
+    private RenderFragment Err(string field) => __builder =>
+    {
+        if (_errors.TryGetValue(field, out var message))
+        {
+            <div class="validation-message">@message</div>
+        }
+    };
+
+    private void Check()
+    {
+        _errors = [];
+        var corp = _type == MemberType.Corp;
+        if (corp)
+        {
+            if (!InquiryValidation.IsBizNo(_bizNo.Trim())) _errors["bizNo"] = "사업자등록번호 10자리가 올바르지 않습니다.";
+            if (string.IsNullOrWhiteSpace(_company)) _errors["company"] = "상호(법인)명을 입력해 주세요.";
+            if (InquiryValidation.CheckName(_ceo) is { } ceo) _errors["ceo"] = ceo;
+            if (!InquiryValidation.IsPhoneDigits(_companyPhone.Trim())) _errors["companyPhone"] = "연락처는 숫자만 7~15자리로 입력해 주세요.";
+        }
+        else if (string.IsNullOrWhiteSpace(_affiliation))
+        {
+            _errors["affiliation"] = "소속을 입력해 주세요.";
+        }
+        if (InquiryValidation.CheckName(_name) is { } name) _errors["name"] = name;
+        if (!InquiryValidation.IsPhoneDigits(_phone.Trim())) _errors["phone"] = "연락처는 숫자만 7~15자리로 입력해 주세요.";
+        if (!InquiryValidation.IsEmail(_email.Trim())) _errors["email"] = "아이디는 이메일 형식으로 입력해 주세요. 예: name@example.com";
+        if (InquiryValidation.CheckPassword(_password) is { } pw) _errors["password"] = pw;
+        else if (_password != _password2) _errors["password2"] = "비밀번호가 서로 다릅니다.";
+        if (!AllAgreed) _errors["agree"] = "필수 항목에 모두 동의해야 가입할 수 있습니다.";
+    }
+
+    private async Task Submit()
+    {
+        if (_busy) return;
+        _error = null;
+        Check();
+        if (_errors.Count > 0)
+        {
+            _error = "입력 내용을 확인해 주세요.";
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            var corp = _type == MemberType.Corp;
+            var signup = new MemberSignup(_type, _email.Trim(), _password, _name.Trim(), corp ? null : _affiliation.Trim(),
+                _country.Iso, _country.Dial, _phone.Trim(),
+                corp ? _bizNo.Trim() : null, corp ? _company.Trim() : null, corp ? _ceo.Trim() : null,
+                corp ? _companyCountry.Iso : null, corp ? _companyCountry.Dial : null, corp ? _companyPhone.Trim() : null,
+                MemberPolicy.TermsVersion, SupportPolicy.Version);
+            await Members.RegisterAsync(signup);
+            _doneEmail = MemberRepository.NormalizeEmail(_email);
+        }
+        catch (InvalidOperationException ex) when (ex.Message.Contains("이미"))
+        {
+            _errors["email"] = "이미 가입 신청한 아이디입니다. 비밀번호를 잊었다면 '아이디 · 비밀번호 찾기'를 이용해 주세요.";
+            _error = "입력 내용을 확인해 주세요.";
+        }
+        catch (ArgumentException ex)
+        {
+            _error = ex.Message;
+        }
+        catch (Exception)
+        {
+            _error = "지금은 가입 신청을 저장할 수 없습니다. 잠시 후 다시 시도해 주세요.";
+        }
+        finally
+        {
+            _busy = false;
+            _password = _password2 = "";
+        }
+    }
+
+    private static RenderFragment Clauses(IReadOnlyList<SupportPolicy.Clause> clauses) => __builder =>
+    {
+        <dl class="policy">
+            @foreach (var c in clauses)
+            {
+                <dt>@c.Title</dt>
+                <dd>@foreach (var line in c.Lines) { <div>@line</div> }</dd>
+            }
+        </dl>
+    };
+}

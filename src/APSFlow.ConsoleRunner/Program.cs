@@ -12,6 +12,8 @@ using APSFlow.Engine.Simulation;
 //   APSFlow.ConsoleRunner seed       : 스키마를 최신으로 맞추고 기준 정보·연계 데이터만 운영 데이터로 교체 (실행 이력·문의 유지)
 //   APSFlow.ConsoleRunner db-run     : DB 기준 정보로 규칙 비교 후 결과를 DB에 저장
 //   APSFlow.ConsoleRunner runs       : DB에 저장된 실행 이력 보기
+//   APSFlow.ConsoleRunner admin 이메일 : 관리자 계정 만들기 (없으면 새로, 있으면 관리자로 올림). 비밀번호는 화면에 보이지 않게 입력
+//   APSFlow.ConsoleRunner members    : 회원 목록 보기
 
 var command = args.FirstOrDefault() ?? "sample";
 var conn = Db.ConnectionStringFromEnvironment();
@@ -41,6 +43,8 @@ switch (command)
     case "migrate":
         new SchemaManager(conn!).EnsureCreated();
         Console.WriteLine("스키마를 최신으로 맞췄습니다 (데이터는 그대로).");
+        foreach (var (table, backup, pub) in new SchemaManager(conn!).MigrationReport())
+            Console.WriteLine($"  {table,-18} 공개 데이터 {pub,5}" + (backup is { } b ? $"  (백업 {b,5}{(b == pub ? "" : "  ← 다름")})" : ""));
         break;
 
     case "seed":
@@ -53,6 +57,16 @@ switch (command)
         var fab = new FabRepository(conn!).Load();
         var repo = new ResultRepository(conn!);
         Compare(fab, save: r => repo.Save(r));
+        break;
+
+    case "admin":
+        return CreateAdmin(conn!, args.ElementAtOrDefault(1));
+
+    case "members":
+        new SchemaManager(conn!).EnsureCreated();
+        Console.WriteLine("번호  상태       권한   구분  아이디                              성함          가입일");
+        foreach (var m in new MemberRepository(conn!).List())
+            Console.WriteLine($"{m.Id,4}  {m.Status,-9}  {m.Role,-5}  {(m.Type == MemberType.Corp ? "기업" : "개인")}  {m.Email,-34}  {m.Name,-12}  {m.CreatedAt:yyyy-MM-dd}");
         break;
 
     case "runs":
@@ -99,3 +113,67 @@ static void Compare(FabModel fab, Func<SimulationResult, long>? save)
 }
 
 static string M(TimeSpan t) => t.TotalMinutes.ToString("0");
+
+// 관리자 계정 만들기: 비밀번호는 화면에 보이지 않게 두 번 입력받는다 (명령줄 인자로 받지 않아 기록에 남지 않음)
+static int CreateAdmin(string conn, string? email)
+{
+    if (email is null || !InquiryValidation.IsEmail(email.Trim()))
+    {
+        Console.WriteLine("사용법: admin 이메일   (예: admin admin@example.com)");
+        return 1;
+    }
+    if (Console.IsInputRedirected)
+    {
+        Console.WriteLine("비밀번호는 터미널에서 직접 입력해야 합니다.");
+        return 1;
+    }
+
+    Console.WriteLine("비밀번호 규칙: 8~64자, 영문 · 숫자 · 특수문자 포함");
+    var password = ReadHidden("비밀번호: ");
+    if (InquiryValidation.CheckPassword(password) is { } error)
+    {
+        Console.WriteLine(error);
+        return 1;
+    }
+    if (ReadHidden("비밀번호 확인: ") != password)
+    {
+        Console.WriteLine("비밀번호가 서로 다릅니다.");
+        return 1;
+    }
+
+    new SchemaManager(conn).EnsureCreated();
+    var members = new MemberRepository(conn);
+    var (id, created) = members.EnsureAdmin(email, password, "CONSOLE", "CONSOLE");
+    var tenant = Tenants.OfMember(id);
+    var tenants = new TenantRepository(conn);
+    if (tenants.CountLots(tenant) == 0)
+        tenants.CopyPublicTo(tenant); // 처음이면 공개 데이터를 복사해 관리자의 데이터 공간을 만든다
+    members.Log(null, "CREATE_ADMIN", $"member:{id}", created ? "콘솔에서 관리자 계정 생성" : "콘솔에서 관리자로 지정 · 비밀번호 재설정");
+    Console.WriteLine(created
+        ? $"관리자 계정을 만들었습니다 (회원 #{id}, 데이터 공간 {tenant})."
+        : $"기존 회원 #{id}을(를) 관리자로 지정하고 비밀번호를 바꿨습니다.");
+    return 0;
+}
+
+static string ReadHidden(string prompt)
+{
+    Console.Write(prompt);
+    var chars = new List<char>();
+    while (true)
+    {
+        var key = Console.ReadKey(intercept: true);
+        if (key.Key == ConsoleKey.Enter) break;
+        if (key.Key == ConsoleKey.Backspace)
+        {
+            if (chars.Count > 0) { chars.RemoveAt(chars.Count - 1); Console.Write("\b \b"); }
+            continue;
+        }
+        if (!char.IsControl(key.KeyChar))
+        {
+            chars.Add(key.KeyChar);
+            Console.Write('*');
+        }
+    }
+    Console.WriteLine();
+    return new string(chars.ToArray());
+}

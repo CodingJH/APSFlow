@@ -1,0 +1,186 @@
+@page "/account"
+@attribute [Authorize]
+@inject MemberService Members
+@inject CurrentUser User
+@inject SignInTickets Tickets
+@inject NavigationManager Nav
+@inject ToastService Toast
+
+<PageTitle>내 정보 · APSFlow</PageTitle>
+
+<div class="page-head">
+    <h1>내 정보</h1>
+    <p class="sub">가입 정보 확인, 비밀번호 변경, 내 데이터 초기화, 내가 남긴 문의를 봅니다.</p>
+</div>
+
+@if (User.MustChangePassword)
+{
+    <div class="notice-banner notice-warn" role="alert">임시 비밀번호로 로그인했습니다. <b>새 비밀번호로 바꿔야</b> 다른 화면을 쓸 수 있습니다.</div>
+}
+
+@if (_member is null)
+{
+    <section class="card"><p class="empty">@(_error ?? "불러오는 중…")</p></section>
+}
+else
+{
+    var m = _member;
+    <div class="grid2">
+        <section class="card">
+            <h2>가입 정보</h2>
+            <dl class="info-list">
+                <dt>아이디</dt><dd>@m.Email</dd>
+                <dt>회원 구분</dt><dd>@(m.Type == MemberType.Corp ? "기업회원" : "개인회원") · @(m.Role == MemberRole.Admin ? "관리자" : "일반")</dd>
+                @if (m.Type == MemberType.Corp)
+                {
+                    <dt>상호(법인)명</dt><dd>@m.CompanyName</dd>
+                    <dt>사업자등록번호</dt><dd>@FormatBiz(m.BizNo)</dd>
+                    <dt>대표자명</dt><dd>@m.CeoName</dd>
+                    <dt>기업 연락처</dt><dd>@m.CompanyPhoneCountryCode @m.CompanyPhone</dd>
+                    <dt>담당자</dt><dd>@m.Name</dd>
+                }
+                else
+                {
+                    <dt>성함</dt><dd>@m.Name</dd>
+                    <dt>소속</dt><dd>@m.Affiliation</dd>
+                }
+                <dt>연락처</dt><dd>@m.PhoneCountryCode @m.Phone</dd>
+                <dt>가입 신청</dt><dd>@m.CreatedAt.ToString("yyyy-MM-dd HH:mm")</dd>
+                <dt>승인</dt><dd>@(m.ApprovedAt?.ToString("yyyy-MM-dd HH:mm") ?? "-")</dd>
+                <dt>약관 동의</dt><dd>이용약관 @m.TermsVersion · 개인정보 @m.PrivacyVersion (@m.AgreedAt.ToString("yyyy-MM-dd"))</dd>
+            </dl>
+            <p class="note">정보 정정이나 탈퇴는 <a href="support">고객지원 › 문의</a>로 요청해 주세요.</p>
+        </section>
+
+        <section class="card">
+            <h2>비밀번호 변경</h2>
+            <form class="auth-form" @onsubmit="ChangePassword" @onsubmit:preventDefault>
+                <label class="field"><span>현재 비밀번호@(User.MustChangePassword ? " (임시 비밀번호)" : "")</span>
+                    <input type="password" @bind="_current" maxlength="64" autocomplete="current-password" /></label>
+                <label class="field"><span>새 비밀번호 <small class="muted">8~64자, 영문 · 숫자 · 특수문자 포함</small></span>
+                    <input type="password" @bind="_next" maxlength="64" autocomplete="new-password" /></label>
+                <label class="field"><span>새 비밀번호 확인</span>
+                    <input type="password" @bind="_next2" maxlength="64" autocomplete="new-password" /></label>
+                @if (_pwError is not null) { <p class="form-error">⚠ @_pwError</p> }
+                <button type="submit" class="btn primary" disabled="@_busy">비밀번호 변경</button>
+            </form>
+        </section>
+    </div>
+
+    <section class="card">
+        <h2>내 데이터 공간 <small>@User.Tenant</small></h2>
+        <p>승인될 때 공개 데이터를 복사해 만든 회원 전용 공간입니다. 여기서 확정한 계획과 연계 이력은 나에게만 보입니다.</p>
+        @if (_confirmReset)
+        {
+            <DetailModal Title="내 데이터 초기화" OnClose="() => _confirmReset = false">
+                <p class="modal-text">내 기준 정보 · 수주 · 연계 이력을 공개 데이터로 되돌리고, <b>확정한 계획(실행 이력)을 모두 지웁니다.</b> 되돌릴 수 없습니다. 계속할까요?</p>
+                <div class="modal-actions">
+                    <button type="button" class="btn" @onclick="() => _confirmReset = false">취소</button>
+                    <button type="button" class="btn danger" @onclick="ResetData">초기화</button>
+                </div>
+            </DetailModal>
+        }
+        <button type="button" class="btn" disabled="@(!User.CanWrite || _busy)" @onclick="() => _confirmReset = true">내 데이터 초기화</button>
+    </section>
+
+    <section class="card">
+        <h2>내 문의 <small>로그인한 채 남긴 문의</small></h2>
+        @if (_inquiries.Count == 0)
+        {
+            <p class="empty">로그인한 채 남긴 문의가 없습니다. <a href="support">문의하기</a></p>
+        }
+        else
+        {
+            <div class="scroll-x">
+                <table class="table">
+                    <thead><tr><th>번호</th><th>접수</th><th>내용</th><th>상태</th></tr></thead>
+                    <tbody>
+                        @foreach (var q in _inquiries)
+                        {
+                            <tr><td>#@q.Id</td><td class="nowrap">@q.CreatedAt.ToString("yyyy-MM-dd HH:mm")</td>
+                                <td class="clip">@q.Content</td><td><span class="tag @InquiryText.Tag(q.Status)">@InquiryText.Label(q.Status)</span></td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}
+
+@code {
+    private Member? _member;
+    private List<InquiryRecord> _inquiries = [];
+    private string? _error;
+    private string _current = "", _next = "", _next2 = "";
+    private string? _pwError;
+    private bool _busy, _confirmReset;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var id = User.MemberId!.Value;
+            _member = await Task.Run(() => Members.Members.Get(id));
+            _inquiries = await Task.Run(() => Members.Inquiries.List(memberId: id, max: 50));
+        }
+        catch (Exception)
+        {
+            _error = "정보를 불러오지 못했습니다.";
+        }
+    }
+
+    private static string FormatBiz(string? b) => b is { Length: 10 } ? $"{b[..3]}-{b[3..5]}-{b[5..]}" : b ?? "";
+
+    private async Task ChangePassword()
+    {
+        _pwError = null;
+        if (InquiryValidation.CheckPassword(_next) is { } rule) { _pwError = rule; return; }
+        if (_next != _next2) { _pwError = "새 비밀번호가 서로 다릅니다."; return; }
+        if (_next == _current) { _pwError = "새 비밀번호는 현재 비밀번호와 달라야 합니다."; return; }
+        _busy = true;
+        try
+        {
+            var id = User.MemberId!.Value;
+            var ok = await Task.Run(() => Members.Members.ChangePassword(id, _current, _next));
+            if (!ok) { _pwError = "현재 비밀번호가 올바르지 않습니다."; return; }
+            Members.Invalidate(id);
+            // 로그인 정보(쿠키)를 새로 써서 '변경 필요' 표시를 지운다
+            var fresh = await Task.Run(() => Members.Members.Get(id));
+            var ticket = Tickets.Issue(AuthClaims.ToPrincipal(fresh!));
+            Nav.NavigateTo($"account/signin?ticket={ticket}&returnUrl={Uri.EscapeDataString("/account?changed=1")}", forceLoad: true);
+        }
+        catch (Exception)
+        {
+            _pwError = "지금은 비밀번호를 바꿀 수 없습니다.";
+        }
+        finally
+        {
+            _busy = false;
+            _current = _next = _next2 = "";
+        }
+    }
+
+    [SupplyParameterFromQuery] public int? Changed { get; set; }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender && Changed == 1)
+            Toast.Show("비밀번호를 바꿨습니다.", ToastKind.Ok);
+    }
+
+    private async Task ResetData()
+    {
+        _confirmReset = false;
+        _busy = true;
+        try
+        {
+            await Task.Run(() => Members.ResetData(User.Tenant));
+            Toast.Show("내 데이터를 공개 데이터로 초기화했습니다.", ToastKind.Ok);
+        }
+        catch (Exception)
+        {
+            Toast.Show("초기화하지 못했습니다.", ToastKind.Bad);
+        }
+        finally { _busy = false; }
+    }
+}

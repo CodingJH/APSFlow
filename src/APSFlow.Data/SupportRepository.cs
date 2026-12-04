@@ -9,7 +9,15 @@ namespace APSFlow.Data;
 /// <param name="Phone">국가번호를 뺀 전화번호, 숫자만 (예: 01012345678).</param>
 public sealed record SupportInquiry(
     string Name, string? Organization, string PhoneRegion, string PhoneCountryCode, string Phone, string Email, string Content,
-    bool PrivacyAgreed, bool CollectAgreed, string PolicyVersion);
+    bool PrivacyAgreed, bool CollectAgreed, string PolicyVersion, long? MemberId = null);
+
+/// <summary>문의 처리 상태: 접수 · 처리 중 · 완료.</summary>
+public enum InquiryStatus { Received, InProgress, Done }
+
+/// <summary>관리자 화면에 보여 줄 문의 1건.</summary>
+public sealed record InquiryRecord(
+    long Id, DateTime CreatedAt, string Name, string? Organization, string PhoneCountryCode, string Phone, string Email, string Content,
+    InquiryStatus Status, string MailStatus, long? MemberId, string? MemberEmail, string? AdminMemo, DateTime? HandledAt, string PolicyVersion);
 
 /// <summary>메일 전달 상태.</summary>
 public enum MailStatus { Pending, Sent, Skipped, Failed }
@@ -79,16 +87,77 @@ public sealed class SupportRepository(string connectionString)
         return rows.Count == 0 ? null : rows[0];
     }
 
+    /// <summary>문의 목록 (관리자 화면 · 내 문의). status가 null이면 전체, memberId가 있으면 그 회원의 문의만.</summary>
+    public List<InquiryRecord> List(InquiryStatus? status = null, long? memberId = null, string? keyword = null, int max = 500)
+    {
+        using var c = new OracleConnection(connectionString);
+        c.Open();
+        var where = new List<string>();
+        var ps = new List<(string, object?)> { ("p_max", max) };
+        if (status is { } s) { where.Add("Q.STATUS = :p_status"); ps.Add(("p_status", StatusCode(s))); }
+        if (memberId is { } m) { where.Add("Q.MEMBER_ID = :p_member"); ps.Add(("p_member", m)); }
+        if (!string.IsNullOrWhiteSpace(keyword))
+        {
+            where.Add("(LOWER(Q.NAME) LIKE :p_kw OR LOWER(Q.EMAIL) LIKE :p_kw OR LOWER(Q.ORGANIZATION) LIKE :p_kw OR LOWER(Q.CONTENT) LIKE :p_kw)");
+            ps.Add(("p_kw", "%" + keyword.Trim().ToLowerInvariant() + "%"));
+        }
+        return Db.Query(c,
+            "SELECT Q.INQUIRY_ID, Q.CREATED_AT, Q.NAME, Q.ORGANIZATION, Q.PHONE_COUNTRY_CODE, Q.PHONE, Q.EMAIL, Q.CONTENT, Q.STATUS, Q.MAIL_STATUS, " +
+            "Q.MEMBER_ID, M.EMAIL AS MEMBER_EMAIL, Q.ADMIN_MEMO, Q.HANDLED_AT, Q.POLICY_VERSION " +
+            "FROM SUPPORT_INQUIRY Q LEFT JOIN MEMBER M ON M.MEMBER_ID = Q.MEMBER_ID" +
+            (where.Count > 0 ? " WHERE " + string.Join(" AND ", where) : "") +
+            " ORDER BY Q.INQUIRY_ID DESC FETCH FIRST :p_max ROWS ONLY",
+            r => new InquiryRecord((long)r.GetDecimal(r.GetOrdinal("INQUIRY_ID")), r.GetDateTime(r.GetOrdinal("CREATED_AT")),
+                r.Str("NAME"), r.StrOrNull("ORGANIZATION"), r.Str("PHONE_COUNTRY_CODE"), r.Str("PHONE"), r.Str("EMAIL"), r.Str("CONTENT"),
+                ParseStatus(r.Str("STATUS")), r.Str("MAIL_STATUS"),
+                r.IsDBNull(r.GetOrdinal("MEMBER_ID")) ? null : (long)r.GetDecimal(r.GetOrdinal("MEMBER_ID")),
+                r.StrOrNull("MEMBER_EMAIL"), r.StrOrNull("ADMIN_MEMO"), r.DateOrNull("HANDLED_AT"), r.Str("POLICY_VERSION")),
+            ps.ToArray());
+    }
+
+    /// <summary>상태별 문의 수.</summary>
+    public Dictionary<InquiryStatus, int> CountByStatus()
+    {
+        using var c = new OracleConnection(connectionString);
+        c.Open();
+        return Db.Query(c, "SELECT STATUS, COUNT(*) AS N FROM SUPPORT_INQUIRY GROUP BY STATUS", r => (S: ParseStatus(r.Str("STATUS")), N: r.Int("N")))
+            .GroupBy(x => x.S).ToDictionary(g => g.Key, g => g.Sum(x => x.N));
+    }
+
+    /// <summary>관리자 처리: 상태와 메모를 저장한다.</summary>
+    public void UpdateHandling(long inquiryId, InquiryStatus status, string? memo, long? adminId)
+    {
+        using var c = new OracleConnection(connectionString);
+        c.Open();
+        Db.Execute(c, null,
+            "UPDATE SUPPORT_INQUIRY SET STATUS = :p_status, ADMIN_MEMO = :p_memo, HANDLED_AT = SYSTIMESTAMP, HANDLED_BY = :p_admin WHERE INQUIRY_ID = :p_id",
+            ("p_status", StatusCode(status)), ("p_memo", string.IsNullOrWhiteSpace(memo) ? null : memo.Trim()), ("p_admin", adminId), ("p_id", inquiryId));
+    }
+
+    internal static string StatusCode(InquiryStatus s) => s switch
+    {
+        InquiryStatus.InProgress => "IN_PROGRESS",
+        InquiryStatus.Done => "DONE",
+        _ => "RECEIVED",
+    };
+
+    internal static InquiryStatus ParseStatus(string s) => s switch
+    {
+        "IN_PROGRESS" => InquiryStatus.InProgress,
+        "DONE" => InquiryStatus.Done,
+        _ => InquiryStatus.Received,
+    };
+
     private long Insert(SupportInquiry q)
     {
         using var c = new OracleConnection(connectionString);
         c.Open();
         using var cmd = Db.Command(c,
-            "INSERT INTO SUPPORT_INQUIRY (NAME, ORGANIZATION, PHONE_REGION, PHONE_COUNTRY_CODE, PHONE, EMAIL, CONTENT, PRIVACY_AGREED, COLLECT_AGREED, POLICY_VERSION) " +
-            "VALUES (:p_name, :p_org, :p_region, :p_dial, :p_phone, :p_email, :p_content, 'Y', 'Y', :p_ver) RETURNING INQUIRY_ID INTO :p_id",
+            "INSERT INTO SUPPORT_INQUIRY (MEMBER_ID, NAME, ORGANIZATION, PHONE_REGION, PHONE_COUNTRY_CODE, PHONE, EMAIL, CONTENT, PRIVACY_AGREED, COLLECT_AGREED, POLICY_VERSION) " +
+            "VALUES (:p_member, :p_name, :p_org, :p_region, :p_dial, :p_phone, :p_email, :p_content, 'Y', 'Y', :p_ver) RETURNING INQUIRY_ID INTO :p_id",
             null,
             ("p_name", q.Name), ("p_org", string.IsNullOrWhiteSpace(q.Organization) ? null : q.Organization),
-            ("p_region", q.PhoneRegion), ("p_dial", q.PhoneCountryCode), ("p_phone", q.Phone), ("p_email", q.Email), ("p_content", q.Content), ("p_ver", q.PolicyVersion));
+            ("p_region", q.PhoneRegion), ("p_dial", q.PhoneCountryCode), ("p_phone", q.Phone), ("p_email", q.Email), ("p_content", q.Content), ("p_ver", q.PolicyVersion), ("p_member", q.MemberId));
         var id = new OracleParameter("p_id", OracleDbType.Int64, ParameterDirection.Output);
         cmd.Parameters.Add(id);
         cmd.ExecuteNonQuery();

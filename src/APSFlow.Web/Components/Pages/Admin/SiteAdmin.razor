@@ -1,0 +1,431 @@
+@page "/admin/site"
+@attribute [Authorize(Roles = AuthClaims.AdminRole)]
+@inject SiteContent Site
+@inject MemberService Svc
+@inject CurrentUser User
+@inject ToastService Toast
+
+<div class="page-head">
+    <PageHeading Href="admin/site" />
+    <PageIntro Href="admin/site">메뉴(표시 · 이름 · 순서), 화면 제목 아래 설명과 안내 상자, 도움말 패널, 공지 배너, 첫 화면 문구를 고칩니다. 저장하면 바로 반영되고, '기본값'을 누르면 처음 문구로 돌아갑니다.</PageIntro>
+</div>
+
+@if (!Site.CanEdit)
+{
+    <section class="card"><p class="empty">DB에 연결되어 있지 않아 문구를 저장할 수 없습니다.</p></section>
+}
+else
+{
+    <div class="tabs">
+        @foreach (var (key, label) in Tabs)
+        {
+            <button type="button" class="tab @(_tab == key ? "on" : "")" @onclick="() => _tab = key">@label</button>
+        }
+    </div>
+
+    <p class="note">문구는 일반 텍스트입니다. <code>**두 별표**</code>로 감싸면 <b>굵게</b>, 줄바꿈은 그대로 보입니다. HTML 태그는 글자 그대로 보입니다. 바뀐 항목은 <span class="tag warn">수정됨</span>으로 표시합니다.</p>
+
+    @switch (_tab)
+    {
+        case "menu":
+            <section class="card">
+                <h2>메뉴 <small>표시 · 이름 · 모듈 안 순서 (작은 수가 위)</small></h2>
+                <div class="scroll-x">
+                    <table class="table site-menu">
+                        <thead><tr><th>모듈</th><th>주소</th><th>기본 이름</th><th>이름</th><th>표시</th><th>순서</th><th></th></tr></thead>
+                        <tbody>
+                            @foreach (var item in AppMenu.Items)
+                            {
+                                var k = SiteContent.KeyOf(item.Href);
+                                var row = _menu[k];
+                                var admin = item.Module == AppMenu.AdminModule;
+                                <tr>
+                                    <td class="nowrap">@item.Module</td>
+                                    <td><code>/@item.Href</code></td>
+                                    <td>@item.Title</td>
+                                    <td><input @bind="row.Title" maxlength="40" /></td>
+                                    <td><input type="checkbox" @bind="row.Visible" disabled="@admin" title="@(admin ? "관리자 메뉴는 숨길 수 없습니다" : "")" /></td>
+                                    <td><input type="number" class="num-input" @bind="row.Order" min="1" max="99" /></td>
+                                    <td class="nowrap">
+                                        @if (IsMenuChanged(k)) { <span class="tag warn">수정됨</span> }
+                                        <button class="btn small primary" @onclick="() => SaveMenu(item)">저장</button>
+                                        <button class="btn small" @onclick="() => ResetMenu(item)">기본값</button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+            break;
+
+        case "page":
+            <section class="card">
+                <h2>화면 문구 <small>제목 아래 설명 · 안내 상자</small></h2>
+                <label class="field">
+                    <span>화면</span>
+                    <select @bind="_pageKey" @bind:after="LoadPage">
+                        @foreach (var (k, title) in PageChoices)
+                        {
+                            <option value="@k">@title (@("/" + (k == SiteContent.HomeKey ? "" : k)))</option>
+                        }
+                    </select>
+                </label>
+                @if (_pageKey == SiteContent.HomeKey)
+                {
+                    <p class="note">첫 화면은 '첫 화면' 탭에서 큰 문구를 고치고, 여기서는 안내 상자만 넣을 수 있습니다.</p>
+                }
+                else
+                {
+                    <div class="field">
+                        <span>제목 아래 설명 @Changed($"page.{_pageKey}.sub")</span>
+                        <div class="default-text"><b>기본값</b> @SiteContent.Render(PageDefaults.Sub.GetValueOrDefault(_pageKey, ""))</div>
+                        <textarea @bind="_pageSub" rows="4" placeholder="비워 두면 기본값을 씁니다"></textarea>
+                    </div>
+                }
+                <div class="field">
+                    <span>안내 상자 @Changed($"page.{_pageKey}.note") <small class="muted">설명 아래 강조 상자 (기본값 없음, 비우면 안 보임)</small></span>
+                    <textarea @bind="_pageNote" rows="3" placeholder="예: **12/10(수) 02:00~04:00** 점검으로 계획 확정이 잠시 멈춥니다."></textarea>
+                </div>
+                <div class="form-actions">
+                    <button class="btn primary" @onclick="SavePage">저장</button>
+                    <button class="btn" @onclick="ResetPage">기본값으로</button>
+                    <a class="btn" href="@(_pageKey == SiteContent.HomeKey ? "" : _pageKey)" target="_blank">화면 열기 ↗</a>
+                </div>
+            </section>
+            break;
+
+        case "help":
+            <section class="card">
+                <h2>도움말 패널 <small>오른쪽 '도움말'에 나오는 설명 · 볼 것 · 용어</small></h2>
+                <label class="field">
+                    <span>화면</span>
+                    <select @bind="_helpKey" @bind:after="LoadHelp">
+                        @foreach (var item in AppMenu.Items)
+                        {
+                            <option value="@SiteContent.KeyOf(item.Href)">@item.Module › @item.Title</option>
+                        }
+                    </select>
+                </label>
+                @if (HelpDefault is { } d)
+                {
+                    <div class="field">
+                        <span>설명 @Changed($"help.{_helpKey}.text")</span>
+                        <div class="default-text"><b>기본값</b> @d.Help</div>
+                        <textarea @bind="_helpText" rows="3" placeholder="비워 두면 기본값을 씁니다"></textarea>
+                    </div>
+                    <div class="field">
+                        <span>이 화면에서 볼 것 @Changed($"help.{_helpKey}.tips") <small class="muted">한 줄에 하나</small></span>
+                        <div class="default-text pre"><b>기본값</b>
+@string.Join("\n", d.Tips)</div>
+                        <textarea @bind="_helpTips" rows="5" placeholder="비워 두면 기본값을 씁니다"></textarea>
+                    </div>
+                    <div class="field">
+                        <span>용어 @Changed($"help.{_helpKey}.terms") <small class="muted">한 줄에 "용어 | 뜻"</small></span>
+                        <div class="default-text pre"><b>기본값</b>
+@SiteContent.FormatTerms(d.Terms)</div>
+                        <textarea @bind="_helpTerms" rows="4" placeholder="비워 두면 기본값을 씁니다"></textarea>
+                    </div>
+                    <div class="form-actions">
+                        <button class="btn primary" @onclick="SaveHelp">저장</button>
+                        <button class="btn" @onclick="ResetHelp">기본값으로</button>
+                    </div>
+                }
+            </section>
+            break;
+
+        case "notice":
+            <section class="card">
+                <h2>공지 배너 <small>모든 화면 위쪽에 보이는 알림</small></h2>
+                <div class="field">
+                    <span>문구 @Changed("notice.text") <small class="muted">비우면 배너를 내립니다</small></span>
+                    <textarea @bind="_noticeText" rows="3" placeholder="예: 12/10(수) 02:00~04:00 서버 점검이 있습니다."></textarea>
+                </div>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>종류</span>
+                        <select @bind="_noticeKind"><option value="info">안내 (파랑)</option><option value="warn">주의 (주황)</option></select>
+                    </label>
+                    <label class="field"><span>시작일 <small class="muted">비우면 바로</small></span><input type="date" @bind="_noticeFrom" /></label>
+                    <label class="field"><span>종료일 <small class="muted">비우면 계속</small></span><input type="date" @bind="_noticeTo" /></label>
+                </div>
+                @if (!string.IsNullOrWhiteSpace(_noticeText))
+                {
+                    <p class="note">미리 보기</p>
+                    <div class="notice-banner notice-@_noticeKind">@SiteContent.Render(_noticeText)</div>
+                }
+                <div class="form-actions">
+                    <button class="btn primary" @onclick="SaveNotice">저장</button>
+                    <button class="btn" @onclick="ClearNotice">배너 내리기</button>
+                </div>
+            </section>
+            break;
+
+        case "welcome":
+            <section class="card">
+                <h2>첫 화면 <small>APSFlow 로고 아래 문구</small></h2>
+                <div class="field">
+                    <span>큰 문구 @Changed("welcome.tagline")</span>
+                    <div class="default-text"><b>기본값</b> @SiteContent.WelcomeTagline</div>
+                    <input @bind="_tagline" maxlength="80" placeholder="비워 두면 기본값을 씁니다" />
+                </div>
+                <div class="field">
+                    <span>작은 문구 @Changed("welcome.sub")</span>
+                    <div class="default-text"><b>기본값</b> @SiteContent.WelcomeSub</div>
+                    <input @bind="_welcomeSub" maxlength="120" placeholder="비워 두면 기본값을 씁니다" />
+                </div>
+                <div class="field">
+                    <span>안내 상자 @Changed("page.home.note") <small class="muted">문구 아래 강조 상자 (비우면 안 보임)</small></span>
+                    <textarea @bind="_homeNote" rows="3"></textarea>
+                </div>
+                <div class="form-actions">
+                    <button class="btn primary" @onclick="SaveWelcome">저장</button>
+                    <button class="btn" @onclick="ResetWelcome">기본값으로</button>
+                    <a class="btn" href="" target="_blank">첫 화면 열기 ↗</a>
+                </div>
+            </section>
+            break;
+    }
+}
+
+@code {
+    private static readonly (string, string)[] Tabs =
+        [("menu", "메뉴"), ("page", "화면 문구"), ("help", "도움말 패널"), ("notice", "공지 배너"), ("welcome", "첫 화면")];
+
+    private sealed class MenuRow
+    {
+        public string Title { get; set; } = "";
+        public bool Visible { get; set; } = true;
+        public int Order { get; set; }
+    }
+
+    private string _tab = "menu";
+    private Dictionary<string, MenuRow> _menu = [];
+    private string _pageKey = "simulation", _pageSub = "", _pageNote = "";
+    private string _helpKey = "simulation", _helpText = "", _helpTips = "", _helpTerms = "";
+    private string _noticeText = "", _noticeKind = "info";
+    private DateTime? _noticeFrom, _noticeTo;
+    private string _tagline = "", _welcomeSub = "", _homeNote = "";
+
+    /// <summary>화면 문구를 고칠 수 있는 화면 (PageIntro가 있는 화면 + 첫 화면).</summary>
+    private static IEnumerable<(string Key, string Title)> PageChoices =>
+        AppMenu.Items.Select(i => (Key: SiteContent.KeyOf(i.Href), i.Title))
+            .Where(x => x.Key == SiteContent.HomeKey || PageDefaults.Sub.ContainsKey(x.Key));
+
+    private MenuItem? HelpDefault => AppMenu.Items.FirstOrDefault(i => SiteContent.KeyOf(i.Href) == _helpKey);
+
+    protected override void OnInitialized()
+    {
+        LoadMenu();
+        LoadPage();
+        LoadHelp();
+        LoadNotice();
+        LoadWelcome();
+    }
+
+    private MarkupString Changed(string key) =>
+        Site.Get(key) is null ? new MarkupString("") : new MarkupString("<span class=\"tag warn\">수정됨</span>");
+
+    private bool IsMenuChanged(string k) =>
+        Site.Get($"menu.{k}.title") is not null || Site.Get($"menu.{k}.visible") is not null || Site.Get($"menu.{k}.order") is not null;
+
+    private void Save(string key, string? value, string? defaultValue) => Site.Set(key, value, defaultValue, User.MemberId);
+
+    private void Log(string target) => Svc.Members.Log(User.MemberId, "CONTENT", target);
+
+    private void Done(string what)
+    {
+        Toast.Show($"{what}을(를) 저장했습니다. 바로 반영됩니다.", ToastKind.Ok);
+    }
+
+    private void Fail(Exception ex) => Toast.Show($"저장하지 못했습니다: {ex.Message}", ToastKind.Bad);
+
+    // ───────── 메뉴 ─────────
+    private void LoadMenu()
+    {
+        _menu = AppMenu.Items.ToDictionary(i => SiteContent.KeyOf(i.Href), i =>
+        {
+            var k = SiteContent.KeyOf(i.Href);
+            return new MenuRow
+            {
+                Title = Site.Get($"menu.{k}.title") ?? i.Title,
+                Visible = Site.Get($"menu.{k}.visible") != "N",
+                Order = int.TryParse(Site.Get($"menu.{k}.order"), out var o) ? o : SiteContent.DefaultOrder(i),
+            };
+        });
+    }
+
+    private void SaveMenu(MenuItem item)
+    {
+        var k = SiteContent.KeyOf(item.Href);
+        var row = _menu[k];
+        try
+        {
+            if (string.IsNullOrWhiteSpace(row.Title)) row.Title = item.Title;
+            Save($"menu.{k}.title", row.Title.Trim(), item.Title);
+            Save($"menu.{k}.visible", row.Visible || item.Module == AppMenu.AdminModule ? "Y" : "N", "Y");
+            Save($"menu.{k}.order", Math.Clamp(row.Order, 1, 99).ToString(), SiteContent.DefaultOrder(item).ToString());
+            Log($"menu.{k}");
+            LoadMenu();
+            Done($"메뉴 '{row.Title}'");
+        }
+        catch (Exception ex) { Fail(ex); }
+    }
+
+    private void ResetMenu(MenuItem item)
+    {
+        var k = SiteContent.KeyOf(item.Href);
+        try
+        {
+            Site.Reset($"menu.{k}", prefix: true);
+            Log($"menu.{k} 기본값");
+            LoadMenu();
+            Toast.Show($"메뉴 '{item.Title}'을(를) 기본값으로 되돌렸습니다.", ToastKind.Ok);
+        }
+        catch (Exception ex) { Fail(ex); }
+    }
+
+    // ───────── 화면 문구 ─────────
+    private void LoadPage()
+    {
+        _pageSub = Site.Get($"page.{_pageKey}.sub") ?? "";
+        _pageNote = Site.Get($"page.{_pageKey}.note") ?? "";
+    }
+
+    private void SavePage()
+    {
+        try
+        {
+            if (_pageKey != SiteContent.HomeKey)
+                Save($"page.{_pageKey}.sub", _pageSub, PageDefaults.Sub.GetValueOrDefault(_pageKey));
+            Save($"page.{_pageKey}.note", _pageNote, null);
+            Log($"page.{_pageKey}");
+            LoadPage();
+            Done("화면 문구");
+        }
+        catch (Exception ex) { Fail(ex); }
+    }
+
+    private void ResetPage()
+    {
+        try
+        {
+            Site.Reset($"page.{_pageKey}", prefix: true);
+            Log($"page.{_pageKey} 기본값");
+            LoadPage();
+            Toast.Show("화면 문구를 기본값으로 되돌렸습니다.", ToastKind.Ok);
+        }
+        catch (Exception ex) { Fail(ex); }
+    }
+
+    // ───────── 도움말 ─────────
+    private void LoadHelp()
+    {
+        _helpText = Site.Get($"help.{_helpKey}.text") ?? "";
+        _helpTips = Site.Get($"help.{_helpKey}.tips") ?? "";
+        _helpTerms = Site.Get($"help.{_helpKey}.terms") ?? "";
+    }
+
+    private void SaveHelp()
+    {
+        if (HelpDefault is not { } d) return;
+        try
+        {
+            Save($"help.{_helpKey}.text", _helpText, d.Help);
+            Save($"help.{_helpKey}.tips", _helpTips, string.Join("\n", d.Tips));
+            Save($"help.{_helpKey}.terms", _helpTerms, SiteContent.FormatTerms(d.Terms));
+            Log($"help.{_helpKey}");
+            LoadHelp();
+            Done("도움말");
+        }
+        catch (Exception ex) { Fail(ex); }
+    }
+
+    private void ResetHelp()
+    {
+        try
+        {
+            Site.Reset($"help.{_helpKey}", prefix: true);
+            Log($"help.{_helpKey} 기본값");
+            LoadHelp();
+            Toast.Show("도움말을 기본값으로 되돌렸습니다.", ToastKind.Ok);
+        }
+        catch (Exception ex) { Fail(ex); }
+    }
+
+    // ───────── 공지 ─────────
+    private void LoadNotice()
+    {
+        _noticeText = Site.Get("notice.text") ?? "";
+        _noticeKind = Site.Get("notice.kind") == "warn" ? "warn" : "info";
+        _noticeFrom = SiteContent.ParseDate(Site.Get("notice.from"));
+        _noticeTo = SiteContent.ParseDate(Site.Get("notice.to"));
+    }
+
+    private void SaveNotice()
+    {
+        if (_noticeFrom is { } f && _noticeTo is { } t && t < f)
+        {
+            Toast.Show("종료일이 시작일보다 앞설 수 없습니다.", ToastKind.Bad);
+            return;
+        }
+        try
+        {
+            Save("notice.text", _noticeText, null);
+            Save("notice.kind", _noticeKind, "info");
+            Save("notice.from", _noticeFrom?.ToString("yyyy-MM-dd"), null);
+            Save("notice.to", _noticeTo?.ToString("yyyy-MM-dd"), null);
+            Log("notice");
+            LoadNotice();
+            Done("공지 배너");
+        }
+        catch (Exception ex) { Fail(ex); }
+    }
+
+    private void ClearNotice()
+    {
+        try
+        {
+            Site.Reset("notice", prefix: true);
+            Log("notice 내림");
+            LoadNotice();
+            Toast.Show("공지 배너를 내렸습니다.", ToastKind.Ok);
+        }
+        catch (Exception ex) { Fail(ex); }
+    }
+
+    // ───────── 첫 화면 ─────────
+    private void LoadWelcome()
+    {
+        _tagline = Site.Get("welcome.tagline") ?? "";
+        _welcomeSub = Site.Get("welcome.sub") ?? "";
+        _homeNote = Site.Get("page.home.note") ?? "";
+    }
+
+    private void SaveWelcome()
+    {
+        try
+        {
+            Save("welcome.tagline", _tagline, SiteContent.WelcomeTagline);
+            Save("welcome.sub", _welcomeSub, SiteContent.WelcomeSub);
+            Save("page.home.note", _homeNote, null);
+            Log("welcome");
+            LoadWelcome();
+            Done("첫 화면 문구");
+        }
+        catch (Exception ex) { Fail(ex); }
+    }
+
+    private void ResetWelcome()
+    {
+        try
+        {
+            Site.Reset("welcome", prefix: true);
+            Site.Reset("page.home.note");
+            Log("welcome 기본값");
+            LoadWelcome();
+            Toast.Show("첫 화면 문구를 기본값으로 되돌렸습니다.", ToastKind.Ok);
+        }
+        catch (Exception ex) { Fail(ex); }
+    }
+}

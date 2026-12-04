@@ -1,0 +1,46 @@
+@* 로그인 버튼, 또는 로그인한 뒤의 인사 문구와 로그아웃 버튼 (상단 바 · 왼쪽 메뉴 두 곳에서 쓴다) *@
+@inject CurrentUser User
+@inject SignInTickets Tickets
+@inject NavigationManager Nav
+
+<div class="account-box @Class">
+    @if (User.IsSignedIn)
+    {
+        <a class="account-hello" href="account" title="내 정보">안녕하세요, <b>@User.Name</b>님.</a>
+        <button type="button" class="btn-account" @onclick="() => _confirm = true"><Icon Name="logout" Size="15" />로그아웃</button>
+    }
+    else
+    {
+        <button type="button" class="btn-account btn-login" @onclick="GoLogin"><Icon Name="login" Size="15" />로그인</button>
+    }
+</div>
+
+@if (_confirm)
+{
+    <DetailModal Title="로그아웃" OnClose="() => _confirm = false">
+        <p class="modal-text">로그아웃 하시겠습니까?</p>
+        <div class="modal-actions">
+            <button type="button" class="btn" @onclick="() => _confirm = false">취소</button>
+            <button type="button" class="btn primary" @onclick="SignOut">로그아웃</button>
+        </div>
+    </DetailModal>
+}
+
+@code {
+    [Parameter] public string? Class { get; set; }
+
+    private bool _confirm;
+
+    /// <summary>로그인 뒤 지금 화면으로 돌아오게 한다.</summary>
+    private void GoLogin()
+    {
+        var path = "/" + Nav.ToBaseRelativePath(Nav.Uri);
+        Nav.NavigateTo(path is "/" or "/login" ? "login" : $"login?returnUrl={Uri.EscapeDataString(path)}");
+    }
+
+    private void SignOut()
+    {
+        var ticket = Tickets.Issue(null);
+        Nav.NavigateTo($"account/signout?ticket={ticket}", forceLoad: true);
+    }
+}

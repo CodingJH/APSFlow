@@ -1,14 +1,19 @@
 @page "/"
 @page "/welcome"
 @inject SimulationService Sim
+@inject SiteContent Site
 
 <PageTitle>APSFlow · 반도체 Fab 계획 · 스케줄링(APS) 시뮬레이터</PageTitle>
 
 <div class="welcome">
     <header class="wl-hero">
         <h1 class="wl-logo">APS<span>Flow</span></h1>
-        <p class="wl-tagline">주문에서 생산까지, 흐름을 계획합니다</p>
-        <p class="wl-sub">반도체 Fab 계획 · 스케줄링 시뮬레이터 (Advanced Planning &amp; Scheduling)</p>
+        <p class="wl-tagline">@SiteContent.Render(Site.Get("welcome.tagline") ?? SiteContent.WelcomeTagline)</p>
+        <p class="wl-sub">@SiteContent.Render(Site.Get("welcome.sub") ?? SiteContent.WelcomeSub)</p>
+        @if (Site.Get("page.home.note") is { Length: > 0 } note)
+        {
+            <div class="page-note">@SiteContent.Render(note)</div>
+        }
     </header>
 
     <section class="wl-video">

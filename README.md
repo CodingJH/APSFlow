@@ -54,7 +54,7 @@
 - **작업 계획**: 설비별 Lot 처리 순서와 시각 (Gantt)
 - **생산 계획**: 구간(2/4/8시간)별 투입 · 산출 · 재공(WIP), 장비 그룹별 진행량(Move)
 - **납기 약속**: ERP 수주별 · Lot별 예상 완료 시각 vs 납기 (여유시간 / 지연)
-- **계획 확정 · MES 전송**: 채택한 계획을 실행 이력에 저장하고 작업 지시 배포를 연계 이력에 기록
+- **계획 확정 · MES 전송**: 채택한 계획을 실행 이력에 저장하고 작업 지시 배포를 연계 이력에 기록 (승인된 회원만, 자기 데이터 공간에)
 
 ### 5. What-if 플랫폼
 기준 정보는 그대로 두고, 바꾼 내용을 적용한 새 모델로 시뮬레이션합니다.
@@ -76,7 +76,8 @@
 - **기준 정보 Health Check**: 실행 전에 참조 오류, 지킬 수 없는 Q-time · 납기, 셋업 설정 누락, 공정 시간 이상치, Capacity 부족을 찾아 수정 방법 제안 (오류 예시 데이터로 시연 가능)
 
 ### 8. 화면 구성
-- 업무 모듈별 메뉴: **시작하기**(환영합니다, 5분 투어, 업무 활용, 원클릭 데모, 사용자 가이드 — 구분선으로 업무 메뉴와 분리) · **데이터**(ERP·MES 연계, 기준 정보, 데이터 점검) · **계획**(Capacity 점검, 대시보드, 작업 계획) · **분석**(규칙 비교, 지연 원인) · **What-if** · **이력**(실행 이력) · **고객지원**(문의) · **개발자**(APSFlow 개발 명세, APSFlow DES, 오픈소스 사용 내역 — 구분선으로 고객지원과 분리)
+- 업무 모듈별 메뉴: **시작하기**(환영합니다, 5분 투어, 업무 활용, 원클릭 데모, 사용자 가이드 — 구분선으로 업무 메뉴와 분리) · **데이터**(ERP·MES 연계, 기준 정보, 데이터 점검) · **계획**(Capacity 점검, 대시보드, 작업 계획) · **분석**(규칙 비교, 지연 원인) · **What-if** · **이력**(실행 이력) · **고객지원**(문의) · **개발자**(APSFlow 개발 명세, APSFlow DES, 오픈소스 사용 내역 — 구분선으로 고객지원과 분리) · **관리자**(회원가입 관리, 문의 내역 관리, 홈페이지 관리 — 관리자로 로그인했을 때만 보임)
+- 상단 바(도움말 왼쪽)와 왼쪽 메뉴(검색창 아래)에 **로그인** 버튼, 로그인 후에는 "안녕하세요, ○○님."과 로그아웃(확인 팝업)
 - 시간 표시: 시점은 실제 날짜·시각(12/01 14:30), 기간은 단위를 붙여(3시간 20분), KPI는 시간 단위
 - 오른쪽 **화면 도움말 패널**: 지금 화면의 설명, 볼 것, 용어, 함께 볼 메뉴. 메뉴 검색(예: "PM", "지연")
 - **모바일 우선 반응형**: 휴대폰 → 태블릿 → PC 순으로 확장. 좁은 화면에서는 ☰ 메뉴 서랍, 막대·카드를 누르면 상세 팝업
@@ -87,6 +88,8 @@
 - **사용자 가이드**: 화면 구성, 메뉴별 사용법, APS 업무 흐름에 따른 사용 순서를 담은 설명서 (웹 화면 + [PDF](src/APSFlow.Web/wwwroot/guide/APSFlow-User-Guide.pdf))
 - **오픈소스 사용 내역**: 사용한 오픈소스와 라이선스 고지
 - **APSFlow 개발 명세**: Architecture, DB ERD, Front-End Logic · UI Component, Back-End Logic, 품질 · 운영 (웹 화면 + [PDF](src/APSFlow.Web/wwwroot/dev/APSFlow-Dev-Spec.pdf))
+- **회원 · 로그인**: 아이디(이메일) · 비밀번호 로그인, 회원가입(기업회원: 사업자등록번호 · 상호 · 대표자 · 연락처 + 담당자 / 개인회원: 성함 · 소속 · 연락처, 서비스 이용약관 · 개인정보 수집 이용 · 처리방침 필수 동의, **관리자 승인 후 로그인**), 아이디 찾기 · 비밀번호 재설정 요청(관리자가 임시 비밀번호 발급 → 첫 로그인 때 변경). 조회는 누구나, 승인된 회원은 **자기 데이터 공간**(공개 데이터 복사본)에서 계획을 확정하고 이력을 쌓음
+- **관리자 메뉴**: 회원가입 관리(승인 · 거절 · 정지 · 관리자 지정 · 임시 비밀번호), 문의 내역 관리(처리 상태 · 메모), 홈페이지 관리(메뉴 표시 · 이름 · 순서, 화면 설명 · 안내 상자, 도움말, 공지 배너, 첫 화면 문구 — 항목마다 기본값 복원)
 - **APSFlow DES**: 계획 엔진인 이산 사건 시뮬레이션(DES) 해설 — 개념, Time Horizon · Rolling 재계획, APS 업무와의 연결, 엔진 소스(사건 정의 · 사건 큐 · 메인 루프 · 디스패칭 · 고장 건너뛰기 · 배치 장비 · Frozen 구간), 디스패칭 요인과 결정 사유, KPI · CT 구성(X-factor) · Little의 법칙 · SEMI E10, 시뮬레이션 기반 의사결정, 불변 조건 검증, 모델링 가정과 한계, 용어 — 13장 · 그림 11개, 숫자는 지금 데이터로 계산
 
 ## 결과 (운영 데이터: 장비 19대, 제품 4종, 수주 16건 → 58 Lot 중 재공 35, 긴급 4)
@@ -170,7 +173,7 @@ flowchart TB
     end
     subgraph Data["데이터 계층 (APSFlow.Data)"]
         Repo["Repository (ADO.NET)"]
-        DB[("Oracle<br/>기준 정보 · ERP·MES 연계 · 확정 계획")]
+        DB[("Oracle<br/>기준 정보 · ERP·MES 연계 · 확정 계획<br/>회원 · 화면 문구 (회원별 데이터 공간)")]
     end
     ERP -- 수주 --> DB
     MES -- 재공 · 설비 --> DB
@@ -186,6 +189,8 @@ flowchart TB
 
 - 엔진은 DB와 UI를 모르도록 분리해서, 같은 엔진을 웹 · WinForms · 콘솔에서 재사용합니다.
 - 새 디스패칭 기준은 `IDispatchFactor`(요인) 또는 `IDispatchRule`(규칙)만 구현하면 엔진 수정 없이 추가됩니다.
+- 업무 테이블은 모두 `TENANT_ID`(데이터 공간)로 나뉩니다. 손님은 공개 데이터(`PUBLIC`)를, 승인된 회원은 승인 때 복사된 자기 공간(`M{회원번호}`)을 씁니다.
+- 로그인은 쿠키 인증(HttpOnly, 8시간), 비밀번호는 PBKDF2-SHA512(21만 회, salt)로 해시만 저장, 5회 실패 시 15분 잠금. 관리자 화면은 서버에서 권한을 검사합니다.
 - What-if 시나리오는 기준 모델을 바꾸지 않고 **변경을 적용한 새 모델**을 만들어 실행합니다 (기준 정보와 시나리오 분리).
 
 ## 구조
@@ -201,12 +206,12 @@ src/
 │  ├─ Analysis           # 지연 원인(DelayAnalysis), Capacity(RCCP), 기준 정보 Health Check
 │  ├─ Enterprise         # ERP·MES 업무 데이터 (품목, 수주, Lot-수주 연결, 연계 이력)
 │  └─ Samples            # OperatingFab(운영 데이터), SampleFab(테스트용 소형 공장)
-├─ APSFlow.Data          # Oracle 스키마(+마이그레이션), 기준 정보 · 연계 · 결과 Repository
-├─ APSFlow.Web           # Blazor Server (모듈별 메뉴 + 도움말 패널, 화면 15개, 사용자 가이드 · 개발 명세 · 문의 · 오픈소스)
+├─ APSFlow.Data          # Oracle 스키마(+마이그레이션), 기준 정보 · 연계 · 결과 · 회원 · 화면 문구 Repository, 비밀번호 해시
+├─ APSFlow.Web           # Blazor Server (모듈별 메뉴 + 도움말 패널, 회원 · 로그인 · 관리자 메뉴, 사용자 가이드 · 개발 명세 · 문의 · 오픈소스)
 ├─ APSFlow.WinForms      # 데스크톱 UI
-└─ APSFlow.ConsoleRunner # 콘솔 실행기 (규칙 비교, init-db · migrate · seed)
+└─ APSFlow.ConsoleRunner # 콘솔 실행기 (규칙 비교, init-db · migrate · seed · admin · members)
 tests/
-└─ APSFlow.Engine.Tests  # xUnit 121개 (엔진, 가중합 규칙, What-if, 입력 제한, 운영 데이터·재공·돌발 대응, 설비 정지, 분석, 문의 입력 검증, Oracle 통합)
+└─ APSFlow.Engine.Tests  # xUnit 167개 (엔진, 가중합 규칙, What-if, 입력 제한, 운영 데이터·재공·돌발 대응, 설비 정지, 분석, 문의 · 회원 입력 검증, 비밀번호 해시, Oracle 통합)
 ```
 
 ## 실행 방법
@@ -256,7 +261,10 @@ $env:Smtp__Host = "smtp.example.com"; $env:Smtp__User = "<계정>"; $env:Smtp__P
    dotnet run --project src/APSFlow.ConsoleRunner -- seed      # 스키마 최신화 + 기준 정보·ERP·MES 연계 데이터만 교체 (이력·문의 유지)
    dotnet run --project src/APSFlow.ConsoleRunner -- db-run    # DB 데이터로 실행 후 결과 저장
    dotnet run --project src/APSFlow.ConsoleRunner -- runs      # 실행 이력 조회
+   dotnet run --project src/APSFlow.ConsoleRunner -- admin <이메일>   # 관리자 계정 생성 · 지정 (비밀번호는 콘솔에서 가려서 입력)
+   dotnet run --project src/APSFlow.ConsoleRunner -- members   # 회원 목록
    ```
+   기존 DB에 처음 `migrate`를 실행하면 업무 테이블을 `*_BAK`으로 백업한 뒤 데이터 공간(TENANT_ID) 구조로 바꾸고, 기존 데이터를 공개 공간(PUBLIC)으로 옮깁니다. 끝나면 테이블별 백업 · 공개 건수를 보여 줍니다.
 4. (선택) DB 통합 테스트용 스키마: 테스트는 서비스 데이터를 덮어쓰지 않도록 **별도 계정 `apsflow_test`** 에만 접속합니다.
    ```powershell
    sqlplus system@localhost:1521/FREEPDB1 @tools/create-test-schema.sql   # 비밀번호는 실행 중 입력
@@ -291,4 +299,5 @@ C# · .NET 10 · ASP.NET Core Blazor Server · WinForms · Oracle AI Database 26
 - [x] ERP·MES 연계 (수주, 재공 위치, 설비 이벤트, 연계 이력, 계획 확정 · 작업 지시), 수주별 납기 약속, 돌발 상황 대응, 개발 명세(Architecture · ERD · Front-End · Back-End)
 - [x] 도메인 공개 (Cloudflare Tunnel → 운영 PC)
 - [x] 배치 장비(Furnace: 같은 레시피 묶음, 최소 배치 대기), Frozen 구간(확정 계획 고정 재계획) + 계획 변경량(Nervousness)
+- [x] 회원 · 로그인(기업 · 개인, 관리자 승인), 회원별 데이터 공간, 관리자 메뉴(회원가입 · 문의 · 홈페이지 관리)
 - [ ] 클라우드 VM 배포, SMTP 메일 연동

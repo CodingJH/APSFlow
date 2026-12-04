@@ -1,0 +1,28 @@
+@* 화면 제목 아래 설명. 홈페이지 관리(화면 문구)에서 바꾼 문구가 있으면 그것을, 없으면 이 화면에 적힌 기본 문구를 보여 준다.
+   안내 상자(page.{href}.note)는 기본값이 없고, 관리자가 문구를 넣었을 때만 보인다. *@
+@implements IDisposable
+@inject SiteContent Site
+
+@if (Site.Get($"page.{SiteContent.KeyOf(Href)}.sub") is { } text)
+{
+    <p class="@Class">@SiteContent.Render(text)</p>
+}
+else
+{
+    <p class="@Class">@ChildContent</p>
+}
+@if (Site.Get($"page.{SiteContent.KeyOf(Href)}.note") is { Length: > 0 } note)
+{
+    <div class="page-note" role="note">@SiteContent.Render(note)</div>
+}
+
+@code {
+    /// <summary>이 화면의 메뉴 Href (예: "compare", 첫 화면은 "").</summary>
+    [Parameter, EditorRequired] public string Href { get; set; } = "";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public string Class { get; set; } = "sub";
+
+    protected override void OnInitialized() => Site.Changed += OnChanged;
+    private void OnChanged() => InvokeAsync(StateHasChanged);
+    public void Dispose() => Site.Changed -= OnChanged;
+}

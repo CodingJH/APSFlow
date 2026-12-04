@@ -8,7 +8,7 @@ using APSFlow.Engine.Simulation;
 namespace APSFlow.Web.Services;
 
 /// <summary>
-/// 웹 화면이 쓰는 시뮬레이션 기능 모음 (앱 전체에서 하나만 생성).
+/// 웹 화면이 쓰는 시뮬레이션 기능 모음 (데이터 공간마다 하나: 공개 데이터 PUBLIC, 승인 회원별 M{번호}). <see cref="TenantRegistry"/>가 만든다.
 /// 기준 정보와 ERP·MES 연계 데이터는 DB 연결 정보가 있으면 Oracle에서, 없거나 실패하면 내장 운영 데이터를 쓴다.
 /// 연결 정보: 환경 변수 APSFLOW_ORACLE 또는 설정의 ConnectionStrings:Oracle.
 /// </summary>
@@ -26,11 +26,20 @@ public sealed class SimulationService
 
     private volatile Snapshot _snapshot = null!;
 
-    public SimulationService(IConfiguration config)
+    /// <param name="conn">Oracle 연결 문자열 (없으면 내장 데이터).</param>
+    /// <param name="tenant">데이터 공간.</param>
+    public SimulationService(string? conn, string tenant)
     {
-        _conn = Db.ConnectionStringFromEnvironment() ?? config.GetConnectionString("Oracle");
+        _conn = conn;
+        Tenant = tenant;
         Reload();
     }
+
+    /// <summary>이 인스턴스가 보는 데이터 공간.</summary>
+    public string Tenant { get; }
+
+    /// <summary>공개 데이터(손님 · 승인 전 회원이 보는 데모 데이터)인가.</summary>
+    public bool IsPublic => Tenant == Tenants.Public;
 
     public FabModel Fab => _snapshot.Fab;
     public EnterpriseData Enterprise => _snapshot.Enterprise;
@@ -77,7 +86,7 @@ public sealed class SimulationService
             return Builtin("내장 운영 데이터");
         try
         {
-            var repo = new FabRepository(_conn);
+            var repo = new FabRepository(_conn, Tenant);
             var fab = repo.Load();
             return fab.Lots.Count > 0 ? (fab, repo.LoadEnterprise(), "Oracle DB") : Builtin("내장 운영 데이터 (DB에 Lot 없음)");
         }
@@ -112,7 +121,7 @@ public sealed class SimulationService
             return cached;
         try
         {
-            var ops = new ResultRepository(_conn).LoadOperations(runId);
+            var ops = new ResultRepository(_conn, Tenant).LoadOperations(runId);
             _releasedOps = ops.Count == 0 ? null : (runId, ops);
         }
         catch
@@ -131,11 +140,13 @@ public sealed class SimulationService
     public long ReleasePlan(SimulationResult result)
     {
         var conn = _conn ?? throw new InvalidOperationException("DB 연결 정보가 없습니다.");
-        var runId = new ResultRepository(conn).Save(result);
+        if (IsPublic)
+            throw new InvalidOperationException("공개 데이터는 확정할 수 없습니다. 승인된 회원으로 로그인해 주세요.");
+        var runId = new ResultRepository(conn, Tenant).Save(result);
         _releasedOps = (runId, result.Operations.Select(o => new FrozenOperation(o.LotId, o.StepId, o.ToolId, o.Start)).ToList());
         var record = new InterfaceRecord(DateTime.Now, "MES", "OUT", "작업 지시(Dispatch List) 배포", result.Operations.Count, "OK",
             $"계획 #{runId} 확정 ({result.RuleName}) · 납기 준수 {result.OnTimeRate:P0}", runId);
-        var repo = new FabRepository(conn);
+        var repo = new FabRepository(conn, Tenant);
         repo.AddInterface(record);
         _snapshot = _snapshot with { Enterprise = repo.LoadEnterprise() };
         return runId;
@@ -144,7 +155,7 @@ public sealed class SimulationService
     /// <summary>가장 최근에 확정해 MES로 보낸 계획 (없으면 null).</summary>
     public InterfaceRecord? LastReleased => Enterprise.Interfaces.LastOrDefault(r => r.Direction == "OUT" && r.RefId is not null);
 
-    public List<RunSummary> ListRuns() => _conn is null ? [] : new ResultRepository(_conn).ListRuns();
+    public List<RunSummary> ListRuns() => _conn is null ? [] : new ResultRepository(_conn, Tenant).ListRuns();
 
     // 화면 표시용 도우미
     public string ColorOfRoute(string routeId) => RouteColors.GetValueOrDefault(routeId, "#888");

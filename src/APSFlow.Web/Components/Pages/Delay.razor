@@ -12,7 +12,7 @@
         </div>
         <label><input type="checkbox" @bind="_allLots" /> 전체 Lot 보기</label>
     </div>
-    <p class="sub">Cycle Time = 공정 + 셋업 + 대기 + 고장 정지. 대기를 장비 그룹별로 나눠 "어디서 기다리느라 늦었는지"를 찾고, Lot 이력으로 Step별 흐름을 확인합니다.</p>
+    <PageIntro Href="delay">Cycle Time = 공정 + 셋업 + 대기 + 고장 정지. 대기를 장비 그룹별로 나눠 "어디서 기다리느라 늦었는지"를 찾고, Lot 이력으로 Step별 흐름을 확인합니다.</PageIntro>
 </div>
 
 @if (_analysis is not null && _result is not null)

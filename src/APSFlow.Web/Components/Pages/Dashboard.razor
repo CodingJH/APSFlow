@@ -15,7 +15,7 @@
             <Dropdown TValue="int" Options="BucketOptions" AriaLabel="계획 구간" @bind-Value="_bucketHours" @bind-Value:after="Run" />
         </div>
     </div>
-    <p class="sub">ERP 수주와 MES 재공·설비 상태를 받아, 한 번의 시뮬레이션으로 <b>작업 계획</b>(설비별 Lot 순서)과 <b>생산 계획</b>(구간별 투입·산출·재공), <b>납기 약속</b>(수주·Lot별 예상 완료)을 함께 만듭니다. 계획과 작업 일정이 같은 모델에서 나오므로 서로 어긋나지 않습니다.</p>
+    <PageIntro Href="dashboard">ERP 수주와 MES 재공·설비 상태를 받아, 한 번의 시뮬레이션으로 <b>작업 계획</b>(설비별 Lot 순서)과 <b>생산 계획</b>(구간별 투입·산출·재공), <b>납기 약속</b>(수주·Lot별 예상 완료)을 함께 만듭니다. 계획과 작업 일정이 같은 모델에서 나오므로 서로 어긋나지 않습니다.</PageIntro>
     <p class="plan-stamp">계획 시작 <b>@Sim.Enterprise.PlanStart.ToString("yyyy-MM-dd HH:mm")</b> · 데이터 @Sim.DataSource (@Sim.LoadedAt.ToString("HH:mm") 읽음)@if (Sim.LastReleased is { } rel) { <text> · 최근 확정 계획 <b>#@rel.RefId</b> (@rel.At.ToString("MM'/'dd HH:mm"))</text> }</p>
 </div>
 
