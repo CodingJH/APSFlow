@@ -1047,18 +1047,19 @@ input.short { width: 72px; }
 .account-hello { color: inherit; text-decoration: none; font-size: var(--fs-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .account-hello:hover { text-decoration: underline; }
 .btn-account {
-    display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 0 12px; border-radius: 8px;
+    display: inline-flex; align-items: center; gap: 5px; line-height: 1; min-height: 36px; padding: 0 12px; border-radius: 8px;
     font-size: var(--fs-sm); white-space: nowrap; cursor: pointer; text-decoration: none; background: none;
 }
+.btn-account .icon, .help-toggle .icon { display: block; }
 .account-top { margin-left: auto; color: #c6d0dd; }
 .account-top + .help-toggle { margin-left: 0; }
 .account-top .btn-account { border: 1px solid #3a475a; color: #c6d0dd; }
 .account-top .btn-account:hover { border-color: #5a6b82; color: #fff; }
-.account-top .btn-login { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.account-top .btn-login { background: var(--accent); border-color: var(--accent); color: #fff; }
 .account-top .account-hello { display: none; max-width: 220px; }
 .account-side { justify-content: space-between; padding: 8px 10px; margin: -4px 0 12px; border: 1px solid var(--line); border-radius: 8px; background: #f7f9fb; }
 .account-side .btn-account { border: 1px solid var(--line); background: #fff; color: var(--text); min-height: 32px; padding: 0 10px; font-size: var(--fs-xs); }
-.account-side .btn-login { flex: 1; justify-content: center; background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; min-height: 36px; font-size: var(--fs-sm); }
+.account-side .btn-login { flex: 1; justify-content: center; background: var(--accent); border-color: var(--accent); color: #fff; min-height: 36px; font-size: var(--fs-sm); }
 .account-side:has(.btn-login) { padding: 0; border: 0; background: none; }
 @media (min-width: 768px) {
     .account-top .account-hello { display: inline; }
