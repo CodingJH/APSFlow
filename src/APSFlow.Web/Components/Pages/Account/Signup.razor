@@ -1,6 +1,8 @@
 @page "/signup"
 @layout AuthLayout
 @inject MemberService Members
+@inject LoginPrefill Prefill
+@inject NavigationManager Nav
 
 <PageTitle>회원가입 · APSFlow</PageTitle>
 
@@ -16,9 +18,12 @@
         <div class="done-card">
             <div class="done-icon">✓</div>
             <h2>가입 신청이 접수되었습니다</h2>
-            <p>아이디 <b>@_doneEmail</b></p>
-            <p class="auth-msg">관리자가 신청 내용을 확인 · 승인하면 로그인할 수 있습니다. 승인 전에 로그인하면 "확인 중" 안내가 나옵니다.</p>
-            <a class="btn primary" href="login">로그인 화면으로</a>
+            <p>아이디 : <b>@_doneEmail</b></p>
+            <p class="auth-msg">관리자 승인 후 로그인할 수 있습니다.</p>
+            <div class="done-actions">
+                <a class="btn" href=""><Icon Name="home" Size="16" />홈</a>
+                <button type="button" class="btn primary" @onclick="GoLogin"><Icon Name="login" Size="16" />로그인</button>
+            </div>
         </div>
     }
     else
@@ -104,7 +109,6 @@
                     @Err("password2")
                 </label>
             </div>
-            <p class="note">비밀번호는 HTTPS로 암호화되어 전송되고, 서버는 받자마자 복원할 수 없는 해시(PBKDF2-SHA512)로 바꿔 저장합니다. 운영자도 원래 비밀번호를 알 수 없습니다.</p>
 
             <h2 class="form-section">약관 동의</h2>
             <label class="consent all">
@@ -151,6 +155,13 @@
     private bool _age, _terms, _collect, _privacy, _busy;
     private string? _error;
     private string? _doneEmail;
+
+    /// <summary>로그인 화면으로 가면서 신청한 아이디를 아이디 칸에 넣어 둔다.</summary>
+    private void GoLogin()
+    {
+        if (_doneEmail is not null) Prefill.Set(_doneEmail);
+        Nav.NavigateTo("login");
+    }
     private Dictionary<string, string> _errors = [];
 
     private bool AllAgreed => _age && _terms && _collect && _privacy;

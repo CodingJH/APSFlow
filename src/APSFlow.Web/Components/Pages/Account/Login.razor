@@ -4,6 +4,7 @@
 @inject SignInTickets Tickets
 @inject CurrentUser User
 @inject NavigationManager Nav
+@inject LoginPrefill Prefill
 
 <PageTitle>로그인 · APSFlow</PageTitle>
 
@@ -20,8 +21,8 @@
         {
             <p class="auth-msg warn">요청한 화면은 관리자만 볼 수 있습니다.</p>
         }
-        <p class="auth-msg"><b>@User.Name</b>님(@User.Email)으로 로그인되어 있습니다.</p>
-        <a class="btn primary block" href="">처음으로</a>
+        <p class="auth-msg center"><b>@User.Name</b>님(@User.Email)으로 로그인되어 있습니다.</p>
+        <a class="btn block" href=""><Icon Name="home" Size="16" />홈</a>
     }
     else
     {
@@ -37,7 +38,7 @@
 
         <form class="auth-form" @onsubmit="Submit" @onsubmit:preventDefault>
             <label class="field">
-                <span>아이디 <small class="muted">이메일</small></span>
+                <span>아이디</span>
                 <input type="email" @bind="_email" @bind:event="oninput" maxlength="200" autocomplete="username" inputmode="email"
                        placeholder="name@example.com" required autofocus />
             </label>
@@ -51,7 +52,7 @@
                 <p class="form-error" role="alert">⚠ @_error</p>
             }
 
-            <button type="submit" class="btn primary block" disabled="@(_busy || !Members.Available)">@(_busy ? "확인 중…" : "로그인")</button>
+            <button type="submit" class="btn primary block btn-signin" disabled="@(_busy || !Members.Available)"><Icon Name="login" Size="16" />@(_busy ? "확인 중…" : "로그인")</button>
         </form>
 
         <nav class="auth-links">
@@ -59,7 +60,7 @@
             <span aria-hidden="true">|</span>
             <a href="account/find">아이디 · 비밀번호 찾기</a>
         </nav>
-        <p class="auth-note">회원가입은 관리자가 확인 · 승인한 뒤에 로그인할 수 있습니다. 조회 기능은 로그인 없이 이용할 수 있습니다.</p>
+        <p class="auth-note">회원가입 및 관리자 승인 후 로그인할 수 있습니다.<br />조회 기능은 로그인 없이 이용할 수 있습니다.</p>
     }
 </section>
 
@@ -71,6 +72,9 @@
     private string _password = "";
     private string? _error;
     private bool _busy;
+
+    // 회원가입을 마치고 '로그인'을 누르고 왔으면 신청한 아이디를 미리 넣어 둔다
+    protected override void OnInitialized() => _email = Prefill.Take() ?? _email;
 
     private async Task Submit()
     {

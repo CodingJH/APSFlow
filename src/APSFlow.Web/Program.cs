@@ -51,6 +51,7 @@ builder.Services.AddScoped(sp => sp.GetRequiredService<TenantRegistry>().Get(sp.
 builder.Services.AddSingleton<SupportService>();
 builder.Services.AddSingleton<HeavyRunGate>();
 builder.Services.AddScoped<ToastService>();
+builder.Services.AddScoped<LoginPrefill>();
 
 // 서버에서는 Caddy(리버스 프록시) 뒤에서 실행되므로, 원래 요청의 https/IP 정보를 헤더로 전달받는다.
 builder.Services.Configure<ForwardedHeadersOptions>(options =>

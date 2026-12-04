@@ -1073,7 +1073,10 @@ input.short { width: 72px; }
 .account-side .btn-account { appearance: none; gap: 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--text); min-height: 32px; padding: 0 8px; font-size: var(--fs-xs); text-align: start; }
 .account-side .btn-account .icon { color: var(--muted); }
 .account-side .btn-account:hover { background: #eef2f7; }
-.account-side .btn-login { flex: 1; justify-content: center; background: var(--accent); border-color: var(--accent); color: #fff; min-height: 36px; font-size: var(--fs-sm); }
+/* 로그인 버튼 : 상단 바 로그인 버튼과 같은 모양 (폭만 메뉴 너비에 맞춤) */
+.account-side .btn-login { flex: 1; justify-content: center; gap: 5px; border: 1px solid var(--accent); border-radius: 8px; background: var(--accent); color: #fff; min-height: 36px; padding: 0 12px; font-size: var(--fs-sm); }
+.account-side .btn-login .icon { color: inherit; }
+.account-side .btn-login:hover { background: var(--accent); filter: brightness(1.1); }
 .account-side:has(.btn-login) { padding: 0; border: 0; background: none; }
 @media (min-width: 768px) {
     .account-top .account-hello { display: inline; }
@@ -1099,6 +1102,7 @@ input.short { width: 72px; }
 .auth-form { display: flex; flex-direction: column; gap: 14px; }
 .auth-form .field input { min-height: 44px; }
 .auth-msg { font-size: var(--fs-sm); line-height: 1.6; color: #4b5563; margin: 0 0 14px; }
+.auth-msg.center { text-align: center; }
 .auth-msg.warn { color: #7a4a00; background: #fff6e6; border-radius: 8px; padding: 10px 12px; }
 .auth-msg.info { color: #1d3f73; background: #eef4fd; border-radius: 8px; padding: 10px 12px; }
 .auth-msg .icon { vertical-align: -2px; }
@@ -1106,6 +1110,7 @@ input.short { width: 72px; }
 .auth-links a { text-decoration: none; }
 .auth-links span { color: var(--line); }
 .auth-note { text-align: center; color: var(--muted); font-size: var(--fs-xs); line-height: 1.6; margin: 12px 0 0; }
+.btn.btn-signin { font-weight: 400; }
 .auth-result { margin-top: 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: #f7f9fb; font-size: var(--fs-sm); }
 .auth-result p { margin: 0 0 6px; color: var(--muted); }
 .auth-result ul { margin: 0; padding-left: 18px; }
@@ -1176,3 +1181,5 @@ input.short { width: 72px; }
 .err-links a .icon { color: var(--muted); }
 .err-hint { margin: 10px 0 0; font-size: var(--fs-xs); }
 .err-foot { margin: 14px 0 0; font-size: var(--fs-xs); }
+.done-actions { display: flex; justify-content: center; gap: 8px; }
+.done-actions .btn { min-width: 96px; }
