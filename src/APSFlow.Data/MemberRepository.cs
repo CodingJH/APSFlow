@@ -41,7 +41,7 @@ public enum LoginOutcome { Ok, Invalid, Locked, Pending, Rejected, Suspended }
 public sealed record AccountRequest(long Id, long MemberId, string Email, string Name, DateTime RequestedAt, string Status);
 
 /// <summary>관리자 조작 기록 1건.</summary>
-public sealed record AdminLogEntry(long Id, DateTime At, long? AdminId, string? AdminEmail, string Action, string? Target, string? Detail);
+public sealed record AdminLogEntry(long Id, DateTime At, long? AdminId, string? AdminEmail, string Action, string? Target, string? TargetEmail, string? Detail);
 
 /// <summary>회원 · 로그인 · 재설정 요청 · 관리자 기록을 DB와 주고받는다.</summary>
 public sealed class MemberRepository(string connectionString)
@@ -192,21 +192,28 @@ public sealed class MemberRepository(string connectionString)
     }
 
     /// <summary>회원 목록 (관리자 화면). status · type이 null이면 전체, keyword는 아이디 · 성함 · 상호에서 찾는다.</summary>
-    public List<Member> List(MemberStatus? status = null, MemberType? type = null, string? keyword = null)
+    /// <summary>회원 목록. 아이디 · 성함 · 소속(개인회원 소속 또는 기업회원 상호)은 각각 부분 일치로 거른다.</summary>
+    public List<Member> List(MemberStatus? status = null, MemberType? type = null, string? email = null, string? name = null, string? org = null, MemberRole? role = null)
     {
         using var c = Open();
         var where = new List<string>();
         var ps = new List<(string, object?)>();
+        if (role is { } ro) { where.Add("ROLE = :p_role"); ps.Add(("p_role", ro == MemberRole.Admin ? "ADMIN" : "USER")); }
         if (status is { } st) { where.Add("STATUS = :p_status"); ps.Add(("p_status", StatusCode(st))); }
         if (type is { } ty) { where.Add("MEMBER_TYPE = :p_type"); ps.Add(("p_type", ty == MemberType.Corp ? "CORP" : "PERSONAL")); }
-        if (!string.IsNullOrWhiteSpace(keyword))
+        if (!string.IsNullOrWhiteSpace(email)) { where.Add("LOWER(EMAIL) LIKE :p_email"); ps.Add(("p_email", Like(email))); }
+        if (!string.IsNullOrWhiteSpace(name)) { where.Add("LOWER(NAME) LIKE :p_name"); ps.Add(("p_name", Like(name))); }
+        if (!string.IsNullOrWhiteSpace(org))
         {
-            where.Add("(LOWER(EMAIL) LIKE :p_kw OR LOWER(NAME) LIKE :p_kw OR LOWER(COMPANY_NAME) LIKE :p_kw)");
-            ps.Add(("p_kw", "%" + keyword.Trim().ToLowerInvariant() + "%"));
+            where.Add("(LOWER(COMPANY_NAME) LIKE :p_org OR LOWER(AFFILIATION) LIKE :p_org2)");
+            ps.Add(("p_org", Like(org)));
+            ps.Add(("p_org2", Like(org)));
         }
         var sql = $"SELECT {Columns} FROM MEMBER" + (where.Count > 0 ? " WHERE " + string.Join(" AND ", where) : "") + " ORDER BY MEMBER_ID DESC";
         return Db.Query(c, sql, Map, ps.ToArray());
     }
+
+    private static string Like(string text) => "%" + text.Trim().ToLowerInvariant() + "%";
 
     /// <summary>상태별 회원 수.</summary>
     public Dictionary<MemberStatus, int> CountByStatus()
@@ -341,11 +348,12 @@ public sealed class MemberRepository(string connectionString)
     {
         using var c = Open();
         return Db.Query(c,
-            "SELECT L.LOG_ID, L.LOGGED_AT, L.ADMIN_ID, M.EMAIL, L.ACTION, L.TARGET, L.DETAIL FROM ADMIN_LOG L LEFT JOIN MEMBER M ON M.MEMBER_ID = L.ADMIN_ID " +
+            "SELECT L.LOG_ID, L.LOGGED_AT, L.ADMIN_ID, M.EMAIL, L.ACTION, L.TARGET, T.EMAIL AS TARGET_EMAIL, L.DETAIL FROM ADMIN_LOG L " +
+            "LEFT JOIN MEMBER M ON M.MEMBER_ID = L.ADMIN_ID LEFT JOIN MEMBER T ON L.TARGET = 'member:' || T.MEMBER_ID " +
             "ORDER BY L.LOG_ID DESC FETCH FIRST :p_max ROWS ONLY",
             r => new AdminLogEntry((long)r.GetDecimal(r.GetOrdinal("LOG_ID")), r.GetDateTime(r.GetOrdinal("LOGGED_AT")),
                 r.IsDBNull(r.GetOrdinal("ADMIN_ID")) ? null : (long)r.GetDecimal(r.GetOrdinal("ADMIN_ID")),
-                r.StrOrNull("EMAIL"), r.Str("ACTION"), r.StrOrNull("TARGET"), r.StrOrNull("DETAIL")),
+                r.StrOrNull("EMAIL"), r.Str("ACTION"), r.StrOrNull("TARGET"), r.StrOrNull("TARGET_EMAIL"), r.StrOrNull("DETAIL")),
             ("p_max", max));
     }
 

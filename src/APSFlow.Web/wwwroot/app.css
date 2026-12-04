@@ -1141,6 +1141,11 @@ input.short { width: 72px; }
 .kpis.compact { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
 .kpis.compact > .kpi:last-child:nth-child(odd) { grid-column: auto; }
 .search-input { min-width: 0; flex: 1 1 220px; max-width: 320px; }
+/* 검색 조건 칸 : 라벨을 테두리 왼쪽 위에 얹는다 */
+.filter-bar { display: flex; flex-wrap: wrap; gap: 14px 10px; margin: 14px 0 12px; }
+.ff { position: relative; flex: 1 1 150px; min-width: 0; }
+.ff > span { position: absolute; top: -8px; left: 8px; padding: 0 4px; background: #fff; color: var(--muted); font-size: var(--fs-xs); line-height: 16px; pointer-events: none; white-space: nowrap; }
+.ff input, .ff select { width: 100%; padding-top: 8px; }
 .table td.clip { max-width: 320px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .table tr.clickable { cursor: pointer; }
 .card.attention { border-color: #f0c98a; background: #fffbf3; }

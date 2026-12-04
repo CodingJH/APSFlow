@@ -5,20 +5,20 @@
 @inject ToastService Toast
 
 <div class="page-head">
-    <PageHeading Href="회원가입 관리" />
-    <PageIntro Href="회원가입 관리">회원가입을 신청한 기업회원 · 개인회원을 확인하고 승인 · 거절 · 정지합니다. 승인하면 공개 데이터를 복사해 회원 전용 데이터 공간을 만듭니다.</PageIntro>
+    <PageHeading Href="admin/members" />
+    <PageIntro Href="admin/members">회원가입을 신청한 기업회원 · 개인회원을 확인하고 승인 · 거절 · 정지합니다. 승인하면 공개 데이터를 복사해 회원 전용 데이터 공간을 만듭니다.</PageIntro>
 </div>
 
 <div class="kpis compact">
+    <button type="button" class="kpi kpi-button @(_status is null ? "on" : "")" @onclick="() => Filter(null)">
+        <span class="kpi-label">전체</span><b>@_counts.Values.Sum()</b>
+    </button>
     @foreach (var (status, label) in StatusLabels)
     {
         <button type="button" class="kpi kpi-button @(_status == status ? "on" : "")" @onclick="() => Filter(status)">
             <span class="kpi-label">@label</span><b>@_counts.GetValueOrDefault(status)</b>
         </button>
     }
-    <button type="button" class="kpi kpi-button @(_status is null ? "on" : "")" @onclick="() => Filter(null)">
-        <span class="kpi-label">전체</span><b>@_counts.Values.Sum()</b>
-    </button>
 </div>
 
 @if (_requests.Count > 0)
@@ -46,14 +46,46 @@
 }
 
 <section class="card">
-    <div class="toolbar">
-        <h2>회원 목록 <small>@(_members.Count)명</small></h2>
-        <div class="chips">
-            <button type="button" class="chip @(_type is null ? "on" : "")" @onclick="() => FilterType(null)">전체</button>
-            <button type="button" class="chip @(_type == MemberType.Corp ? "on" : "")" @onclick="() => FilterType(MemberType.Corp)">기업회원</button>
-            <button type="button" class="chip @(_type == MemberType.Personal ? "on" : "")" @onclick="() => FilterType(MemberType.Personal)">개인회원</button>
-        </div>
-        <input class="search-input" placeholder="아이디 · 성함 · 상호 검색" @bind="_keyword" @bind:event="oninput" @bind:after="Load" />
+    <h2>회원 목록 <small>@(_members.Count)명</small></h2>
+    <div class="filter-bar">
+        <label class="ff">
+            <span>구분</span>
+            <select @bind="TypeValue" @bind:after="Load">
+                <option value="">전체</option>
+                <option value="Corp">기업회원</option>
+                <option value="Personal">개인회원</option>
+            </select>
+        </label>
+        <label class="ff">
+            <span>아이디</span>
+            <input @bind="_email" @bind:event="oninput" @bind:after="Load" maxlength="200" />
+        </label>
+        <label class="ff">
+            <span>성함</span>
+            <input @bind="_name" @bind:event="oninput" @bind:after="Load" maxlength="100" />
+        </label>
+        <label class="ff">
+            <span>소속(상호(법인)명)</span>
+            <input @bind="_org" @bind:event="oninput" @bind:after="Load" maxlength="200" />
+        </label>
+        <label class="ff">
+            <span>상태</span>
+            <select @bind="StatusValue" @bind:after="Load">
+                <option value="">전체</option>
+                @foreach (var (status, label) in StatusLabels)
+                {
+                    <option value="@status">@label</option>
+                }
+            </select>
+        </label>
+        <label class="ff">
+            <span>권한</span>
+            <select @bind="RoleValue" @bind:after="Load">
+                <option value="">전체</option>
+                <option value="Admin">관리자</option>
+                <option value="User">일반</option>
+            </select>
+        </label>
     </div>
     @if (_members.Count == 0)
     {
@@ -63,19 +95,20 @@
     {
         <div class="scroll-x">
             <table class="table hover">
-                <thead><tr><th>번호</th><th>신청</th><th>구분</th><th>아이디</th><th>성함 / 상호</th><th>상태</th><th>권한</th><th>마지막 로그인</th></tr></thead>
+                <thead><tr><th>번호</th><th>신청</th><th>구분</th><th>아이디</th><th>성함</th><th>소속(상호(법인)명)</th><th>상태</th><th>권한</th><th>마지막 로그인</th></tr></thead>
                 <tbody>
                     @foreach (var m in _members)
                     {
                         <tr class="clickable" @onclick="() => _selected = m">
                             <td>@m.Id</td>
-                            <td class="nowrap">@m.CreatedAt.ToString("yyyy-MM-dd")</td>
+                            <td class="nowrap">@m.CreatedAt.ToString(TimeFormat)</td>
                             <td class="nowrap">@(m.Type == MemberType.Corp ? "기업" : "개인")</td>
                             <td>@m.Email</td>
-                            <td>@m.Name@(m.Type == MemberType.Corp ? $" / {m.CompanyName}" : $" / {m.Affiliation}")</td>
+                            <td>@Dash(m.Name)</td>
+                            <td>@Dash(m.Type == MemberType.Corp ? m.CompanyName : m.Affiliation)</td>
                             <td class="nowrap"><span class="tag @StatusClass(m.Status)">@StatusLabel(m.Status)</span></td>
                             <td class="nowrap">@(m.Role == MemberRole.Admin ? "관리자" : "일반")</td>
-                            <td class="nowrap">@(m.LastLoginAt?.ToString("MM'/'dd HH:mm") ?? "-")</td>
+                            <td class="nowrap">@(m.LastLoginAt?.ToString(TimeFormat) ?? "-")</td>
                         </tr>
                     }
                 </tbody>
@@ -85,7 +118,7 @@
 </section>
 
 <section class="card">
-    <h2>관리자 기록 <small>최근 30건</small></h2>
+    <h2>회원 관리 이력 <small>최근 30건</small></h2>
     @if (_log.Count == 0)
     {
         <p class="empty">기록이 없습니다.</p>
@@ -98,7 +131,7 @@
                 <tbody>
                     @foreach (var l in _log)
                     {
-                        <tr><td class="nowrap">@l.At.ToString("MM'/'dd HH:mm")</td><td>@(l.AdminEmail ?? "콘솔")</td><td>@ActionLabel(l.Action)</td><td>@l.Target</td><td>@l.Detail</td></tr>
+                        <tr><td class="nowrap">@l.At.ToString(TimeFormat)</td><td>@(l.AdminEmail ?? "콘솔")</td><td>@ActionLabel(l.Action)</td><td>@TargetLabel(l)</td><td>@Dash(l.Detail)</td></tr>
                     }
                 </tbody>
             </table>
@@ -170,9 +203,10 @@
     private static readonly (MemberStatus, string)[] StatusLabels =
         [(MemberStatus.Pending, "승인 대기"), (MemberStatus.Approved, "승인"), (MemberStatus.Rejected, "거절"), (MemberStatus.Suspended, "정지")];
 
-    private MemberStatus? _status = MemberStatus.Pending;
+    private MemberStatus? _status;
     private MemberType? _type;
-    private string _keyword = "";
+    private MemberRole? _role;
+    private string _email = "", _name = "", _org = "";
     private List<Member> _members = [];
     private Dictionary<MemberStatus, int> _counts = [];
     private List<AccountRequest> _requests = [];
@@ -182,15 +216,7 @@
     private string _note = "";
     private bool _busy;
 
-    protected override async Task OnInitializedAsync()
-    {
-        await LoadAll();
-        if (_counts.GetValueOrDefault(MemberStatus.Pending) == 0)
-        {
-            _status = null; // 대기 중인 신청이 없으면 전체를 보여 준다
-            await Load();
-        }
-    }
+    protected override Task OnInitializedAsync() => LoadAll();
 
     private async Task LoadAll()
     {
@@ -200,10 +226,36 @@
         _log = await Task.Run(() => Svc.Members.ListLog(30));
     }
 
-    private async Task Load() => _members = await Task.Run(() => Svc.Members.List(_status, _type, _keyword));
+    private async Task Load() => _members = await Task.Run(() => Svc.Members.List(_status, _type, _email, _name, _org, _role));
 
     private Task Filter(MemberStatus? status) { _status = status; return Load(); }
-    private Task FilterType(MemberType? type) { _type = type; return Load(); }
+
+    /// <summary>콤보 상자 값 (빈 문자열 = 전체).</summary>
+    private string TypeValue
+    {
+        get => _type?.ToString() ?? "";
+        set => _type = Enum.TryParse<MemberType>(value, out var t) ? t : null;
+    }
+
+    private string StatusValue
+    {
+        get => _status?.ToString() ?? "";
+        set => _status = Enum.TryParse<MemberStatus>(value, out var s) ? s : null;
+    }
+
+    private string RoleValue
+    {
+        get => _role?.ToString() ?? "";
+        set => _role = Enum.TryParse<MemberRole>(value, out var r) ? r : null;
+    }
+
+    private const string TimeFormat = "yyyy-MM-dd HH:mm";
+
+    private static string Dash(string? text) => string.IsNullOrWhiteSpace(text) ? "-" : text;
+
+    /// <summary>기록 대상 : 회원이면 그 아이디(이메일), 지워진 회원이면 그렇다고 표시, 그 밖(문구 키 등)은 그대로.</summary>
+    private static string TargetLabel(AdminLogEntry l) =>
+        l.TargetEmail ?? (l.Target is { } t && t.StartsWith("member:") ? "(삭제된 회원)" : Dash(l.Target));
 
     public static string StatusLabel(MemberStatus s) => s switch
     {
@@ -278,7 +330,7 @@
         }
         catch (Exception ex)
         {
-            Toast.Show(UserError.Of(ex, "회원가입 관리"), ToastKind.Bad);
+            Toast.Show(UserError.Of(ex, "회원 관리"), ToastKind.Bad);
             return false;
         }
         finally { _busy = false; }
