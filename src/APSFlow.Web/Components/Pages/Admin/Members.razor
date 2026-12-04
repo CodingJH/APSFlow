@@ -5,8 +5,8 @@
 @inject ToastService Toast
 
 <div class="page-head">
-    <PageHeading Href="admin/members" />
-    <PageIntro Href="admin/members">회원가입을 신청한 기업회원 · 개인회원을 확인하고 승인 · 거절 · 정지합니다. 승인하면 공개 데이터를 복사해 회원 전용 데이터 공간을 만듭니다.</PageIntro>
+    <PageHeading Href="회원가입 관리" />
+    <PageIntro Href="회원가입 관리">회원가입을 신청한 기업회원 · 개인회원을 확인하고 승인 · 거절 · 정지합니다. 승인하면 공개 데이터를 복사해 회원 전용 데이터 공간을 만듭니다.</PageIntro>
 </div>
 
 <div class="kpis compact">
@@ -278,7 +278,7 @@
         }
         catch (Exception ex)
         {
-            Toast.Show($"처리하지 못했습니다 : {ex.Message}", ToastKind.Bad);
+            Toast.Show(UserError.Of(ex, "회원가입 관리"), ToastKind.Bad);
             return false;
         }
         finally { _busy = false; }

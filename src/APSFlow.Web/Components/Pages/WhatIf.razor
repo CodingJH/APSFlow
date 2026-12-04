@@ -7,8 +7,8 @@
 
 
 <div class="page-head">
-    <PageHeading Href="whatif" />
-    <PageIntro Href="whatif">지금 계획은 그대로 둔 채 조건을 바꿔 시뮬레이션하고 결과를 비교합니다. 긴급 주문이나 장비 고장이 생기면 <b>돌발 상황 대응</b>에서 대응안을 비교해 추천받고, 장비 · 셋업 · 투입량 · 규칙을 바꾼 효과는 시나리오 비교와 실험 설계로 확인합니다.</PageIntro>
+    <PageHeading Href="What-if" />
+    <PageIntro Href="What-if">지금 계획은 그대로 둔 채 조건을 바꿔 시뮬레이션하고 결과를 비교합니다. 긴급 주문이나 장비 고장이 생기면 <b>돌발 상황 대응</b>에서 대응안을 비교해 추천받고, 장비 · 셋업 · 투입량 · 규칙을 바꾼 효과는 시나리오 비교와 실험 설계로 확인합니다.</PageIntro>
 </div>
 
 <div class="tabs">
@@ -624,7 +624,7 @@
         }
         catch (ArgumentException ex)
         {
-            return ex.Message;
+            return UserError.Of(ex, "What-if · 수준 입력");
         }
     }
 
@@ -876,7 +876,7 @@
     {
         _error = null;
         try { action(); }
-        catch (Exception ex) { _error = ex.Message; }
+        catch (Exception ex) { _error = UserError.Of(ex, "What-if"); }
     }
 
     private async Task GuardAsync(Func<Task> action)
@@ -884,7 +884,7 @@
         _error = null;
         _busy = true;
         try { await action(); }
-        catch (Exception ex) { _error = ex.Message; }
+        catch (Exception ex) { _error = UserError.Of(ex, "What-if"); }
         finally { _busy = false; }
     }
 }

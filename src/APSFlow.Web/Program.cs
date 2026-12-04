@@ -12,9 +12,9 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Configuration.AddUserSecrets<Program>(optional: true);
 builder.Configuration.AddEnvironmentVariables();
 
-// 오류가 나면 원인을 바로 볼 수 있게 상세 오류를 항상 표시한다 (화면 상호작용 오류 포함).
+// 공개 사이트이므로 오류 상세(예외, 코드 위치)는 방문자에게 보이지 않게 한다. 상세 내용은 서버 콘솔 로그로만 남는다.
 builder.Services.AddRazorComponents()
-    .AddInteractiveServerComponents(options => options.DetailedErrors = true);
+    .AddInteractiveServerComponents();
 // 회원 / 로그인 : 쿠키 인증. 로그인 화면이 비밀번호를 확인하고 1회용 표를 발급하면 /account/signin 이 쿠키를 쓴다.
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
@@ -64,7 +64,7 @@ var app = builder.Build();
 DatabaseInitializer.InitializeIfConfigured(app.Configuration, app.Logger);
 
 app.UseForwardedHeaders();
-app.UseDeveloperExceptionPage(); // 페이지 오류도 상세 내용(예외, 호출 위치)을 표시
+app.UseExceptionHandler("/Error", createScopeForErrors: true); // 방문자에게는 안내 화면만, 예외 내용은 콘솔 로그로
 app.UseHsts();
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
 app.UseHttpsRedirection();

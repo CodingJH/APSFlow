@@ -24,7 +24,7 @@ if (Test-Path $out) { Remove-Item $out -Recurse -Force }
 dotnet publish (Join-Path $root 'src\APSFlow.Web') -c Release -o $out
 if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
 
-# 3) 실행 : 운영 모드(상세 오류 표시는 앱 코드에서 켬), 이 PC(localhost)에서만 접속을 받는다
+# 3) 실행 : 운영 모드(오류 상세는 방문자에게 숨기고 이 콘솔에만 기록), 이 PC(localhost)에서만 접속을 받는다
 $env:ASPNETCORE_ENVIRONMENT = 'Production'
 $env:ASPNETCORE_URLS = "http://localhost:$port"
 $env:AllowedHosts = 'apsflow.com;www.apsflow.com;localhost'

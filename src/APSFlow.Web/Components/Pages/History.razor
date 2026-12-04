@@ -4,12 +4,12 @@
 
 
 <div class="page-head">
-    <PageHeading Href="history" />
+    <PageHeading Href="실행 이력" />
     <div class="toolbar">
         <span class="sub">확정한 계획 (Oracle SIM_RUN) · 작업 지시는 MES로 전송</span>
         <ActionButton OnClick="Refresh" BusyText="읽는 중…" DoneText="새로고침 완료">↻ 새로고침</ActionButton>
     </div>
-    <PageIntro Href="history">확정한 계획(작업 지시를 MES로 보낸 계획)의 요약입니다. 로그인한 회원은 자기 데이터 공간에서 확정한 계획만 봅니다.</PageIntro>
+    <PageIntro Href="실행 이력">확정한 계획(작업 지시를 MES로 보낸 계획)의 요약입니다. 로그인한 회원은 자기 데이터 공간에서 확정한 계획만 봅니다.</PageIntro>
 </div>
 
 <section class="card">
@@ -80,7 +80,7 @@
         }
         catch (Exception ex)
         {
-            _error = ex.Message;
+            _error = UserError.Of(ex, "실행 이력");
         }
     }
 }

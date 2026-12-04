@@ -67,7 +67,8 @@ public sealed class SimulationService
         }
         catch (Exception ex)
         {
-            return (false, $"다시 읽지 못했습니다 (이전 데이터 유지) : {ex.Message}");
+            Console.Error.WriteLine($"[APSFlow] 다시 읽기 실패 ({Tenant}) : {ex}"); // 상세 내용은 서버 콘솔에만
+            return (false, "다시 읽지 못했습니다 (이전 데이터 유지). 잠시 후 다시 시도해 주세요.");
         }
     }
 
@@ -92,7 +93,8 @@ public sealed class SimulationService
         }
         catch (Exception ex)
         {
-            return Builtin($"내장 운영 데이터 (DB 연결 실패 : {ex.Message})");
+            Console.Error.WriteLine($"[APSFlow] DB 읽기 실패 ({Tenant}) : {ex}"); // 상세 내용은 서버 콘솔에만
+            return Builtin("내장 운영 데이터 (DB 연결 실패)");
         }
 
         static (FabModel, EnterpriseData, string) Builtin(string source)

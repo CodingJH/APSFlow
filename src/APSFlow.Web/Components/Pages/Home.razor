@@ -237,7 +237,7 @@
         catch (Exception ex)
         {
             _messageKind = "bad";
-            _message = $"재계획 실패 : {ex.Message}";
+            _message = $"재계획 실패 : {UserError.Of(ex, "작업 계획 · 재계획")}";
             Toast.Show(_message, ToastKind.Bad);
         }
     }
@@ -266,7 +266,7 @@
         catch (Exception ex)
         {
             _messageKind = "bad";
-            _message = $"계획 확정 실패 : {ex.Message}";
+            _message = $"계획 확정 실패 : {UserError.Of(ex, "작업 계획 · 계획 확정")}";
             Toast.Show(_message, ToastKind.Bad);
         }
     }

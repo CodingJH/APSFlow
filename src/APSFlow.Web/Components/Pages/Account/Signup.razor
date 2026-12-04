@@ -225,7 +225,7 @@
         }
         catch (ArgumentException ex)
         {
-            _error = ex.Message;
+            _error = UserError.Of(ex, "회원가입");
         }
         catch (Exception)
         {
