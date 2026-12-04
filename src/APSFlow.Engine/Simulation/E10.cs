@@ -26,7 +26,7 @@ public enum E10State
 
 /// <summary>
 /// 장비(또는 장비 묶음)의 시간을 E10 상태별로 나눈 결과와 지표.
-/// 현재 엔진은 고장·PM·엔지니어링을 모델링하지 않으므로 해당 상태는 0이다.
+/// 엔진은 생산 · 대기 · 계획 정지(셋업 · PM) · 비계획 정지(고장)를 채우고, 엔지니어링 · 비가동 계획은 모델링하지 않아 0이다.
 /// </summary>
 public sealed record E10Breakdown(
     TimeSpan Productive,

@@ -1,5 +1,7 @@
 @page "/des"
 @using APSFlow.Engine.Simulation
+@using APSFlow.Engine.Dispatching
+@using APSFlow.Engine.Model
 @inject SimulationService Sim
 
 <div class="page-head">
@@ -222,14 +224,14 @@
 
 <section id="x5" class="g-chapter">
     <h2 class="g-h2"><span class="g-num">5</span>엔진 구현 — 소스로 보기</h2>
-    <p>DES 엔진은 <code>APSFlow.Engine</code> 클래스 라이브러리에 있습니다. 화면 · DB와 분리되어 있어 웹, WinForms, 콘솔, 테스트가 모두 같은 엔진을 씁니다. 핵심은 <code>Simulation/Simulator.cs</code> 한 파일(약 220줄)입니다.</p>
+    <p>DES 엔진은 <code>APSFlow.Engine</code> 클래스 라이브러리에 있습니다. 화면 · DB와 분리되어 있어 웹, WinForms, 콘솔, 테스트가 모두 같은 엔진을 씁니다. 핵심은 <code>Simulation/Simulator.cs</code> 한 파일(약 370줄)입니다.</p>
 
     <figure class="g-fig">
         <div class="d-svg scroll-x">
             <svg viewBox="0 0 760 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="엔진 클래스 구성">
                 <rect x="20" y="20" width="300" height="262" rx="12" fill="#f6f8fb" stroke="#c9d2de" stroke-dasharray="6 4" />
                 <text x="36" y="44" class="d-h">FabModel — 공장 데이터</text>
-                @Box(36, 58, 128, 50, "ToolGroup", "셋업 시간")
+                @Box(36, 58, 128, 50, "ToolGroup", "셋업 · 배치")
                 @Box(176, 58, 128, 50, "Tool", "장비 (그룹 소속)")
                 @Box(36, 120, 128, 50, "Route", "공정 순서 · Q-time")
                 @Box(176, 120, 128, 50, "Step", "장비 그룹 · 처리 시간")
@@ -347,7 +349,207 @@
 </section>
 
 <section id="x6" class="g-chapter">
-    <h2 class="g-h2"><span class="g-num">6</span>지금 데이터로 본 DES</h2>
+    <h2 class="g-h2"><span class="g-num">6</span>디스패칭 규칙 깊이 보기</h2>
+    <p>DES에서 사건 처리는 정해진 대로 일어나는 "물리"이고, <b>디스패칭은 유일한 "의사결정"</b>입니다. 장비가 비는 순간 대기열의 Lot 중 하나를 고르는 이 결정이 쌓여 계획의 품질이 정해집니다. 그래서 같은 공장 데이터라도 규칙에 따라 납기 준수율과 Cycle Time이 크게 달라집니다(<a href="compare">규칙 비교</a>).</p>
+
+    <h3 class="g-h3">6.1 단일 규칙 — 한 가지 기준</h3>
+    <div class="scroll-x">
+    <table class="g-table">
+        <thead><tr><th style="width:16%">규칙</th><th>고르는 Lot</th><th style="width:34%">강점과 약점</th></tr></thead>
+        <tbody>
+            <tr><th>FIFO</th><td>대기열에 먼저 들어온 Lot</td><td>공평하고 예측 쉬움. 납기 · 긴급도를 모름</td></tr>
+            <tr><th>PRIORITY</th><td>우선순위(Hot Lot)가 높은 Lot</td><td>긴급 Lot은 빠름. 일반 Lot이 계속 밀릴 수 있음</td></tr>
+            <tr><th>SPT</th><td>이번 Step 처리 시간이 가장 짧은 Lot</td><td>평균 CT에 유리. 긴 공정 Lot이 굶을 수 있음</td></tr>
+            <tr><th>QTIME</th><td>Q-time 마감이 가장 임박한 Lot</td><td>Q-time 위반 감소. 다른 목표는 고려 안 함</td></tr>
+            <tr><th>SETUP</th><td>장비의 현재 셋업 그대로 처리할 수 있는 Lot</td><td>셋업 횟수 감소. 같은 제품만 몰아서 처리할 수 있음</td></tr>
+        </tbody>
+    </table>
+    </div>
+    <p>모든 규칙은 기준이 같으면 <b>먼저 도착한 Lot</b>을 고릅니다. 빈 장비가 여럿이면 <b>가장 오래 쉰 장비</b>부터 차례로 묻습니다(그다음은 장비 Id 순). 이 두 동점 처리 덕분에 결과가 항상 같고, 일이 한 장비에 몰리지 않습니다.</p>
+
+    <h3 class="g-h3">6.2 가중합 규칙 (WEIGHTED) — 여러 기준의 균형</h3>
+    <p>단일 규칙은 한 지표만 좋습니다. WEIGHTED는 대기열의 각 Lot에 <b>요인별 점수(0~1)</b>를 매기고 <b>점수 × 가중치의 합이 가장 큰 Lot</b>을 고릅니다. 점수를 0~1로 맞춰 두었기 때문에 분 · 우선순위 · 셋업 여부처럼 단위가 다른 기준을 한 식으로 더할 수 있습니다. 단일 규칙은 가중치 하나만 1인 특수한 경우입니다.</p>
+    <div class="scroll-x">
+    <table class="g-table">
+        <thead><tr><th style="width:14%">요인</th><th>점수 (0 ~ 1)</th><th style="width:14%" class="num">기본 가중치</th></tr></thead>
+        <tbody>
+            <tr><th>WAIT</th><td>대기 시간 ÷ 대기열에서 가장 오래 기다린 시간 (FIFO 성향)</td><td class="num">1</td></tr>
+            <tr><th>PRIORITY</th><td>우선순위 ÷ 대기열 최고 우선순위 (Hot Lot = 1)</td><td class="num">3</td></tr>
+            <tr><th>SETUP</th><td>장비의 현재 셋업 그대로면 1, 셋업을 바꿔야 하면 0</td><td class="num">1</td></tr>
+            <tr><th>QTIME</th><td>Q-time 마감까지 여유 ≤ 0이면 1, 60분 이상이면 0, 그 사이는 직선</td><td class="num">3</td></tr>
+            <tr><th>SPT</th><td>대기열 최단 처리 시간 ÷ 이번 Step 처리 시간</td><td class="num">0</td></tr>
+            <tr><th>DUE</th><td>납기 여유(Slack = 납기 − 지금 − 남은 처리 시간) ≤ 0이면 1, 8시간 이상이면 0</td><td class="num">2</td></tr>
+        </tbody>
+    </table>
+    </div>
+
+    <figure class="g-fig">
+        <div class="d-svg scroll-x">
+            <svg viewBox="0 0 760 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="여유 시간에 따른 긴급도 점수">
+                <line x1="90" y1="190" x2="720" y2="190" stroke="#9aa6b6" stroke-width="2" />
+                <line x1="90" y1="30" x2="90" y2="190" stroke="#9aa6b6" stroke-width="2" />
+                <text x="80" y="54" class="d-t" text-anchor="end">1.0</text>
+                <text x="80" y="194" class="d-t" text-anchor="end">0</text>
+                <line x1="90" y1="50" x2="720" y2="50" stroke="#e3e8ef" stroke-dasharray="4 4" />
+                <rect x="90" y="50" width="160" height="140" fill="#fde4e7" opacity=".55" />
+                <polyline points="90,50 250,50 560,190 720,190" fill="none" stroke="#c0466b" stroke-width="3" />
+                <line x1="250" y1="186" x2="250" y2="200" stroke="#9aa6b6" stroke-width="2" />
+                <line x1="560" y1="186" x2="560" y2="200" stroke="#9aa6b6" stroke-width="2" />
+                <text x="250" y="216" class="d-key" text-anchor="middle">여유 0 (지금 시작해야 겨우 맞춤)</text>
+                <text x="560" y="216" class="d-key" text-anchor="middle">여유 = Horizon</text>
+                <text x="170" y="40" class="d-t" text-anchor="middle">이미 늦음 → 1</text>
+                <text x="420" y="104" class="d-col">긴급도 = 1 − 여유 ÷ Horizon</text>
+                <text x="640" y="180" class="d-t" text-anchor="middle">충분 → 0</text>
+                <text x="90" y="236" class="d-t">Horizon: Q-time 60분, 납기 480분. 여유가 줄수록 점수가 직선으로 올라가 급한 Lot이 앞으로 나옵니다.</text>
+            </svg>
+        </div>
+        <figcaption>그림 8. QTIME · DUE 요인의 긴급도 — 여유 시간을 0~1 점수로 바꾸는 방식</figcaption>
+    </figure>
+
+    @if (_decision is { } d)
+    {
+        <h3 class="g-h3">6.3 지금 데이터의 결정 하나 — @(d.Op.ToolId)의 선택</h3>
+        <p>@Fmt.At(d.Op.Start)에 <b>@d.Op.ToolId</b>(@d.Op.ToolGroupId)이(가) 비었을 때 대기열에는 Lot @(d.Reason.CandidateCount)개가 있었습니다. 후보마다 아래처럼 점수를 계산했고, 합계 <b>@d.Reason.TotalScore.ToString("0.00")</b>점으로 가장 높은 Lot <b>@d.Op.LotId</b>이(가) 선택됐습니다. 작업 계획 Gantt에서 막대를 누르면 모든 결정의 사유를 같은 형식으로 볼 수 있습니다.</p>
+        <div class="scroll-x">
+        <table class="g-table">
+            <thead><tr><th>요인</th><th class="num">점수</th><th class="num">가중치</th><th class="num">기여 (점수 × 가중치)</th></tr></thead>
+            <tbody>
+                @foreach (var f in d.Reason.Factors.OrderByDescending(f => f.Contribution))
+                {
+                    <tr><th>@f.FactorId</th><td class="num">@f.Score.ToString("0.00")</td><td class="num">@f.Weight.ToString("0.##")</td><td class="num">@f.Contribution.ToString("0.00")</td></tr>
+                }
+                <tr><th>합계</th><td></td><td></td><td class="num"><b>@d.Reason.TotalScore.ToString("0.00")</b></td></tr>
+            </tbody>
+        </table>
+        </div>
+    }
+    <p class="g-note">디스패칭은 "지금 비어 있는 장비"만 보고 고르는 <b>근시안적(Myopic)</b> 결정입니다. 대신 가중치를 바꿔 가며 공장 전체를 여러 번 돌려 보고 가장 좋은 가중치를 찾는 방식(8장)으로 전체 최적에 다가갑니다.</p>
+</section>
+
+<section id="x7" class="g-chapter">
+    <h2 class="g-h2"><span class="g-num">7</span>결과 읽기 — KPI · Cycle Time · SEMI E10</h2>
+    <p>DES는 작업 기록(<code>OperationRecord</code>: Lot · Step · 장비 · 대기 시작 · 시작 · 셋업 · 종료 · 고장 정지)만 남깁니다. 화면의 모든 지표는 이 기록 하나에서 계산하므로 서로 어긋나지 않습니다.</p>
+
+    <h3 class="g-h3">7.1 KPI 정의</h3>
+    <div class="scroll-x">
+    <table class="g-table">
+        <thead><tr><th style="width:20%">지표</th><th>계산</th><th style="width:16%" class="num">지금 (WEIGHTED)</th></tr></thead>
+        <tbody>
+            <tr><th>Cycle Time (CT)</th><td>완료 시각 − 투입 시각 (재공 Lot은 계획 시작부터). Lot 평균</td><td class="num">@Fmt.Hours(_result.AverageCycleTime)시간</td></tr>
+            <tr><th>납기 준수율</th><td>납기 전에 끝난 Lot ÷ 납기가 있는 Lot</td><td class="num">@_result.OnTimeRate.ToString("P0")</td></tr>
+            <tr><th>납기 지연 합계</th><td>Σ max(0, 완료 − 납기)</td><td class="num">@Fmt.Hours(_result.TotalTardiness)시간</td></tr>
+            <tr><th>Makespan</th><td>마지막 Lot 완료 시각 (= 관측 기간)</td><td class="num">@Fmt.Hours(_result.Makespan)시간</td></tr>
+            <tr><th>셋업 횟수</th><td>셋업 시간이 있는 장비 사용 수 (배치는 묶음당 1회)</td><td class="num">@(_result.TotalSetupCount)회</td></tr>
+            <tr><th>Q-time 위반</th><td>앞 Step 종료 ~ 뒤 Step 공정 시작이 제한을 넘은 건수</td><td class="num">@(_result.QTimeViolations.Count)건</td></tr>
+        </tbody>
+    </table>
+    </div>
+
+    <h3 class="g-h3">7.2 Cycle Time은 어디에 쓰였나</h3>
+    <p>Lot은 Step을 마치면 곧바로 다음 대기열에 들어가므로(운반 시간 없음), Cycle Time은 정확히 <b>대기 + 셋업 + 공정 + 고장 정지</b>로 나뉩니다. 지금 데이터의 모든 작업을 합치면 이렇습니다.</p>
+    <figure class="g-fig">
+        <div class="d-svg scroll-x">
+            <svg viewBox="0 0 760 120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Cycle Time 구성 비율">
+                @{ var px = 30.0; }
+                @foreach (var (label, share, color) in CtParts)
+                {
+                    var w = 700 * share;
+                    <g>
+                    <rect x="@Fmt.N(px)" y="20" width="@Fmt.N(Math.Max(w, 0.5))" height="44" fill="@color" />
+                    @if (w > 70)
+                    {
+                        <g>
+                        <text x="@Fmt.N(px + w / 2)" y="47" class="d-th" text-anchor="middle">@label @share.ToString("P0")</text>
+                        </g>
+                    }
+                    </g>
+                    px += w;
+                }
+                <text x="30" y="92" class="d-t">@string.Join(" · ", CtParts.Select(p => $"{p.Label} {p.Share:P1}"))</text>
+                <text x="30" y="112" class="d-t">흐름 계수(X-factor) = 평균 CT ÷ 순수 공정 시간 = @_xFactor.ToString("0.00") → Lot은 순수 공정 시간의 @_xFactor.ToString("0.0")배 걸려서 나옵니다.</text>
+            </svg>
+        </div>
+        <figcaption>그림 9. Cycle Time 구성 — 공정 시간은 줄일 수 없지만, 대기는 디스패칭과 Capacity 대응으로 줄일 수 있는 몫입니다. 실제 Fab에서는 대기가 CT의 절반을 넘는 경우가 많습니다.</figcaption>
+    </figure>
+    <p>대기를 장비 그룹별로 나누면 "어디서 기다리느라 늦었는지"가 보입니다. 이것이 <a href="delay">납기 지연 원인</a> 화면(<code>DelayAnalysis</code>)의 계산입니다.</p>
+
+    <h3 class="g-h3">7.3 Little의 법칙으로 검산하기</h3>
+    <p>안정된 흐름에서는 <b>평균 재공(WIP) = 처리율(Throughput) × 평균 체류 시간(CT)</b>이 성립합니다(Little's Law). 계획 기간 [0, Makespan] 동안의 기록으로 확인하면 다음과 같습니다.</p>
+    <div class="kpis des-kpis">
+        <div class="kpi"><span>평균 재공 (WIP)</span><strong>@_littleWip.ToString("0.0")<small> Lot</small></strong><small>시간 평균 Lot 수</small></div>
+        <div class="kpi"><span>처리율 (TH)</span><strong>@_littleTh.ToString("0.00")<small> Lot/시간</small></strong><small>완료 Lot ÷ Makespan</small></div>
+        <div class="kpi"><span>평균 체류 (CT)</span><strong>@_littleCt.ToString("0.0")<small> 시간</small></strong><small>계획 기간 안 체류</small></div>
+        <div class="kpi good"><span>TH × CT</span><strong>@((_littleTh * _littleCt).ToString("0.0"))<small> Lot</small></strong><small>= 평균 재공</small></div>
+    </div>
+    <p class="g-note">처리율이 장비 능력으로 묶여 있으면 <b>재공을 늘려도 CT만 길어집니다</b>. 투입 Lot 수를 바꾸는 What-if에서 CT가 투입량에 따라 늘어나는 이유입니다.</p>
+
+    @if (_e10Tool is { } et)
+    {
+        <h3 class="g-h3">7.4 SEMI E10 — 장비 시간의 6분류</h3>
+        <p>장비의 모든 시간은 SEMI E10의 여섯 상태 중 하나입니다. 엔진은 작업 기록과 정지 구간으로 <b>생산(공정) · 계획 정지(셋업 + PM) · 비계획 정지(고장)</b>를 채우고, 관측 기간에서 남는 시간을 <b>대기(Standby)</b>로 둡니다. 정지 시간이 가장 긴 장비 <b>@et.ToolId</b>의 지금 결과입니다.</p>
+        <figure class="g-fig">
+            <div class="d-svg scroll-x">
+                <svg viewBox="0 0 760 130" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SEMI E10 상태 비율">
+                    @{ var ex = 30.0; }
+                    @foreach (var (label, time, color) in E10Parts(et))
+                    {
+                        var w = et.E10.Total <= TimeSpan.Zero ? 0 : 700 * (time / et.E10.Total);
+                        <g>
+                        <rect x="@Fmt.N(ex)" y="20" width="@Fmt.N(Math.Max(w, 0.5))" height="44" fill="@color" />
+                        @if (w > 80)
+                        {
+                            <g>
+                            <text x="@Fmt.N(ex + w / 2)" y="47" class="d-th" text-anchor="middle">@label @Fmt.Hours(time)h</text>
+                            </g>
+                        }
+                        </g>
+                        ex += w;
+                    }
+                    <text x="30" y="92" class="d-t">@string.Join(" · ", E10Parts(et).Select(p => $"{p.Label} {Fmt.Hours(p.Time)}h")) = 관측 기간 @Fmt.Hours(et.E10.Total)h</text>
+                    <text x="30" y="114" class="d-t">가용률(Uptime ÷ 운영 시간) @et.E10.UptimeRatio.ToString("P0") · 운영 가동률(생산 ÷ 운영 시간) @et.E10.OperationalUtilization.ToString("P0")</text>
+                </svg>
+            </div>
+            <figcaption>그림 10. @(et.ToolId)의 E10 분해 — 가동률이 낮을 때 원인이 "장비를 못 씀(정지)"인지 "일이 없음(대기)"인지 구분합니다.</figcaption>
+        </figure>
+    }
+</section>
+
+<section id="x8" class="g-chapter">
+    <h2 class="g-h2"><span class="g-num">8</span>시뮬레이션 기반 의사결정</h2>
+    <p>DES 한 번은 "이 조건이면 이렇게 된다"는 답 하나입니다. APSFlow의 What-if는 이 DES를 <b>평가 함수</b>로 써서 조건을 바꿔 가며 여러 번 돌리고 가장 좋은 답을 고릅니다(Simulation-based Optimization). 한 번에 수 ms라서 수백 번도 몇 초면 끝납니다.</p>
+    <figure class="g-fig">
+        <div class="d-svg scroll-x">
+            <svg viewBox="0 0 760 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="시뮬레이션 기반 최적화 순환">
+                @Node(20, 70, 170, 70, "후보 만들기", "시나리오 · 가중치 · 대응안", "#885cc4")
+                @Node(250, 20, 180, 70, "DES 실행 × N", "Parallel.For (병렬)", "#3478c6")
+                @Node(250, 130, 180, 70, "종합 지수", "기준 대비 비율의 가중 평균", "#d68928")
+                @Node(500, 70, 240, 70, "순위 · 주효과 · 추천", "가장 낮은 점수 = 최선", "#14213a")
+                <polyline points="190,90 220,90 220,55 248,55" fill="none" stroke="#6b7a90" stroke-width="2" marker-end="url(#desA)" />
+                <line x1="340" y1="90" x2="340" y2="128" stroke="#6b7a90" stroke-width="2" marker-end="url(#desA)" />
+                <polyline points="430,165 465,165 465,105 498,105" fill="none" stroke="#6b7a90" stroke-width="2" marker-end="url(#desA)" />
+                <polyline points="250,180 105,180 105,142" fill="none" stroke="#885cc4" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#desA)" />
+                <text x="112" y="200" class="d-t">최적화는 결과를 보고 다음 후보를 정함</text>
+            </svg>
+        </div>
+        <figcaption>그림 11. 시뮬레이션 기반 의사결정 — 후보를 DES로 평가하고, 종합 지수로 순위를 매깁니다.</figcaption>
+    </figure>
+    <div class="scroll-x">
+    <table class="g-table">
+        <thead><tr><th style="width:20%">What-if</th><th>후보를 만드는 방법</th><th style="width:22%">DES 실행 수</th></tr></thead>
+        <tbody>
+            <tr><th>시나리오 비교</th><td>장비 수 · 셋업 · 배치 크기 · 투입량 · 규칙 · 정지를 바꾼 모델 1개 (<code>Scenario.Build</code>는 기준 모델을 바꾸지 않고 새 모델을 만듦)</td><td>기준 + 1</td></tr>
+            <tr><th>실험 설계</th><td>요인 × 수준의 <b>모든 조합</b>(Full Factorial). 요인별 수준 평균으로 <b>주효과(Main Effect)</b>를 계산해 어떤 요인이 결과를 가장 크게 바꾸는지 봄</td><td>조합 수 (최대 500)</td></tr>
+            <tr><th>가중치 최적화</th><td>라운드마다 후보의 절반은 지금까지 최선 가중치 주변을 정규분포로 흔들고(개선이 없으면 폭을 0.7배로 좁힘), 절반은 전체 범위에서 무작위로 뽑음. Seed가 같으면 결과도 같음</td><td>라운드 × 후보 + 2</td></tr>
+            <tr><th>돌발 상황 대응</th><td>대응 없음, 각 규칙, 긴급·납기 우선 가중치, 영향받은 그룹에 장비 1대 지원을 대응안으로 만들어 평가. Frozen 구간을 주면 모두 기준 계획의 앞부분을 고정</td><td>대응안 수 + 2</td></tr>
+        </tbody>
+    </table>
+    </div>
+    <p><b>종합 지수</b>는 서로 단위가 다른 KPI를 하나로 합친 점수입니다. 지표마다 기준 결과 대비 비율로 바꾼 뒤 가중 평균하므로 <b>100 = 기준과 같음, 낮을수록 좋음</b>입니다. 기준 값이 0에 가까우면 비율이 폭주하지 않도록 최소 단위(시간 지표 10분, 건수 지표 1건)를 더합니다.</p>
+    @Code("WhatIf/Kpi.cs · Objective.Score", SnipObjective)
+</section>
+
+<section id="x9" class="g-chapter">
+    <h2 class="g-h2"><span class="g-num">9</span>지금 데이터로 본 DES</h2>
     <p>지금 데이터를 기본 규칙(WEIGHTED)으로 한 번 돌린 결과입니다. 1분 단위로 진행했다면 시계를 @_minutes.ToString("N0")번 움직이며 매번 장비 @(Sim.Fab.Tools.Count)대를 확인해야 하지만, DES는 사건이 있는 @_eventTimes.ToString("N0")개 시각에만 멈춥니다.</p>
     <div class="kpis des-kpis">
         <div class="kpi"><span>처리한 사건 수</span><strong>@_events.ToString("N0")<small> 개</small></strong><small>도착 @_ops.ToString("N0") · 완료 @_runs.ToString("N0") · 정지 @Sim.Fab.Downtimes.Count</small></div>
@@ -394,13 +596,93 @@
     }
 </section>
 
-<section id="x7" class="g-chapter">
-    <h2 class="g-h2"><span class="g-num">7</span>정리</h2>
+<section id="x10" class="g-chapter">
+    <h2 class="g-h2"><span class="g-num">10</span>검증 — 엔진을 믿을 수 있는 이유</h2>
+    <p>시뮬레이션 결과로 계획을 내리려면 엔진이 공장의 규칙을 어기지 않는다는 근거가 있어야 합니다. 아래는 방금 계산한 결과(9장)가 지켜야 할 불변 조건을 <b>지금 이 화면에서</b> 다시 확인한 결과입니다.</p>
+    <div class="scroll-x">
+    <table class="g-table">
+        <thead><tr><th style="width:26%">불변 조건</th><th>확인한 내용</th><th style="width:12%">결과</th></tr></thead>
+        <tbody>
+            @foreach (var c in _checks)
+            {
+                <tr><th>@c.Name</th><td>@c.Detail</td><td><span class="@(c.Ok ? "des-ok" : "des-ng")">@(c.Ok ? "✓ 통과" : "✗ 실패")</span></td></tr>
+            }
+        </tbody>
+    </table>
+    </div>
+    <p>같은 내용을 자동 테스트(xUnit, <code>tests/APSFlow.Engine.Tests</code>)로도 확인합니다. 작은 공장을 손으로 계산한 답과 엔진의 답을 비교하는 방식입니다.</p>
+    <div class="scroll-x">
+    <table class="g-table">
+        <thead><tr><th style="width:26%">테스트</th><th>무엇을 확인하나</th></tr></thead>
+        <tbody>
+            <tr><th>SimulatorTests</th><td>장비 1대 직렬 · 2대 병렬 처리, 가장 오래 쉰 장비 우선, 재진입 Route, 같은 입력 = 같은 결과(결정성), 잘못된 모델 거부</td></tr>
+            <tr><th>SetupTests · QTimeTests</th><td>첫 Lot과 셋업 키가 바뀔 때만 셋업, SETUP 규칙의 묶음 처리, Q-time은 셋업 뒤 공정 시작 시각 기준</td></tr>
+            <tr><th>DowntimeAndAnalysisTests · E10Tests</th><td>PM 전에 못 끝낼 Lot은 PM 뒤로, 고장 중 멈춤(Advance), 지연 원인의 CT 구성 합 = CT, Capacity · 데이터 점검, E10 정의와 합계</td></tr>
+            <tr><th>DispatchRuleTests · WeightedRuleTests</th><td>규칙별 선택, 요인 점수 범위, 가중치 · 동점 처리, 선택 사유</td></tr>
+            <tr><th>BatchAndFrozenTests</th><td>같은 레시피만 묶음, 최대 · 최소 배치와 최대 대기, Fence 안 작업의 장비 · 순서 유지, 같은 데이터면 확정 계획 그대로 재현</td></tr>
+            <tr><th>WhatIfTests · OperatingTests</th><td>시나리오가 기준 모델을 바꾸지 않음, 실험 설계 결정성, 최적화는 출발점보다 나빠지지 않고 재현됨, 재공 Lot 시작 Step, 돌발 상황 대응안 순위</td></tr>
+        </tbody>
+    </table>
+    </div>
+</section>
+
+<section id="x11" class="g-chapter">
+    <h2 class="g-h2"><span class="g-num">11</span>모델링 가정과 한계</h2>
+    <p>모든 시뮬레이션은 현실을 단순화한 모델입니다. 결과를 읽을 때 무엇을 넣었고 무엇을 뺐는지 알아야 숫자를 올바르게 쓸 수 있습니다.</p>
+    <div class="scroll-x">
+    <table class="g-table">
+        <thead><tr><th style="width:22%">가정</th><th>결과에 주는 영향</th><th style="width:32%">확장 방향</th></tr></thead>
+        <tbody>
+            <tr><th>처리 시간이 고정 (결정적)</th><td>한 번의 실행이 곧 답입니다. 공정 시간 편차가 큰 장비에서는 실제 CT가 계획보다 길어질 수 있습니다.</td><td>분포에서 시간을 뽑아 여러 번 돌리는 반복 실험(Monte Carlo)과 신뢰 구간</td></tr>
+            <tr><th>고장은 입력으로만</th><td>알려진 고장 · PM만 반영합니다. 무작위 고장(MTBF · MTTR)은 What-if에서 직접 넣어 봅니다.</td><td>장비별 고장 분포로 고장 사건을 자동 생성</td></tr>
+            <tr><th>운반 시간 · 작업자 없음</th><td>Step이 끝나면 곧바로 다음 대기열에 들어갑니다. 반송(AMHS) 혼잡과 작업자 부족은 대기에 나타나지 않습니다.</td><td>운반 사건과 작업자를 자원으로 추가</td></tr>
+            <tr><th>셋업 시간은 그룹별 고정</th><td>어떤 셋업에서 어떤 셋업으로 바꾸든 같은 시간입니다(순서 무관).</td><td>셋업 전환 행렬(From → To)</td></tr>
+            <tr><th>수율 · 재작업 없음</th><td>모든 Lot이 그대로 완료됩니다. 웨이퍼 손실과 재작업 Loop는 없습니다.</td><td>Step별 재작업 확률과 Loop Route</td></tr>
+            <tr><th>Q-time은 기록만</th><td>위반을 세고 QTIME 요인으로 급한 Lot을 앞당기지만, 뒤 공정이 막혀 있으면 앞 공정 투입을 막지는 않습니다.</td><td>뒤 공정 상황을 보고 앞 공정을 멈추는 Q-time 투입 제어</td></tr>
+            <tr><th>디스패칭은 근시안적</th><td>장비가 비는 순간의 대기열만 봅니다. 곧 도착할 Hot Lot을 기다려 주지 않습니다(배치 장비의 최대 대기는 예외).</td><td>도착 예정 Lot까지 보는 Look-ahead, 가중치 최적화(8장)</td></tr>
+        </tbody>
+    </table>
+    </div>
+    <p class="g-note">그래서 APSFlow의 숫자는 "정확한 미래"가 아니라 <b>같은 가정 아래에서 안을 서로 비교하는 기준</b>으로 쓰는 것이 맞습니다. 규칙 비교와 What-if가 모두 기준 대비 비율(종합 지수)로 말하는 이유입니다.</p>
+</section>
+
+<section id="x12" class="g-chapter">
+    <h2 class="g-h2"><span class="g-num">12</span>용어 정리</h2>
+    <div class="scroll-x">
+    <table class="g-table">
+        <thead><tr><th style="width:24%">용어</th><th>뜻</th></tr></thead>
+        <tbody>
+            <tr><th>사건 (Event)</th><td>상태를 바꾸는 일과 그 시각. APSFlow는 LotArrived · ToolFinished · ToolUp · Wake 네 가지</td></tr>
+            <tr><th>사건 큐 (Future Event List)</th><td>앞으로 일어날 사건을 (시각, 순번) 순으로 모아 둔 우선순위 큐</td></tr>
+            <tr><th>개체 (Entity) · 자원 (Resource)</th><td>흐르는 것(Lot)과 그것을 처리하는 것(장비). Lot이 자원을 기다리면 대기열이 생김</td></tr>
+            <tr><th>디스패칭 (Dispatching)</th><td>장비가 빌 때 대기열에서 다음 Lot을 고르는 결정</td></tr>
+            <tr><th>재진입 흐름 (Re-entrant Flow)</th><td>Lot이 같은 장비 그룹을 여러 번 다시 거치는 반도체 Fab의 특징</td></tr>
+            <tr><th>Cycle Time (CT, TAT)</th><td>Lot 투입부터 완료까지 걸린 시간</td></tr>
+            <tr><th>흐름 계수 (X-factor)</th><td>CT ÷ 순수 공정 시간. 1에 가까울수록 기다림 없이 흐름</td></tr>
+            <tr><th>Little의 법칙</th><td>평균 재공 = 처리율 × 평균 CT. 능력이 같으면 재공을 늘려도 CT만 늘어남</td></tr>
+            <tr><th>Makespan</th><td>마지막 Lot이 끝난 시각. APSFlow의 관측 기간(계획 수평선 끝)</td></tr>
+            <tr><th>Q-time</th><td>앞 Step이 끝난 뒤 정해진 시간 안에 뒤 Step을 시작해야 하는 제약 (산화 · 오염 방지)</td></tr>
+            <tr><th>배치 장비 (Batch Tool)</th><td>같은 레시피의 Lot 여러 개를 한 번에 처리하는 장비 (Furnace)</td></tr>
+            <tr><th>SEMI E10</th><td>장비 시간을 생산 · 대기 · 엔지니어링 · 계획 정지 · 비계획 정지 · 비가동 계획으로 나누는 표준</td></tr>
+            <tr><th>재생성 (Regenerative)</th><td>재계획할 때마다 처음부터 다시 계산하는 방식. 반대는 바뀐 부분만 고치는 순변경(Net Change)</td></tr>
+            <tr><th>Time Fence · 계획 변경량 (Nervousness)</th><td>재계획 때 고정하는 앞부분의 경계와, 재계획으로 바뀐 작업의 비율</td></tr>
+            <tr><th>Simulation-based Optimization</th><td>시뮬레이션을 평가 함수로 써서 조건을 바꿔 가며 가장 좋은 답을 찾는 방법</td></tr>
+        </tbody>
+    </table>
+    </div>
+</section>
+
+<section id="x13" class="g-chapter">
+    <h2 class="g-h2"><span class="g-num">13</span>정리</h2>
     <ul class="g-list">
         <li><b>DES</b>: 사건이 일어나는 시각으로만 건너뛰는 시뮬레이션. 재진입 · 셋업 · Q-time · 고장이 얽힌 반도체 Fab을 빠르고 설명 가능하게 재현합니다.</li>
-        <li><b>Time Horizon</b>: MES 스냅샷(계획 시작 = 시계 0)에서 출발해 마지막 Lot 완료까지 계획하고, 4시간 버킷으로 묶어 생산 계획을 만들며, 주기마다 새 상태에서 다시 계산합니다.</li>
+        <li><b>Time Horizon</b>: MES 스냅샷(계획 시작 = 시계 0)에서 출발해 마지막 Lot 완료까지 계획하고, 4시간 버킷으로 묶어 생산 계획을 만들며, 주기마다 새 상태에서 다시 계산합니다. Frozen 구간은 확정 계획의 앞부분을 고정합니다.</li>
         <li><b>APS 속 DES</b>: 한 번의 실행에서 작업 일정 · 생산 계획 · 납기 약속을 함께 만들고, 규칙 비교와 What-if로 여러 번 돌려 가장 좋은 계획을 고릅니다.</li>
-        <li><b>구현</b>: 사건 3종(record) + 우선순위 큐(시각, 순번) + 같은 시각 일괄 처리 뒤 디스패칭 + 규칙 인터페이스 + 고장 건너뛰기(Advance). 결정적이라 같은 입력이면 항상 같은 결과입니다.</li>
+        <li><b>구현</b>: 사건 4종(record) + 우선순위 큐(시각, 순번) + 같은 시각 일괄 처리 뒤 디스패칭 + 규칙 인터페이스 + 고장 건너뛰기(Advance) + 배치 · Frozen. 결정적이라 같은 입력이면 항상 같은 결과입니다.</li>
+        <li><b>디스패칭</b>: DES의 유일한 의사결정. 단일 규칙은 한 지표만 좋고, WEIGHTED는 0~1 요인 점수 × 가중치의 합으로 균형을 잡으며 고른 이유를 남깁니다.</li>
+        <li><b>결과 읽기</b>: 모든 KPI · CT 구성 · SEMI E10은 같은 작업 기록에서 계산하므로 서로 어긋나지 않고, Little의 법칙으로 검산됩니다.</li>
+        <li><b>의사결정</b>: DES를 평가 함수로 써서 시나리오 · 실험 설계 · 가중치 최적화 · 돌발 대응안을 여러 번 돌려 종합 지수로 고릅니다.</li>
+        <li><b>믿을 근거와 한계</b>: 불변 조건과 자동 테스트로 검증하고, 고정 처리 시간 · 운반 없음 같은 가정 아래에서 <b>안을 비교하는 기준</b>으로 씁니다.</li>
     </ul>
     <p>더 자세한 구조는 <a href="dev/spec#d4">APSFlow 개발 명세 › 4. Back-End Logic</a>에, 화면별 사용법은 <a href="guide">사용자 가이드</a>에 있습니다.</p>
 </section>
@@ -415,8 +697,14 @@
         ("x3", "3. Time Horizon — 계획 기간"),
         ("x4", "4. APS 업무 속의 DES"),
         ("x5", "5. 엔진 구현 — 소스로 보기"),
-        ("x6", "6. 지금 데이터로 본 DES"),
-        ("x7", "7. 정리"),
+        ("x6", "6. 디스패칭 규칙 깊이 보기"),
+        ("x7", "7. 결과 읽기 — KPI · CT · E10"),
+        ("x8", "8. 시뮬레이션 기반 의사결정"),
+        ("x9", "9. 지금 데이터로 본 DES"),
+        ("x10", "10. 검증"),
+        ("x11", "11. 모델링 가정과 한계"),
+        ("x12", "12. 용어 정리"),
+        ("x13", "13. 정리"),
     ];
 
     private static readonly int[] EventXs = [110, 260, 330, 520, 640];
@@ -458,7 +746,115 @@
             ?? byLot.Keys.Order(StringComparer.Ordinal).FirstOrDefault();
         if (pick is not null)
             _trace = (pick, byLot[pick]);
+
+        _decision = _result.Operations
+            .Where(o => o.Reason is { CandidateCount: >= 3 })
+            .OrderByDescending(o => o.Reason!.CandidateCount).ThenBy(o => o.Start).ThenBy(o => o.LotId, StringComparer.Ordinal)
+            .Select(o => (o, o.Reason!))
+            .Cast<(OperationRecord Op, DispatchReason Reason)?>()
+            .FirstOrDefault();
+
+        // Cycle Time 구성 (모든 작업의 대기 · 셋업 · 공정 · 고장 정지 합)
+        var ops = _result.Operations;
+        TimeSpan Sum(Func<OperationRecord, TimeSpan> f) => ops.Aggregate(TimeSpan.Zero, (s, o) => s + f(o));
+        var parts = new[] { ("대기", Sum(o => o.WaitTime), "#e0607a"), ("셋업", Sum(o => o.SetupTime), "#d68928"),
+                            ("공정", Sum(o => o.ProcessTime), "#3478c6"), ("고장 정지", Sum(o => o.Interrupted), "#5b6b82") };
+        var partTotal = parts.Aggregate(TimeSpan.Zero, (s, p) => s + p.Item2);
+        CtParts = parts.Select(p => (p.Item1, partTotal <= TimeSpan.Zero ? 0 : p.Item2 / partTotal, p.Item3)).ToArray();
+        var process = Sum(o => o.ProcessTime);
+        _xFactor = process <= TimeSpan.Zero ? 0 : _result.Lots.Aggregate(TimeSpan.Zero, (s, l) => s + l.CycleTime) / process;
+
+        // Little의 법칙: [0, Makespan] 안의 체류 시간으로 계산
+        var horizonH = _result.Makespan.TotalHours;
+        var stayH = _result.Lots.Sum(l => (l.CompletionTime - (l.ReleaseTime > TimeSpan.Zero ? l.ReleaseTime : TimeSpan.Zero)).TotalHours);
+        if (horizonH > 0 && _result.Lots.Count > 0)
+        {
+            _littleWip = stayH / horizonH;
+            _littleTh = _result.Lots.Count / horizonH;
+            _littleCt = stayH / _result.Lots.Count;
+        }
+        _e10Tool = _result.Tools.MaxBy(t => t.E10.Downtime); // 정지(셋업 · PM · 고장)가 가장 긴 장비 = 상태가 가장 다양함
+
+        _checks = BuildChecks();
     }
+
+    private List<Check> BuildChecks()
+    {
+        var fab = Sim.Fab;
+        var ops = _result.Operations;
+        var checks = new List<Check>();
+
+        checks.Add(new("모든 Lot 완료", $"투입 대상 {fab.Lots.Count}개 Lot 중 {_result.Lots.Count}개 완료", _result.Lots.Count == fab.Lots.Count));
+
+        var runs = ops.DistinctBy(o => o.UseKey).ToList();
+        var overlaps = runs.GroupBy(o => o.ToolId)
+            .Sum(g => g.OrderBy(o => o.Start).Zip(g.OrderBy(o => o.Start).Skip(1)).Count(p => p.Second.Start < p.First.End));
+        checks.Add(new("장비는 한 번에 작업 하나", $"장비 사용 {runs.Count:N0}회 (배치는 묶음당 1회) 중 시간이 겹친 사용 {overlaps}건", overlaps == 0));
+
+        var orderErrors = ops.GroupBy(o => o.LotId)
+            .Sum(g => g.OrderBy(o => o.Start).Zip(g.OrderBy(o => o.Start).Skip(1)).Count(p => p.Second.QueueEntered < p.First.End || p.Second.Start < p.Second.QueueEntered));
+        checks.Add(new("Step은 순서대로", $"작업 {ops.Count:N0}건 모두 앞 Step이 끝난 뒤 대기열에 들어가고, 들어간 뒤에 시작 (어긋남 {orderErrors}건)", orderErrors == 0));
+
+        var pms = fab.Downtimes.Where(d => d.Kind == DowntimeKind.Scheduled).ToList();
+        var pmHits = runs.Count(o => pms.Any(d => d.ToolId == o.ToolId && o.Start < d.End && o.End > d.Start));
+        checks.Add(new("PM 시간에는 작업 없음", $"PM {pms.Count}건과 겹친 작업 {pmHits}건 (PM 전에 못 끝낼 Lot은 PM 뒤로)", pmHits == 0));
+
+        var e10Bad = _result.Tools.Count(t => t.E10.Total != _result.Makespan);
+        checks.Add(new("E10 상태 합 = 관측 기간", $"장비 {_result.Tools.Count}대 모두 6개 상태 시간의 합이 Makespan과 같은지 (다른 장비 {e10Bad}대)", e10Bad == 0));
+
+        var lots = fab.Lots.ToDictionary(l => l.Id);
+        var groups = fab.ToolGroups.ToDictionary(g => g.Id);
+        string Recipe(OperationRecord o)
+        {
+            var lot = lots[o.LotId];
+            var step = lot.Route.Steps.First(s => s.Id == o.StepId);
+            return step.SetupKey ?? $"{lot.Route.Id}/{step.Id}";
+        }
+        var batches = ops.Where(o => o.BatchId is not null).GroupBy(o => o.BatchId!).ToList();
+        var batchBad = batches.Count(b => b.Select(o => (o.ToolId, o.Start, o.End)).Distinct().Count() != 1
+                                          || b.Select(Recipe).Distinct().Count() != 1
+                                          || b.Count() > groups[b.First().ToolGroupId].BatchSize);
+        checks.Add(new("배치는 같은 레시피 · 최대 크기 안", $"배치 {batches.Count}개 ({batches.Sum(b => b.Count())} Lot) 중 규칙을 어긴 배치 {batchBad}개", batchBad == 0));
+
+        var again = new Simulator(fab, DispatchRules.Create("WEIGHTED")).Run().Operations;
+        var same = again.Count == ops.Count && again.Zip(ops).All(p => p.First.LotId == p.Second.LotId && p.First.StepId == p.Second.StepId
+                                                                    && p.First.ToolId == p.Second.ToolId && p.First.Start == p.Second.Start && p.First.End == p.Second.End);
+        checks.Add(new("결정성", $"같은 데이터로 한 번 더 실행한 작업 {again.Count:N0}건이 Lot · Step · 장비 · 시각까지 모두 같은지", same));
+        return checks;
+    }
+
+    private sealed record Check(string Name, string Detail, bool Ok);
+
+    private (OperationRecord Op, DispatchReason Reason)? _decision;
+    private (string Label, double Share, string Color)[] CtParts = [];
+    private double _xFactor, _littleWip, _littleTh, _littleCt;
+    private ToolResult? _e10Tool;
+    private List<Check> _checks = [];
+
+    private static (string Label, TimeSpan Time, string Color)[] E10Parts(ToolResult t) =>
+    [
+        ("생산", t.E10.Productive, "#3478c6"),
+        ("계획 정지", t.E10.ScheduledDown, "#d68928"),
+        ("비계획 정지", t.E10.UnscheduledDown, "#c0466b"),
+        ("대기", t.E10.Standby, "#8795a8"),
+    ];
+
+    private const string SnipObjective =
+"""
+public double Score(KpiSet kpis, KpiSet baseline)
+{
+    var total = Weights.Values.Where(w => w > 0).Sum();
+    var sum = 0.0;
+    foreach (var (id, w) in Weights.Where(x => x.Value > 0))
+    {
+        var unit = Kpis.Unit(id);                            // 시간 지표 10분, 건수 지표 1건 (0 나눗셈 방지)
+        sum += w * (kpis[id] + unit) / (baseline[id] + unit); // 기준 대비 비율
+    }
+    return 100 * sum / total;                                // 100 = 기준과 같음, 낮을수록 좋음
+}
+// 기본 가중치: 납기 지연 3, Hot Lot CT 2, 평균 CT 2, Q-time 위반 2, 셋업 횟수 1
+""";
+
 
     private static RenderFragment Node(double x, double y, double w, double h, string title, string subtitle, string color) => __builder =>
     {

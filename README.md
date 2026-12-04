@@ -87,7 +87,7 @@
 - **사용자 가이드**: 화면 구성, 메뉴별 사용법, APS 업무 흐름에 따른 사용 순서를 담은 설명서 (웹 화면 + [PDF](src/APSFlow.Web/wwwroot/guide/APSFlow-User-Guide.pdf))
 - **오픈소스 사용 내역**: 사용한 오픈소스와 라이선스 고지
 - **APSFlow 개발 명세**: Architecture, DB ERD, Front-End Logic · UI Component, Back-End Logic, 품질 · 운영 (웹 화면 + [PDF](src/APSFlow.Web/wwwroot/dev/APSFlow-Dev-Spec.pdf))
-- **APSFlow DES**: 계획 엔진인 이산 사건 시뮬레이션(DES) 해설 — 개념, Time Horizon · Rolling 재계획, APS 업무와의 연결, 엔진 소스(사건 정의 · 사건 큐 · 메인 루프 · 디스패칭 · 고장 건너뛰기 · 배치 장비 · Frozen 구간)와 그림 7개, 지금 데이터의 사건 수 · Lot 사건 추적
+- **APSFlow DES**: 계획 엔진인 이산 사건 시뮬레이션(DES) 해설 — 개념, Time Horizon · Rolling 재계획, APS 업무와의 연결, 엔진 소스(사건 정의 · 사건 큐 · 메인 루프 · 디스패칭 · 고장 건너뛰기 · 배치 장비 · Frozen 구간), 디스패칭 요인과 결정 사유, KPI · CT 구성(X-factor) · Little의 법칙 · SEMI E10, 시뮬레이션 기반 의사결정, 불변 조건 검증, 모델링 가정과 한계, 용어 — 13장 · 그림 11개, 숫자는 지금 데이터로 계산
 
 ## 결과 (운영 데이터: 장비 19대, 제품 4종, 수주 16건 → 58 Lot 중 재공 35, 긴급 4)
 
