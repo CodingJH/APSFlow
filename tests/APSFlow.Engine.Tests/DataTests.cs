@@ -8,7 +8,7 @@ namespace APSFlow.Engine.Tests;
 /// <summary>
 /// DB 통합 테스트용 연결. 서비스가 쓰는 스키마(APSFLOW_ORACLE)와 분리된 테스트 전용 스키마에만 접속한다.
 /// 환경 변수 APSFLOW_TEST_ORACLE (예 : User Id=apsflow_test;Password=...;Data Source=localhost:1521/FREEPDB1).
-/// 만드는 법 : tools/create-test-schema.sql
+/// 만드는 법 : 서비스 계정처럼 테스트 전용 계정 apsflow_test를 만든다 (DB_DEVELOPER_ROLE 권한, 계정 생성 스크립트는 저장소에 두지 않음).
 /// </summary>
 public static class TestDb
 {

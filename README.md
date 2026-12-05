@@ -267,7 +267,7 @@ $env:Smtp__Host = "smtp.example.com"; $env:Smtp__User = "<계정>"; $env:Smtp__P
    기존 DB에 처음 `migrate`를 실행하면 업무 테이블을 `*_BAK`으로 백업한 뒤 데이터 공간(TENANT_ID) 구조로 바꾸고, 기존 데이터를 공개 공간(PUBLIC)으로 옮깁니다. 끝나면 테이블별 백업 · 공개 건수를 보여 줍니다.
 4. (선택) DB 통합 테스트용 스키마 : 테스트는 서비스 데이터를 덮어쓰지 않도록 **별도 계정 `apsflow_test`** 에만 접속합니다.
    ```powershell
-   sqlplus system@localhost:1521/FREEPDB1 @tools/create-test-schema.sql   # 비밀번호는 실행 중 입력
+   # 1번처럼 테스트 전용 계정 apsflow_test를 만든다 (DB_DEVELOPER_ROLE 권한, 계정 생성 스크립트는 저장소에 두지 않음)
    [Environment]::SetEnvironmentVariable('APSFLOW_TEST_ORACLE', 'User Id=apsflow_test;Password=<비밀번호>;Data Source=localhost:1521/FREEPDB1', 'User')
    ```
    `APSFLOW_TEST_ORACLE`이 없으면 DB 테스트는 건너뛰고, 서비스 계정(`APSFLOW_ORACLE`과 같은 사용자)을 가리키면 실행하지 않고 실패합니다.
