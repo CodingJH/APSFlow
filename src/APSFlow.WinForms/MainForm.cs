@@ -83,7 +83,7 @@ public sealed class MainForm : Form
         {
             var fab = new FabRepository(_conn).Load();
             if (fab.Lots.Count > 0)
-                return (fab, "Oracle DB");
+                return (fab, "DB");
             return (SampleFab.Create(), "내장 샘플 (DB에 Lot 없음 · 콘솔에서 init-db 실행 필요)");
         }
         catch (Exception ex)
@@ -236,7 +236,7 @@ public sealed class MainForm : Form
             var runId = new ResultRepository(_conn).Save(_current);
             RefreshHistory();
             _tabs.SelectedTab = _historyTab;
-            _status.Text = $"{_current.RuleName} 결과를 DB에 저장했습니다 (RUN_ID {runId})";
+            _status.Text = $"{_current.RuleName} 결과를 DB에 저장했습니다 (번호 {runId})";
         }
         catch (Exception ex)
         {
@@ -260,7 +260,7 @@ public sealed class MainForm : Form
                 r.SetupCount,
                 r.QTimeViolations,
             }).ToList(),
-                "RUN_ID", "실행 시각", "규칙", "Lot 수", "Makespan (분)", "평균 CT (분)", "셋업 횟수", "Q-time 위반");
+                "번호", "실행 시각", "규칙", "Lot 수", "Makespan (분)", "평균 CT (분)", "셋업 횟수", "Q-time 위반");
         }
         catch (Exception ex)
         {

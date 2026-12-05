@@ -89,7 +89,7 @@ public sealed class SimulationService
         {
             var repo = new FabRepository(_conn, Tenant);
             var fab = repo.Load();
-            return fab.Lots.Count > 0 ? (fab, repo.LoadEnterprise(), "Oracle DB") : Builtin("내장 운영 데이터 (DB에 Lot 없음)");
+            return fab.Lots.Count > 0 ? (fab, repo.LoadEnterprise(), "DB") : Builtin("내장 운영 데이터 (DB에 Lot 없음)");
         }
         catch (Exception ex)
         {

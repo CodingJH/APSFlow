@@ -70,7 +70,7 @@ switch (command)
         break;
 
     case "runs":
-        Console.WriteLine($"{"RUN_ID",6}  {"실행 시각",-19}  {"규칙",-9} {"Makespan",8} {"평균CT",7} {"셋업",5} {"Q-time",6}");
+        Console.WriteLine($"{"번호",6}  {"실행 시각",-19}  {"규칙",-9} {"Makespan",8} {"평균CT",7} {"셋업",5} {"Q-time",6}");
         foreach (var run in new ResultRepository(conn!).ListRuns())
             Console.WriteLine($"{run.RunId,6}  {run.RunAt:yyyy-MM-dd HH:mm:ss}  {run.RuleName,-9} {run.MakespanMin,8:0} {run.AvgCycleTimeMin,7:0} {run.SetupCount,5} {run.QTimeViolations,6}");
         break;
@@ -98,7 +98,7 @@ static void Compare(FabModel fab, Func<SimulationResult, long>? save)
     var results = rules.Select(r => new Simulator(fab, r).Run()).ToList();
 
     Console.WriteLine("=== 디스패칭 규칙 비교 (단위 : min) ===");
-    Console.WriteLine($"{"규칙",-9} {"Makespan",8} {"평균CT",7} {"HotLot CT",9} {"일반 CT",8} {"최대 CT",8} {"셋업 횟수",8} {"Q-time 위반",10} {"납기준수",8} {"지연(분)",8}{(save is null ? "" : "  RUN_ID")}");
+    Console.WriteLine($"{"규칙",-9} {"Makespan",8} {"평균CT",7} {"HotLot CT",9} {"일반 CT",8} {"최대 CT",8} {"셋업 횟수",8} {"Q-time 위반",10} {"납기준수",8} {"지연(분)",8}{(save is null ? "" : "  번호")}");
     foreach (var r in results)
     {
         var hot = SimulationResult.Average(r.Lots.Where(l => l.Priority == hotPriority));

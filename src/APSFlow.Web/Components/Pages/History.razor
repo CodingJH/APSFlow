@@ -4,12 +4,12 @@
 
 
 <div class="page-head">
-    <PageHeading Href="실행 이력" />
+    <PageHeading Href="history" />
     <div class="toolbar">
-        <span class="sub">확정한 계획 (Oracle SIM_RUN) · 작업 지시는 MES로 전송</span>
+        <span class="sub">확정한 계획 · 작업 지시는 MES로 전송</span>
         <ActionButton OnClick="Refresh" BusyText="읽는 중…" DoneText="새로고침 완료">↻ 새로고침</ActionButton>
     </div>
-    <PageIntro Href="실행 이력">확정한 계획(작업 지시를 MES로 보낸 계획)의 요약입니다. 로그인한 회원은 자기 데이터 공간에서 확정한 계획만 봅니다.</PageIntro>
+    <PageIntro Href="history">확정한 계획(작업 지시를 MES로 보낸 계획)의 요약입니다. 로그인한 회원은 자기 데이터 공간에서 확정한 계획만 봅니다.</PageIntro>
 </div>
 
 <section class="card">
@@ -30,7 +30,7 @@
         <table class="table">
             <thead>
                 <tr>
-                    <th class="num">RUN_ID</th><th>확정 시각</th><th>규칙</th><th class="num">Lot</th>
+                    <th class="num">번호</th><th>확정 시각</th><th>규칙</th><th class="num">Lot</th>
                     <th class="num">Makespan <small>(시간)</small></th><th class="num">평균 CT <small>(시간)</small></th><th class="num">셋업 <small>(회)</small></th><th class="num">Q-time 위반 <small>(건)</small></th>
                 </tr>
             </thead>
@@ -50,7 +50,7 @@
                 }
             </tbody>
         </table>
-        <p class="note">시간 지표는 시간 단위(소수 1자리). 같은 RUN_ID가 <a href="integration">ERP·MES 연계</a> 이력의 작업 지시 배포 기록에 남습니다.</p>
+        <p class="note">시간 지표는 시간 단위(소수 1자리). 같은 번호가 <a href="integration">ERP·MES 연계</a> 이력의 작업 지시 배포 기록에 남습니다.</p>
     }
 </section>
 
