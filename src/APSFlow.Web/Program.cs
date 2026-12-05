@@ -72,6 +72,27 @@ app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages:
 app.UseHttpsRedirection();
 
 app.UseAuthentication();
+
+// 개발자 메뉴의 파일(PDF 등 /dev/ 아래 정적 파일)은 개발자 · 관리자만. 화면은 [Authorize]가 막는다.
+// PDF를 만드는 스크립트는 이 PC에만 있는 열쇠(PrintKey)로 인쇄용 화면을 연다.
+var printKey = PrintKey.CreateAndSave();
+app.Use(async (http, next) =>
+{
+    var path = http.Request.Path;
+    if (path.Equals(PrintKey.PrintPath, StringComparison.OrdinalIgnoreCase) && PrintKey.Matches(printKey, http.Request.Query["printKey"]))
+        http.User = PrintKey.Principal();
+    else if (path.StartsWithSegments("/dev") && Path.HasExtension(path.Value)
+             && !http.User.IsInRole(AuthClaims.DeveloperRole) && !http.User.IsInRole(AuthClaims.AdminRole))
+    {
+        if (http.User.Identity?.IsAuthenticated == true)
+            await http.ForbidAsync();
+        else
+            await http.ChallengeAsync();
+        return;
+    }
+    await next();
+});
+
 app.UseAuthorization();
 app.UseAntiforgery();
 

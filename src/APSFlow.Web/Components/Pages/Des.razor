@@ -1,4 +1,5 @@
 @page "/des"
+@attribute [Authorize(Roles = AuthClaims.DeveloperOrAdmin)]
 @using APSFlow.Engine.Simulation
 @using APSFlow.Engine.Dispatching
 @using APSFlow.Engine.Model

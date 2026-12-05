@@ -16,6 +16,16 @@ public static class AuthClaims
     /// <summary>인사 문구에 부르는 이름 : 기업회원 = 상호(법인)명, 개인회원 = 성함.</summary>
     public const string Greeting = "apsflow:greeting";
     public const string AdminRole = "Admin";
+    public const string DeveloperRole = "Developer";
+    /// <summary>개발자 메뉴를 볼 수 있는 권한 (Authorize Roles용).</summary>
+    public const string DeveloperOrAdmin = DeveloperRole + "," + AdminRole;
+
+    public static string RoleName(MemberRole role) => role switch
+    {
+        MemberRole.Admin => AdminRole,
+        MemberRole.Developer => DeveloperRole,
+        _ => "User",
+    };
 
     public static ClaimsPrincipal ToPrincipal(Member m) => new(new ClaimsIdentity(
     [
@@ -23,7 +33,7 @@ public static class AuthClaims
         new Claim(ClaimTypes.Name, m.Name),
         new Claim(Greeting, m.Type == MemberType.Corp && !string.IsNullOrWhiteSpace(m.CompanyName) ? m.CompanyName : m.Name),
         new Claim(ClaimTypes.Email, m.Email),
-        new Claim(ClaimTypes.Role, m.Role == MemberRole.Admin ? AdminRole : "User"),
+        new Claim(ClaimTypes.Role, RoleName(m.Role)),
         new Claim(Tenant, m.DataTenant),
         new Claim(MustChangePassword, m.MustChangePassword ? "Y" : "N"),
     ], CookieAuthenticationDefaults.AuthenticationScheme));
@@ -46,6 +56,7 @@ public sealed class CurrentUser
             GreetingName = user.FindFirstValue(AuthClaims.Greeting) is { Length: > 0 } g ? g : Name;
             Email = user.FindFirstValue(ClaimTypes.Email) ?? "";
             IsAdmin = user.IsInRole(AuthClaims.AdminRole);
+            IsDeveloper = IsAdmin || user.IsInRole(AuthClaims.DeveloperRole);
             Tenant = user.FindFirstValue(AuthClaims.Tenant) ?? Tenants.Public;
             MustChangePassword = user.FindFirstValue(AuthClaims.MustChangePassword) == "Y";
         }
@@ -59,6 +70,9 @@ public sealed class CurrentUser
     public string GreetingName { get; } = "";
     public string Email { get; } = "";
     public bool IsAdmin { get; }
+
+    /// <summary>개발자 메뉴를 볼 수 있는가 (개발자 · 관리자).</summary>
+    public bool IsDeveloper { get; }
 
     /// <summary>보는 데이터 공간 (손님 = 공개 데이터).</summary>
     public string Tenant { get; } = Tenants.Public;
@@ -174,7 +188,7 @@ public sealed class MemberService(IConfiguration config, TenantRegistry registry
     {
         if (_conn is null || !long.TryParse(principal.FindFirstValue(AuthClaims.MemberId), out var id))
             return false;
-        var claimed = Stamp(principal.IsInRole(AuthClaims.AdminRole), principal.FindFirstValue(AuthClaims.Tenant),
+        var claimed = Stamp(principal.FindFirstValue(ClaimTypes.Role), principal.FindFirstValue(AuthClaims.Tenant),
             principal.FindFirstValue(AuthClaims.MustChangePassword) == "Y");
         if (_stamps.TryGetValue(id, out var cached) && DateTime.UtcNow - cached.CheckedAt < TimeSpan.FromSeconds(30))
             return cached.Stamp == claimed;
@@ -183,7 +197,7 @@ public sealed class MemberService(IConfiguration config, TenantRegistry registry
             var m = Members.Get(id);
             var stamp = m is null || m.Status != MemberStatus.Approved
                 ? "invalid"
-                : Stamp(m.Role == MemberRole.Admin, m.DataTenant, m.MustChangePassword);
+                : Stamp(AuthClaims.RoleName(m.Role), m.DataTenant, m.MustChangePassword);
             _stamps[id] = (stamp, DateTime.UtcNow);
             return stamp == claimed;
         }
@@ -194,7 +208,7 @@ public sealed class MemberService(IConfiguration config, TenantRegistry registry
         }
     }
 
-    private static string Stamp(bool admin, string? tenant, bool mustChange) => $"{admin}|{tenant}|{mustChange}";
+    private static string Stamp(string? role, string? tenant, bool mustChange) => $"{role}|{tenant}|{mustChange}";
 }
 
 /// <summary>문의 처리 상태의 화면 표시.</summary>
@@ -213,5 +227,16 @@ public static class InquiryText
         InquiryStatus.InProgress => "warn",
         InquiryStatus.Done => "good",
         _ => "",
+    };
+}
+
+/// <summary>권한의 화면 표시.</summary>
+public static class RoleText
+{
+    public static string Label(MemberRole role) => role switch
+    {
+        MemberRole.Admin => "관리자",
+        MemberRole.Developer => "개발자",
+        _ => "일반",
     };
 }

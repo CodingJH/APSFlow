@@ -1,4 +1,4 @@
-@* 권한이 없는 화면 (403). 로그인하지 않았으면 로그인을, 로그인했지만 권한이 없으면(관리자 화면) 권한 없음을 안내한다. *@
+@* 권한이 없는 화면 (403). 로그인하지 않았으면 로그인을, 로그인했지만 권한이 없으면(개발자 · 관리자 화면) 권한 없음을 안내한다. *@
 @inject NavigationManager Nav
 @inject CurrentUser User
 
@@ -7,13 +7,13 @@
 @if (User.IsSignedIn)
 {
     <ErrorView Code="403" Title="접근 권한이 없습니다"
-               Description="이 화면은 관리자만 볼 수 있습니다. 권한이 필요하면 고객지원 › 문의로 요청해 주세요."
+               Description="@($"이 화면은 {Who} 볼 수 있습니다. 권한이 필요하면 고객지원 › 문의로 요청해 주세요.")"
                Path="@ShownPath" />
 }
 else
 {
     <ErrorView Code="403" Title="로그인이 필요한 화면입니다"
-               Description="@(IsAdminPath ? "관리자 계정으로 로그인하면 이 화면을 볼 수 있습니다." : "로그인하면 이 화면을 볼 수 있습니다.")"
+               Description="@(RoleLabel is { } r ? $"{r} 계정으로 로그인하면 이 화면을 볼 수 있습니다." : "로그인하면 이 화면을 볼 수 있습니다.")"
                Path="@ShownPath">
         <Actions>
             <a class="btn primary btn-signin" href="@($"login?returnUrl={Uri.EscapeDataString(TargetPath)}")"><Icon Name="login" Size="16" />로그인</a>
@@ -40,4 +40,15 @@ else
     private string? ShownPath => TargetPath == "/" ? null : TargetPath;
 
     private bool IsAdminPath => TargetPath.StartsWith("/admin", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>개발자 메뉴 화면 (개발자 · 관리자만).</summary>
+    private bool IsDevPath =>
+        TargetPath.Split('?', '#')[0].TrimEnd('/') is var p &&
+        (p.Equals("/des", StringComparison.OrdinalIgnoreCase) || p.StartsWith("/dev/", StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>필요한 권한 (로그인 안내용).</summary>
+    private string? RoleLabel => IsAdminPath ? "관리자" : IsDevPath ? "개발자 또는 관리자" : null;
+
+    /// <summary>볼 수 있는 사람 (권한 없음 안내용).</summary>
+    private string Who => IsDevPath ? "개발자와 관리자만" : "관리자만";
 }

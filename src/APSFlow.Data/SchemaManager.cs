@@ -14,6 +14,7 @@ public sealed class SchemaManager(string connectionString)
         ["TOOL_GROUP", "TOOL", "ROUTE", "ROUTE_STEP", "QTIME_CONSTRAINT", "LOT", "PRODUCT", "SALES_ORDER", "TOOL_EVENT", "APS_CONFIG"];
 
     private const string TenantMigration = "TENANT_V1";
+    private const string RoleMigration = "ROLE_DEVELOPER_V1";
 
     /// <summary>테이블이 없으면 만들고, 예전 스키마로 만든 DB는 데이터를 유지한 채 새 구조로 바꾼다.</summary>
     public void EnsureCreated()
@@ -55,6 +56,14 @@ public sealed class SchemaManager(string connectionString)
             }
             Db.Execute(c, tx, "INSERT INTO SCHEMA_MIGRATION (NAME) VALUES (:p_name)", ("p_name", TenantMigration));
             tx.Commit();
+        }
+
+        // 5) 권한에 개발자(DEVELOPER) 추가 : 예전 DB의 CHECK 제약을 새 값 목록으로 바꾼다 (한 번만)
+        if (!MigrationDone(c, RoleMigration))
+        {
+            Db.Execute(c, null, "ALTER TABLE MEMBER DROP CONSTRAINT CK_MEMBER_ROLE");
+            Db.Execute(c, null, "ALTER TABLE MEMBER ADD CONSTRAINT CK_MEMBER_ROLE CHECK (ROLE IN ('USER', 'DEVELOPER', 'ADMIN'))");
+            Db.Execute(c, null, "INSERT INTO SCHEMA_MIGRATION (NAME) VALUES (:p_name)", ("p_name", RoleMigration));
         }
     }
 

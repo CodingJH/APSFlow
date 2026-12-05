@@ -10,7 +10,8 @@ public enum MemberType { Corp, Personal }
 public enum MemberStatus { Pending, Approved, Rejected, Suspended }
 
 /// <summary>회원 권한.</summary>
-public enum MemberRole { User, Admin }
+/// <summary>권한 : 일반(User) · 개발자(Developer = 개발자 메뉴) · 관리자(Admin = 개발자 메뉴 + 관리자 메뉴).</summary>
+public enum MemberRole { User, Developer, Admin }
 
 /// <summary>회원가입 신청 내용. 비밀번호는 평문으로 받아 저장 직전에 해시로 바꾼다 (평문은 저장하지 않음).</summary>
 public sealed record MemberSignup(
@@ -198,7 +199,7 @@ public sealed class MemberRepository(string connectionString)
         using var c = Open();
         var where = new List<string>();
         var ps = new List<(string, object?)>();
-        if (role is { } ro) { where.Add("ROLE = :p_role"); ps.Add(("p_role", ro == MemberRole.Admin ? "ADMIN" : "USER")); }
+        if (role is { } ro) { where.Add("ROLE = :p_role"); ps.Add(("p_role", RoleCode(ro))); }
         if (status is { } st) { where.Add("STATUS = :p_status"); ps.Add(("p_status", StatusCode(st))); }
         if (type is { } ty) { where.Add("MEMBER_TYPE = :p_type"); ps.Add(("p_type", ty == MemberType.Corp ? "CORP" : "PERSONAL")); }
         if (!string.IsNullOrWhiteSpace(email)) { where.Add("LOWER(EMAIL) LIKE :p_email"); ps.Add(("p_email", Like(email))); }
@@ -212,6 +213,21 @@ public sealed class MemberRepository(string connectionString)
         var sql = $"SELECT {Columns} FROM MEMBER" + (where.Count > 0 ? " WHERE " + string.Join(" AND ", where) : "") + " ORDER BY MEMBER_ID DESC";
         return Db.Query(c, sql, Map, ps.ToArray());
     }
+
+    /// <summary>권한의 DB 값 (USER · DEVELOPER · ADMIN).</summary>
+    public static string RoleCode(MemberRole role) => role switch
+    {
+        MemberRole.Admin => "ADMIN",
+        MemberRole.Developer => "DEVELOPER",
+        _ => "USER",
+    };
+
+    private static MemberRole ParseRole(string code) => code switch
+    {
+        "ADMIN" => MemberRole.Admin,
+        "DEVELOPER" => MemberRole.Developer,
+        _ => MemberRole.User,
+    };
 
     private static string Like(string text) => "%" + text.Trim().ToLowerInvariant() + "%";
 
@@ -246,7 +262,7 @@ public sealed class MemberRepository(string connectionString)
     {
         using var c = Open();
         Db.Execute(c, null, "UPDATE MEMBER SET ROLE = :p_role WHERE MEMBER_ID = :p_id",
-            ("p_role", role == MemberRole.Admin ? "ADMIN" : "USER"), ("p_id", memberId));
+            ("p_role", RoleCode(role)), ("p_id", memberId));
     }
 
     /// <summary>승인된 관리자 수 (마지막 관리자를 해제하지 못하게 할 때 쓴다).</summary>
@@ -391,7 +407,7 @@ public sealed class MemberRepository(string connectionString)
         r.Str("PHONE_REGION").Trim(), r.Str("PHONE_COUNTRY_CODE"), r.Str("PHONE"),
         r.StrOrNull("BIZ_NO"), r.StrOrNull("COMPANY_NAME"), r.StrOrNull("CEO_NAME"),
         r.StrOrNull("COMPANY_PHONE_REGION")?.Trim(), r.StrOrNull("COMPANY_PHONE_COUNTRY_CODE"), r.StrOrNull("COMPANY_PHONE"),
-        r.Str("ROLE") == "ADMIN" ? MemberRole.Admin : MemberRole.User,
+        ParseRole(r.Str("ROLE")),
         ParseStatus(r.Str("STATUS")), r.StrOrNull("STATUS_NOTE"), r.StrOrNull("TENANT_ID"),
         r.Str("TERMS_VERSION"), r.Str("PRIVACY_VERSION"),
         r.GetDateTime(r.GetOrdinal("AGREED_AT")), r.GetDateTime(r.GetOrdinal("CREATED_AT")),

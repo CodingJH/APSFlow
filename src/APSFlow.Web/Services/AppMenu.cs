@@ -167,7 +167,7 @@ public static class AppMenu
             [("MIT / Apache-2.0", "출처와 라이선스 고지를 유지하면 사용·수정·배포가 자유로운 허용형 라이선스")],
             ["guide"]),
 
-        new("개발자", "APSFlow 개발 명세", "dev/spec", "code", "개발 명세 아키텍처 Architecture ERD DB 설계 Front-End Back-End 컴포넌트 로직",
+        new(DevModule, "APSFlow 개발 명세", "dev/spec", "code", "개발 명세 아키텍처 Architecture ERD DB 설계 Front-End Back-End 컴포넌트 로직",
             "개발자를 위한 산출물입니다. 시스템 아키텍처, DB ERD, 화면(Front-End) 구조와 컴포넌트, 엔진·데이터(Back-End) 로직을 설명합니다.",
             ["오른쪽 위 'PDF 내려받기'로 같은 내용을 PDF로 받을 수 있습니다.",
              "'인쇄용 보기'는 표지·목차가 있는 문서 형태로 엽니다."],
@@ -175,7 +175,7 @@ public static class AppMenu
              ("ERD", "Entity Relationship Diagram. 테이블과 관계를 그린 그림")],
             ["guide"]),
 
-        new("개발자", "APSFlow DES", "des", "events", "DES 이산 사건 시뮬레이션 Discrete Event Simulation 엔진 원리 Time Horizon 계획 기간 수평선 Rolling 소스 구현 사건 큐 디스패칭 가중합 요인 KPI Cycle Time X-factor Little E10 최적화 검증 가정 한계 용어",
+        new(DevModule, "APSFlow DES", "des", "events", "DES 이산 사건 시뮬레이션 Discrete Event Simulation 엔진 원리 Time Horizon 계획 기간 수평선 Rolling 소스 구현 사건 큐 디스패칭 가중합 요인 KPI Cycle Time X-factor Little E10 최적화 검증 가정 한계 용어",
             "APSFlow 계획 엔진인 이산 사건 시뮬레이션(DES)을 설명합니다. DES의 개념, 계획 기간(Time Horizon), APS 업무와의 연결, 엔진 소스, 디스패칭 규칙, 결과 지표, 시뮬레이션 기반 의사결정, 검증과 모델링 가정까지 그림과 코드로 보여 줍니다.",
             ["처음이라면 '1. DES란?'의 그림 1 · 2로 개념부터 잡으세요.",
              "'5. 엔진 구현'의 코드는 APSFlow.Engine의 실제 소스를 옮긴 것입니다 (일부 요약).",
@@ -215,6 +215,7 @@ public static class AppMenu
 
     /// <summary>관리자로 로그인했을 때만 보이는 모듈.</summary>
     public const string AdminModule = "관리자";
+    public const string DevModule = "개발자";
 
     /// <summary>처음 보는 사람을 위한 안내 모듈.</summary>
     public const string StartModule = "시작하기";

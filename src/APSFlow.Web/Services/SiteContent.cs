@@ -100,12 +100,21 @@ public sealed class SiteContent(IConfiguration config, ILogger<SiteContent> logg
 
     public bool IsVisible(MenuItem item) => Get($"menu.{KeyOf(item.Href)}.visible") != "N";
 
+    /// <summary>권한으로 메뉴 모듈을 볼 수 있는가.</summary>
+    public static bool CanSee(MenuItem item, CurrentUser user) => item.Module switch
+    {
+        AppMenu.AdminModule => user.IsAdmin,
+        AppMenu.DevModule => user.IsDeveloper,
+        _ => true,
+    };
+
     public MenuItem? ByHref(string href) => AllItems.FirstOrDefault(i => i.Href == href);
 
     public MenuItem? Find(string relativePath) => ByHref(relativePath.Split('?', '#')[0].Trim('/'));
 
-    public IEnumerable<MenuItem> Search(string query, bool includeAdmin) =>
-        VisibleItems.Where(i => includeAdmin || i.Module != AppMenu.AdminModule)
+    /// <summary>메뉴 찾기. 개발자 메뉴는 개발자 · 관리자에게, 관리자 메뉴는 관리자에게만 보인다.</summary>
+    public IEnumerable<MenuItem> Search(string query, CurrentUser user) =>
+        VisibleItems.Where(i => CanSee(i, user))
             .Where(i => string.IsNullOrWhiteSpace(query)
                 || $"{i.Module} {i.Title} {i.Keywords} {i.Help}".Contains(query.Trim(), StringComparison.OrdinalIgnoreCase));
 

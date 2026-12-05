@@ -30,7 +30,7 @@ else
             <h2>가입 정보</h2>
             <dl class="info-list">
                 <dt>아이디</dt><dd>@m.Email</dd>
-                <dt>회원 구분</dt><dd>@(m.Type == MemberType.Corp ? "기업회원" : "개인회원") · @(m.Role == MemberRole.Admin ? "관리자" : "일반")</dd>
+                <dt>회원 구분</dt><dd>@(m.Type == MemberType.Corp ? "기업회원" : "개인회원") · @RoleText.Label(m.Role)</dd>
                 @if (m.Type == MemberType.Corp)
                 {
                     <dt>상호(법인)명</dt><dd>@m.CompanyName</dd>

@@ -64,9 +64,9 @@ switch (command)
 
     case "members":
         new SchemaManager(conn!).EnsureCreated();
-        Console.WriteLine("번호  상태       권한   구분  아이디                              성함          가입일");
+        Console.WriteLine("번호  상태       권한       구분  아이디                              성함          가입일");
         foreach (var m in new MemberRepository(conn!).List())
-            Console.WriteLine($"{m.Id,4}  {m.Status,-9}  {m.Role,-5}  {(m.Type == MemberType.Corp ? "기업" : "개인")}  {m.Email,-34}  {m.Name,-12}  {m.CreatedAt:yyyy-MM-dd}");
+            Console.WriteLine($"{m.Id,4}  {m.Status,-9}  {m.Role,-9}  {(m.Type == MemberType.Corp ? "기업" : "개인")}  {m.Email,-34}  {m.Name,-12}  {m.CreatedAt:yyyy-MM-dd}");
         break;
 
     case "runs":

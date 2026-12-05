@@ -90,7 +90,7 @@
 
     private IEnumerable<MenuItem> Links => string.IsNullOrWhiteSpace(_query)
         ? Popular.Select(Site.ByHref).OfType<MenuItem>().Where(Site.IsVisible)
-        : Site.Search(_query, User.IsAdmin).Take(8);
+        : Site.Search(_query, User).Take(8);
 
     /// <summary>요청한 주소와 철자가 가장 비슷한 메뉴 (오타 정도의 차이일 때만).</summary>
     private MenuItem? Suggestion
@@ -100,7 +100,7 @@
             var p = Path?.Split('?', '#')[0].Trim('/').ToLowerInvariant();
             if (string.IsNullOrEmpty(p))
                 return null;
-            var best = Site.Search("", User.IsAdmin)
+            var best = Site.Search("", User)
                 .Where(i => i.Href.Length > 0)
                 .Select(i => (Item: i, D: Distance(p, i.Href.ToLowerInvariant())))
                 .MinBy(x => x.D);

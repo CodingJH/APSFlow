@@ -1,5 +1,7 @@
 @page "/dev/spec/print"
+@attribute [Authorize(Roles = AuthClaims.DeveloperOrAdmin)]
 @layout PrintLayout
+@attribute [ExcludeFromInteractiveRouting]
 
 <PageTitle>APSFlow 개발 명세</PageTitle>
 @* HeadContent는 마지막 하나만 적용되므로 PrintLayout의 공통 인쇄 양식도 여기서 함께 넣는다 *@

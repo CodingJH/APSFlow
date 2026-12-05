@@ -21,8 +21,11 @@ $ErrorActionPreference = "Stop"
 $wwwroot = Join-Path $PSScriptRoot "..\src\APSFlow.Web\wwwroot"
 $documents = @(
     @{ Path = "guide/print"; Out = "guide\APSFlow-User-Guide.pdf"; Name = "사용자 가이드" },
-    @{ Path = "dev/spec/print"; Out = "dev\APSFlow-Dev-Spec.pdf"; Name = "개발 명세" }
+    @{ Path = "dev/spec/print"; Out = "dev\APSFlow-Dev-Spec.pdf"; Name = "개발 명세"; NeedsKey = $true }
 )
+
+# 개발 명세 인쇄용 화면은 개발자 · 관리자만 볼 수 있어, 웹이 켜질 때 이 PC의 임시 폴더에 적어 둔 열쇠로 연다 (Services/PrintKey.cs)
+$keyFile = Join-Path ([System.IO.Path]::GetTempPath()) "apsflow-print.key"
 
 $edge = @(
     "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe",
@@ -38,12 +41,18 @@ foreach ($doc in $documents) {
     New-Item -ItemType Directory -Force (Split-Path $out) | Out-Null
     if (Test-Path $out) { Remove-Item $out }
 
+    $url = $BaseUrl + $doc.Path
+    if ($doc.NeedsKey) {
+        if (-not (Test-Path $keyFile)) { throw "인쇄 열쇠($keyFile)가 없습니다. 이 PC에서 ./tools/run-web.ps1 로 웹을 다시 실행하세요." }
+        $url += "?printKey=" + (Get-Content $keyFile -Raw).Trim()
+    }
+
     # 매번 새 임시 프로필로 실행한다 : 사용 중인 Edge 창과 섞이지 않고, 지난번 캐시(옛 그림)를 쓰지 않는다.
     # 드물게 headless Edge가 끝나지 않을 때가 있어, 90초 안에 끝나지 않으면 종료하고 한 번 더 시도한다.
     for ($try = 1; $try -le 2 -and -not (Test-Path $out); $try++) {
         $profileDir = Join-Path $env:TEMP ("apsflow-pdf-" + [guid]::NewGuid().ToString("N"))
         $edgeArgs = @("--headless=new", "--disable-gpu", "--no-first-run", "--user-data-dir=`"$profileDir`"",
-            "--no-pdf-header-footer", "--virtual-time-budget=10000", "--print-to-pdf=`"$out`"", ($BaseUrl + $doc.Path))
+            "--no-pdf-header-footer", "--virtual-time-budget=10000", "--print-to-pdf=`"$out`"", $url)
         $proc = Start-Process $edge -ArgumentList $edgeArgs -PassThru -WindowStyle Hidden
         if (-not $proc.WaitForExit(90000)) {
             Get-CimInstance Win32_Process -Filter "Name='msedge.exe'" |

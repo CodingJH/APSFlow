@@ -4,5 +4,7 @@ Disallow: /health
 Disallow: /Error
 Disallow: /not-found
 Disallow: /access-denied
+Disallow: /des
+Disallow: /dev/
 
 Sitemap: https://apsflow.com/sitemap.xml

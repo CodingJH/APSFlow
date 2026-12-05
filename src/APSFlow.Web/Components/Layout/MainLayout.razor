@@ -31,7 +31,7 @@
         </div>
         <input class="menu-search" placeholder="메뉴 찾기 (예 : 지연, PM)" @bind="_query" @bind:event="oninput" />
         <AccountBox Class="account-side" />
-        @{ var modules = Site.Search(_query, User.IsAdmin).GroupBy(i => i.Module).ToList(); }
+        @{ var modules = Site.Search(_query, User).GroupBy(i => i.Module).ToList(); }
         @foreach (var module in modules)
         {
             var items = module.ToList();

@@ -83,6 +83,7 @@
             <select @bind="RoleValue" @bind:after="Load">
                 <option value="">전체</option>
                 <option value="Admin">관리자</option>
+                <option value="Developer">개발자</option>
                 <option value="User">일반</option>
             </select>
         </label>
@@ -107,7 +108,7 @@
                             <td>@Dash(m.Name)</td>
                             <td>@Dash(m.Type == MemberType.Corp ? m.CompanyName : m.Affiliation)</td>
                             <td class="nowrap"><span class="tag @StatusClass(m.Status)">@StatusLabel(m.Status)</span></td>
-                            <td class="nowrap">@(m.Role == MemberRole.Admin ? "관리자" : "일반")</td>
+                            <td class="nowrap">@RoleText.Label(m.Role)</td>
                             <td class="nowrap">@(m.LastLoginAt?.ToString(TimeFormat) ?? "-")</td>
                         </tr>
                     }
@@ -165,7 +166,10 @@
             }
             @if (s.Status == MemberStatus.Approved && s.Id != User.MemberId)
             {
-                <button class="btn" disabled="@_busy" @onclick="() => ToggleAdmin(s)">@(s.Role == MemberRole.Admin ? "관리자 해제" : "관리자 지정")</button>
+                @foreach (var role in Enum.GetValues<MemberRole>().Where(r => r != s.Role).Reverse())
+                {
+                    <button class="btn" disabled="@_busy" @onclick="() => ChangeRole(s, role)">@(role == MemberRole.User ? "일반으로 변경" : $"{RoleText.Label(role)} 지정")</button>
+                }
             }
             @if (s.Status == MemberStatus.Approved)
             {
@@ -292,7 +296,7 @@
         var rows = new List<(string, string)>
         {
             ("상태", StatusLabel(m.Status) + (m.StatusNote is { Length: > 0 } n ? $" (사유 : {n})" : "")),
-            ("구분", (m.Type == MemberType.Corp ? "기업회원" : "개인회원") + " · " + (m.Role == MemberRole.Admin ? "관리자" : "일반")),
+            ("구분", (m.Type == MemberType.Corp ? "기업회원" : "개인회원") + " · " + RoleText.Label(m.Role)),
         };
         if (m.Type == MemberType.Corp)
         {
@@ -351,15 +355,15 @@
         Svc.Invalidate(m.Id);
     }), $"{m.Email}: {(status == MemberStatus.Approved ? "정지 해제" : StatusLabel(status))}");
 
-    private Task ToggleAdmin(Member m) => Run(() => Task.Run(() =>
+    /// <summary>권한 변경 (일반 · 개발자 · 관리자). 마지막 관리자는 다른 권한으로 바꿀 수 없다.</summary>
+    private Task ChangeRole(Member m, MemberRole role) => Run(() => Task.Run(() =>
     {
-        var toAdmin = m.Role != MemberRole.Admin;
-        if (!toAdmin && Svc.Members.CountAdmins() <= 1)
-            throw new InvalidOperationException("마지막 관리자는 해제할 수 없습니다.");
-        Svc.Members.SetRole(m.Id, toAdmin ? MemberRole.Admin : MemberRole.User);
-        Svc.Members.Log(User.MemberId, "ROLE", $"member:{m.Id}", toAdmin ? "관리자 지정" : "관리자 해제");
+        if (m.Role == MemberRole.Admin && role != MemberRole.Admin && Svc.Members.CountAdmins() <= 1)
+            throw new InvalidOperationException("마지막 관리자는 다른 권한으로 바꿀 수 없습니다.");
+        Svc.Members.SetRole(m.Id, role);
+        Svc.Members.Log(User.MemberId, "ROLE", $"member:{m.Id}", $"{RoleText.Label(m.Role)} → {RoleText.Label(role)}");
         Svc.Invalidate(m.Id);
-    }), $"{m.Email}: {(m.Role == MemberRole.Admin ? "관리자 해제" : "관리자 지정")}");
+    }), $"{m.Email}: 권한 {RoleText.Label(role)}");
 
     private async Task IssueTemp(long memberId, string email)
     {
