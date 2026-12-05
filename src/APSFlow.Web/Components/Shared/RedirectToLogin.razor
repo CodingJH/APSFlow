@@ -8,13 +8,13 @@
 {
     <ErrorView Code="403" Title="접근 권한이 없습니다"
                Description="이 화면은 관리자만 볼 수 있습니다. 권한이 필요하면 고객지원 › 문의로 요청해 주세요."
-               Path="@TargetPath" />
+               Path="@ShownPath" />
 }
 else
 {
     <ErrorView Code="403" Title="로그인이 필요한 화면입니다"
                Description="@(IsAdminPath ? "관리자 계정으로 로그인하면 이 화면을 볼 수 있습니다." : "로그인하면 이 화면을 볼 수 있습니다.")"
-               Path="@TargetPath">
+               Path="@ShownPath">
         <Actions>
             <a class="btn primary" href="@($"login?returnUrl={Uri.EscapeDataString(TargetPath)}")"><Icon Name="login" Size="16" />로그인</a>
             <a class="btn" href="">첫 화면으로</a>
@@ -26,9 +26,19 @@ else
     /// <summary>들어가려던 화면 (비우면 지금 주소).</summary>
     [Parameter] public string? Target { get; set; }
 
-    private string TargetPath =>
-        Target is { Length: > 1 } t && t.StartsWith('/') && !t.StartsWith("//") && !t.StartsWith("/\\")
-            ? t : "/" + Nav.ToBaseRelativePath(Nav.Uri).Split('#')[0];
+    private string TargetPath
+    {
+        get
+        {
+            var t = Target is { Length: > 1 } x && x.StartsWith('/') && !x.StartsWith("//") && !x.StartsWith("/\\")
+                ? x : "/" + Nav.ToBaseRelativePath(Nav.Uri).Split('#')[0];
+            // /access-denied 자체를 직접 연 경우: 들어가려던 화면이 없으므로 첫 화면으로
+            return t.StartsWith("/access-denied", StringComparison.OrdinalIgnoreCase) ? "/" : t;
+        }
+    }
+
+    /// <summary>들어가려던 화면이 있을 때만 '요청한 주소'를 보여 준다.</summary>
+    private string? ShownPath => TargetPath == "/" ? null : TargetPath;
 
     private bool IsAdminPath => TargetPath.StartsWith("/admin", StringComparison.OrdinalIgnoreCase);
 }

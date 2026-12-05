@@ -15,7 +15,7 @@
     }
     @if (Suggestion is { } s)
     {
-        <p class="err-suggest"><a href="@s.Href"><Icon Name="@s.Icon" Size="16" /><b>@s.Title</b></a>을(를) 찾으셨나요?</p>
+        <p class="err-suggest"><a href="@s.Href"><Icon Name="@s.Icon" Size="16" /><b>@s.Title</b></a>@ObjectParticle(s.Title) 찾으셨나요?</p>
     }
 
     @if (Actions is not null)
@@ -92,6 +92,20 @@
                 .MinBy(x => x.D);
             return best.Item is not null && best.D <= Math.Max(2, best.Item.Href.Length / 3) ? best.Item : null;
         }
+    }
+
+    /// <summary>
+    /// 목적격 조사 '을/를'. 끝의 괄호·공백은 건너뛰고 마지막 글자의 받침으로 고른다
+    /// ("작업 계획 (시뮬레이션)" → 를). 한글로 끝나지 않으면 '을(를)'.
+    /// </summary>
+    private static string ObjectParticle(string word)
+    {
+        var w = word.TrimEnd(' ', ')', ']', '}', '>', '"', '\'', '.');
+        if (w.Length == 0) return "을(를)";
+        var c = w[^1];
+        if (c is >= '가' and <= '힣')
+            return (c - '가') % 28 == 0 ? "를" : "을";
+        return "을(를)";
     }
 
     /// <summary>편집 거리 (글자 몇 개를 고치면 같아지는가).</summary>

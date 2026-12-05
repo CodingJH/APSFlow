@@ -15,6 +15,16 @@
 
     private string? RequestId { get; set; }
 
-    protected override void OnInitialized() =>
+    [Inject] private NavigationManager Nav { get; set; } = default!;
+
+    protected override void OnInitialized()
+    {
+        // 오류 없이 주소창에 /Error를 직접 연 경우: 보여 줄 오류가 없으므로 첫 화면으로 보낸다
+        if (HttpContext is not null && HttpContext.Features.Get<Microsoft.AspNetCore.Diagnostics.IExceptionHandlerFeature>() is null)
+        {
+            Nav.NavigateTo("/");
+            return;
+        }
         RequestId = Activity.Current?.Id ?? HttpContext?.TraceIdentifier;
+    }
 }
