@@ -195,7 +195,7 @@
         <tbody>
             <tr><th>MainLayout</th><td>상단 바(로고, 위치, 데이터 출처, 도움말), 왼쪽 메뉴(모듈별 그룹 + 검색, 시작하기 · 고객지원 뒤에 구분선, 관리자 메뉴가 보이면 개발자 뒤에도 구분선 = AppMenu.DividerAfter, 마지막 모듈 뒤에는 긋지 않음), 본문, 오른쪽 도움말 패널. 메뉴·도움말 서랍은 숨긴 체크박스(#nav-switch, #help-switch)와 CSS로 열고 닫아 JavaScript 없이 동작</td></tr>
             <tr><th>AppMenu</th><td>메뉴·화면 제목·도움말(설명, 볼 것, 용어, 함께 보기)의 단일 정의. 사이드 메뉴, 상단 위치, 도움말, 검색, PageHeading이 모두 이 목록을 사용. 시작하기(StartModule)는 처음 보는 사람을 위한 안내 모듈이고, DividerAfter는 뒤에 구분선을 긋는 모듈 목록</td></tr>
-            <tr><th>AccountBox</th><td>상단 바(도움말 왼쪽)와 왼쪽 메뉴(검색창과 시작하기 사이) 두 곳. 손님 = 로그인 버튼, 로그인 후 = "안녕하세요, ○○님." · 내 정보 · 로그아웃(확인 팝업)</td></tr>
+            <tr><th>AccountBox</th><td>상단 바(도움말 왼쪽)와 왼쪽 메뉴(검색창과 시작하기 사이) 두 곳. 손님 = 로그인 버튼, 로그인 후 = "안녕하세요, ○○님."(CurrentUser.GreetingName : 기업 = 상호(법인)명, 개인 = 성함) · 내 정보 · 로그아웃(확인 팝업)</td></tr>
             <tr><th>SiteContent</th><td>AppMenu 기본값 위에 SITE_CONTENT 덮어쓰기를 합친 메뉴(표시 · 이름 · 순서) · 도움말 · 공지 배너 · 화면 문구. 저장하면 캐시를 비우고 Changed 이벤트로 열린 화면을 다시 그림. 관리자 모듈은 Admin일 때만 메뉴 · 검색에 나타남</td></tr>
             <tr><th>AuthLayout</th><td>로그인 · 회원가입 · 계정 찾기 전용 레이아웃(메뉴 없이 화면 가운데 카드)</td></tr>
             <tr><th>PrintLayout</th><td>인쇄·PDF 전용 레이아웃(메뉴 없음). 사용자 가이드·개발 명세의 /print 화면이 사용</td></tr>
@@ -244,7 +244,7 @@
             <tr><th>PageHeading · Icon</th><td>Href / Name, Size</td><td>메뉴 정의의 제목을 h1·탭 제목으로, 단색 SVG 아이콘</td></tr>
             <tr><th>CountryCodePicker</th><td>Value, ValueChanged</td><td>검색 가능한 국가번호 선택 (문의 · 회원가입 화면)</td></tr>
             <tr><th>PageIntro</th><td>Href, ChildContent</td><td>화면 제목 아래 설명. 홈페이지 관리의 덮어쓰기(page.{href}.sub)가 있으면 그것을, 없으면 기본 문구(ChildContent)를 보이고, 안내 상자(page.{href}.note)를 덧붙임. 기본 문구는 tools/gen-page-defaults.pl이 PageDefaults.cs로 뽑아 관리 화면에 보여 줌</td></tr>
-            <tr><th>RedirectToLogin · ErrorView</th><td>-</td><td>[Authorize] 화면의 권한 없음(403) 안내 : 주소를 직접 열면 쿠키 인증이 /access-denied?ReturnUrl=로 보내고(상태 코드 403), 화면 안에서 이동하면 Routes의 NotAuthorized가 같은 안내를 보여 줌. 손님은 로그인 버튼(/login?returnUrl=), 로그인했지만 권한이 없으면 권한 없음. ErrorView = 404 · 403 · 500 공통 틀(코드, 설명, 요청한 주소와 비슷한 메뉴 추천(편집 거리), 메뉴 검색, 자주 찾는 화면, 요청 번호)</td></tr>
+            <tr><th>RedirectToLogin · ErrorView</th><td>-</td><td>[Authorize] 화면의 권한 없음(403) 안내 : 주소를 직접 열면 쿠키 인증이 /access-denied?ReturnUrl=로 보내고(상태 코드 403), 화면 안에서 이동하면 Routes의 NotAuthorized가 같은 안내를 보여 줌. 손님은 로그인 버튼(/login?returnUrl=), 로그인했지만 권한이 없으면 권한 없음. ErrorView = 404 · 403 · 500 공통 틀(로고 + APSFlow, 제목 (코드), 한 문장씩 줄을 나눈 설명, 이전 페이지 · 홈 버튼, 요청한 주소와 비슷한 메뉴 추천(편집 거리), 메뉴 검색, 자주 찾는 화면, 요청 번호)</td></tr>
         </tbody>
     </table>
 

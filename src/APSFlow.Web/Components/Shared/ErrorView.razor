@@ -5,35 +5,38 @@
 <section class="err-view">
     <div class="err-head">
         <img class="err-logo" src="favicon.svg" alt="" />
-        <span class="err-code">@Code</span>
+        <span class="err-brand">APS<span>Flow</span></span>
     </div>
-    <h1 class="err-title">@Title</h1>
-    <p class="err-desc">@Description</p>
+    <h1 class="err-title">@Title <span class="err-code">(@Code)</span></h1>
+    <p class="err-desc">
+        @{ var first = true; }
+        @foreach (var line in Lines(Description))
+        {
+            if (!first) { <br /> }
+            first = false;
+            @line
+        }
+    </p>
     @if (!string.IsNullOrEmpty(Path))
     {
-        <p class="err-path">요청한 주소 : <code>@Path</code></p>
+        <p class="err-path">요청한 주소 : <span class="err-url">@Path</span></p>
     }
     @if (Suggestion is { } s)
     {
-        <p class="err-suggest"><a href="@s.Href"><Icon Name="@s.Icon" Size="16" /><b>@s.Title</b></a>@ObjectParticle(s.Title) 찾으셨나요?</p>
+        <p class="err-suggest"><a href="@s.Href"><Icon Name="@s.Icon" Size="14" />@s.Title</a>@ObjectParticle(s.Title) 찾으셨나요?</p>
     }
 
-    @if (Actions is not null)
-    {
-        <div class="err-actions">@Actions</div>
-    }
-    else
-    {
-        <div class="err-actions">
-            <a class="btn primary" href="">첫 화면으로</a>
-            <button type="button" class="btn" onclick="history.back()">이전 화면</button>
-        </div>
-    }
+    <div class="err-actions">
+        @Actions
+        <button type="button" class="btn" onclick="history.back()"><Icon Name="arrow-left" Size="16" />이전 페이지</button>
+        <a class="btn" href=""><Icon Name="home" Size="16" />홈</a>
+    </div>
 
     @if (ShowSearch)
     {
         <div class="err-search">
             <input class="menu-search" placeholder="메뉴 찾기 (예 : 지연, PM)" @bind="_query" @bind:event="oninput" aria-label="메뉴 찾기" />
+            <p class="muted err-hint">검색어 입력 시 메뉴 전체 검색</p>
             <div class="err-links">
                 @foreach (var item in Links)
                 {
@@ -46,7 +49,7 @@
             </div>
             @if (string.IsNullOrWhiteSpace(_query))
             {
-                <p class="muted err-hint">자주 찾는 화면입니다. 검색어를 넣으면 메뉴 전체에서 찾습니다.</p>
+                <p class="muted err-popular">자주 찾는 화면입니다.</p>
             }
         </div>
     }
@@ -55,7 +58,14 @@
     {
         <p class="muted err-foot">요청 번호 : <code>@RequestId</code></p>
     }
-    <p class="muted err-foot">계속 문제가 되면 <a href="support">고객지원 › 문의</a>로 알려 주세요.@(string.IsNullOrEmpty(RequestId) ? "" : " 요청 번호를 함께 적어 주시면 원인을 찾는 데 도움이 됩니다.")</p>
+    <p class="muted err-foot">
+        오류가 계속 발생하면 <a href="support">고객지원 › 문의</a> 접수 부탁드립니다.
+        @if (!string.IsNullOrEmpty(RequestId))
+        {
+            <br />
+            <text>요청 번호를 함께 적어 주시면 원인을 찾는 데 도움이 됩니다.</text>
+        }
+    </p>
 </section>
 
 @code {
@@ -66,8 +76,12 @@
     [Parameter] public string? Path { get; set; }
     [Parameter] public string? RequestId { get; set; }
     [Parameter] public bool ShowSearch { get; set; } = true;
-    /// <summary>기본 버튼(첫 화면으로 · 이전 화면) 대신 쓸 버튼.</summary>
+    /// <summary>기본 버튼(이전 페이지 · 홈) 앞에 더 놓을 버튼 (예 : 로그인).</summary>
     [Parameter] public RenderFragment? Actions { get; set; }
+
+    /// <summary>안내 문장을 한 문장씩 줄을 나눈다.</summary>
+    private static IEnumerable<string> Lines(string text) =>
+        System.Text.RegularExpressions.Regex.Split(text.Trim(), @"(?<=[.?!])\s+").Where(l => l.Length > 0);
 
     private string _query = "";
 

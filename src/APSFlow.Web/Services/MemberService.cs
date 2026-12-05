@@ -13,12 +13,15 @@ public static class AuthClaims
     public const string MemberId = "apsflow:member";
     public const string Tenant = "apsflow:tenant";
     public const string MustChangePassword = "apsflow:mustchange";
+    /// <summary>인사 문구에 부르는 이름 : 기업회원 = 상호(법인)명, 개인회원 = 성함.</summary>
+    public const string Greeting = "apsflow:greeting";
     public const string AdminRole = "Admin";
 
     public static ClaimsPrincipal ToPrincipal(Member m) => new(new ClaimsIdentity(
     [
         new Claim(MemberId, m.Id.ToString(System.Globalization.CultureInfo.InvariantCulture)),
         new Claim(ClaimTypes.Name, m.Name),
+        new Claim(Greeting, m.Type == MemberType.Corp && !string.IsNullOrWhiteSpace(m.CompanyName) ? m.CompanyName : m.Name),
         new Claim(ClaimTypes.Email, m.Email),
         new Claim(ClaimTypes.Role, m.Role == MemberRole.Admin ? AdminRole : "User"),
         new Claim(Tenant, m.DataTenant),
@@ -39,6 +42,8 @@ public sealed class CurrentUser
         {
             MemberId = id;
             Name = user.FindFirstValue(ClaimTypes.Name) ?? "";
+            // 이 Claim이 없던 예전 쿠키는 성함으로
+            GreetingName = user.FindFirstValue(AuthClaims.Greeting) is { Length: > 0 } g ? g : Name;
             Email = user.FindFirstValue(ClaimTypes.Email) ?? "";
             IsAdmin = user.IsInRole(AuthClaims.AdminRole);
             Tenant = user.FindFirstValue(AuthClaims.Tenant) ?? Tenants.Public;
@@ -49,6 +54,9 @@ public sealed class CurrentUser
     public long? MemberId { get; }
     public bool IsSignedIn => MemberId is not null;
     public string Name { get; } = "";
+
+    /// <summary>인사 문구에 부르는 이름 (기업회원 = 상호(법인)명, 개인회원 = 성함).</summary>
+    public string GreetingName { get; } = "";
     public string Email { get; } = "";
     public bool IsAdmin { get; }
 
